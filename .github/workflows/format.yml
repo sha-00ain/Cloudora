@@ -1,0 +1,44 @@
+name: Auto-format
+
+# One-click fix for the CI "Check formatting" step: runs `dart format` and
+# commits the result to the branch you select. Pushes made with the built-in
+# token do not start workflows, so afterwards run the "CI" workflow manually.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Read pinned versions
+        id: pins
+        run: |
+          set -euo pipefail
+          source native/pins.env
+          echo "flutter=$FLUTTER_VERSION" >> "$GITHUB_OUTPUT"
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ steps.pins.outputs.flutter }}
+          cache: true
+
+      - name: Format and commit
+        run: |
+          set -euo pipefail
+          dart format lib test
+          if git diff --quiet; then
+            echo "Already formatted."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "style: dart format"
+          git push
+          echo "Formatted and pushed. Now run the CI workflow manually on this branch."

@@ -5,12 +5,14 @@
 | Name | Trigger | Does | Artifacts |
 |---|---|---|---|
 | **CI** | push to `main`, PRs, manual | pub get, `gen-l10n`, format check, `flutter analyze --no-fatal-infos`, tests, secret scan, licence report, script lint | `pubspec-lock`, `test-report`, `license-report`, `format-patch` (only on format failure) |
-| **Android** | same (+ `embed_credentials` input) | builds TDLib (cached), generates `android/`, builds arm64 release APK, verifies lib/app id/permission | `cloudora-android-apk` |
-| **Windows** | same (+ `embed_credentials` input) | builds TDLib (cached), generates `windows/`, builds release, loads `tdjson.dll`, bundles VC++ runtime, zips, verifies | `cloudora-windows-x64` (contains `cloudora-windows-x64.zip`) |
+| **Android** | called by CI **only after** `validate` and `workflow-lint` pass; also manual (+ `embed_credentials`) | builds TDLib (cached), generates `android/`, builds arm64 release APK, verifies lib/app id/permission | `cloudora-android-apk` |
+| **Windows** | called by CI **only after** `validate` and `workflow-lint` pass; also manual (+ `embed_credentials`) | builds TDLib (cached), generates `windows/`, builds release, loads `tdjson.dll`, bundles VC++ runtime, zips, verifies | `cloudora-windows-x64` (contains `cloudora-windows-x64.zip`) |
 
 The first Android/Windows run compiles TDLib (and OpenSSL) from source and can
 take 30-60+ minutes; later runs reuse the cache while `native/pins.env` and the
 build script are unchanged. Actions are pinned to commit SHAs.
+
+| **Auto-format** | manual only | runs `dart format` and commits to the chosen branch (then run **CI** manually, because token pushes do not trigger workflows) | – |
 
 `flutter analyze --no-fatal-infos`: errors and warnings fail the build;
 informational lints do not. Formatting is enforced; if it fails, download the

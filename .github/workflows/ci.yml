@@ -5,6 +5,13 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      embed_credentials:
+        description: >-
+          Embed the Telegram API secrets in the Android/Windows builds
+          (PRIVATE repositories only).
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -116,3 +123,20 @@ jobs:
         run: |
           set -euo pipefail
           shellcheck -S warning scripts/ci/*.sh scripts/native/*.sh
+
+  # Platform builds start only when every check above has passed.
+  android:
+    name: Android
+    needs: [validate, workflow-lint]
+    uses: ./.github/workflows/android.yml
+    with:
+      embed_credentials: ${{ inputs.embed_credentials || false }}
+    secrets: inherit
+
+  windows:
+    name: Windows
+    needs: [validate, workflow-lint]
+    uses: ./.github/workflows/windows.yml
+    with:
+      embed_credentials: ${{ inputs.embed_credentials || false }}
+    secrets: inherit

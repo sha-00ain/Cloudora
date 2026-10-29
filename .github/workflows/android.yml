@@ -1,16 +1,20 @@
 name: Android
 
 on:
-  push:
-    branches: [main]
-  pull_request:
+  # Runs only after the CI workflow's checks pass (called from ci.yml), or by
+  # hand from the Actions tab.
+  workflow_call:
+    inputs:
+      embed_credentials:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       embed_credentials:
         description: >-
-          Embed the TELEGRAM_API_ID / TELEGRAM_API_HASH repository secrets in
-          the APK so sign-in works. ONLY use in a PRIVATE repository: anyone
-          who can download the artifact can extract the api_hash.
+          Embed the TELEGRAM_API_ID / TELEGRAM_API_HASH repository secrets so
+          sign-in works. ONLY use in a PRIVATE repository: anyone who can
+          download the artifact can extract the api_hash.
         type: boolean
         default: false
 
@@ -80,7 +84,7 @@ jobs:
 
       - name: Build release APK
         env:
-          EMBED: ${{ github.event_name == 'workflow_dispatch' && inputs.embed_credentials }}
+          EMBED: ${{ inputs.embed_credentials }}
           TG_ID: ${{ secrets.TELEGRAM_API_ID }}
           TG_HASH: ${{ secrets.TELEGRAM_API_HASH }}
         run: |
