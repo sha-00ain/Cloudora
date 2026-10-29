@@ -1,0 +1,122 @@
+name: Android
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      embed_credentials:
+        description: >-
+          Embed the TELEGRAM_API_ID / TELEGRAM_API_HASH repository secrets in
+          the APK so sign-in works. ONLY use in a PRIVATE repository: anyone
+          who can download the artifact can extract the api_hash.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: Build release APK (arm64-v8a)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Read pinned versions
+        id: pins
+        run: |
+          set -euo pipefail
+          source native/pins.env
+          echo "flutter=$FLUTTER_VERSION" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install TDLib build prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gperf php-cli
+
+      - name: Cache native TDLib build
+        id: native-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: native/out/android
+          key: tdlib-android-${{ hashFiles('native/pins.env', 'scripts/native/build_tdlib_android.sh') }}
+
+      - name: Build TDLib (libtdjson.so)
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        run: bash scripts/native/build_tdlib_android.sh
+
+      - name: Show native build info
+        run: cat native/out/android/BUILD_INFO.txt native/out/android/SHA256SUMS
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ steps.pins.outputs.flutter }}
+          cache: true
+
+      - name: Accept Android SDK licences
+        run: |
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - name: Resolve dependencies and localizations
+        run: |
+          flutter pub get
+          flutter gen-l10n
+
+      - name: Generate Android project and apply overlay
+        run: bash scripts/ci/generate_platforms.sh android
+
+      - name: Build release APK
+        env:
+          EMBED: ${{ github.event_name == 'workflow_dispatch' && inputs.embed_credentials }}
+          TG_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TG_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+        run: |
+          set -euo pipefail
+          DEFINES=()
+          if [ "$EMBED" = "true" ]; then
+            [ -n "$TG_ID" ] && [ -n "$TG_HASH" ] || { echo "::error::TELEGRAM_API_ID / TELEGRAM_API_HASH secrets are not set."; exit 1; }
+            DEFINES+=("--dart-define=CLOUDORA_API_ID=$TG_ID" "--dart-define=CLOUDORA_API_HASH=$TG_HASH")
+            echo "Credentials embedded (workflow_dispatch opt-in)."
+          else
+            echo "Building WITHOUT Telegram credentials: the app will show the 'credentials missing' screen."
+          fi
+          flutter build apk --release --target-platform android-arm64 "${DEFINES[@]}"
+
+      - name: Verify APK contents
+        run: |
+          set -euo pipefail
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          [ -f "$APK" ] || { echo "::error::APK not found"; exit 1; }
+          unzip -l "$APK" | grep -E 'lib/arm64-v8a/(libtdjson|libflutter)\.so'
+          unzip -l "$APK" | grep -q 'lib/arm64-v8a/libtdjson.so' || { echo "::error::libtdjson.so is not inside the APK"; exit 1; }
+          AAPT2="$(ls -d "$ANDROID_SDK_ROOT"/build-tools/*/aapt2 | sort -V | tail -n 1)"
+          "$AAPT2" dump badging "$APK" > badging.txt
+          grep -E "^package:" badging.txt
+          grep -q "name='com.cloudora.app'" badging.txt || { echo "::error::Unexpected application id"; exit 1; }
+          grep -q "uses-permission: name='android.permission.INTERNET'" badging.txt || { echo "::error::INTERNET permission missing"; exit 1; }
+          echo "Declared permissions:"; grep "^uses-permission" badging.txt
+          mkdir -p dist
+          cp "$APK" dist/cloudora-android-arm64-release.apk
+          ls -l dist
+          sha256sum dist/cloudora-android-arm64-release.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: cloudora-android-apk
+          path: dist/cloudora-android-arm64-release.apk
+          if-no-files-found: error
+          retention-days: 14

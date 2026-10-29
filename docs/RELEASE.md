@@ -1,0 +1,80 @@
+# CI/CD, artifacts and Git workflow
+
+## Workflows (`.github/workflows/`)
+
+| Name | Trigger | Does | Artifacts |
+|---|---|---|---|
+| **CI** | push to `main`, PRs, manual | pub get, `gen-l10n`, format check, `flutter analyze --no-fatal-infos`, tests, secret scan, licence report, script lint | `pubspec-lock`, `test-report`, `license-report`, `format-patch` (only on format failure) |
+| **Android** | same (+ `embed_credentials` input) | builds TDLib (cached), generates `android/`, builds arm64 release APK, verifies lib/app id/permission | `cloudora-android-apk` |
+| **Windows** | same (+ `embed_credentials` input) | builds TDLib (cached), generates `windows/`, builds release, loads `tdjson.dll`, bundles VC++ runtime, zips, verifies | `cloudora-windows-x64` (contains `cloudora-windows-x64.zip`) |
+
+The first Android/Windows run compiles TDLib (and OpenSSL) from source and can
+take 30-60+ minutes; later runs reuse the cache while `native/pins.env` and the
+build script are unchanged. Actions are pinned to commit SHAs.
+
+`flutter analyze --no-fatal-infos`: errors and warnings fail the build;
+informational lints do not. Formatting is enforced; if it fails, download the
+`format-patch` artifact and run `git apply format.patch`.
+
+## Where to find artifacts
+
+GitHub → **Actions** → pick the run → **Artifacts** section at the bottom →
+download. Artifacts are kept 14 days.
+
+## Your Git steps (PowerShell)
+
+Run inside the folder that should become the repository root (the folder that
+contains `pubspec.yaml`). Replace `C:\path\to\Cloudora` with your folder.
+
+```powershell
+cd C:\path\to\Cloudora
+git status
+```
+
+**If the folder is not yet a Git repository:**
+
+```powershell
+git init -b main
+git remote add origin https://github.com/sha-00ain/Cloudora.git
+git add .
+git commit -m "Phase 0+1: foundation and Telegram sign-in"
+git push -u origin main
+```
+
+**If you already have commits / the GitHub repo is not empty:** do not delete
+`.git`. Extract the new files over your folder (same names are replaced;
+nothing else is deleted), then:
+
+```powershell
+git pull --rebase origin main
+git add .
+git commit -m "Phase 0+1: foundation and Telegram sign-in"
+git push
+```
+
+If `git pull` reports conflicts or `git push` is rejected, stop and send the
+message; do **not** use `git push --force`.
+
+Preserve: `.git/`, and any file you created yourself (for example a private
+`.env`; it is ignored by Git and never needed for builds).
+
+## If CI fails
+
+1. Open the failed run and the first red step (not the last).
+2. Copy that step's log (scroll to the first `error`) and send it with the
+   workflow name. Do not include secrets; api_hash values are masked.
+3. Typical first-run issues to expect: formatting (apply the patch), an
+   analyzer error in code that was never compiled, native build prerequisites.
+
+## pubspec.lock
+
+Not committed (could not be generated offline). After the first green **CI**
+run, download the `pubspec-lock` artifact, put `pubspec.lock` in the repo root
+and commit it; remove `pubspec.lock` from `.gitignore` if you ever add it there.
+
+## Versioning, signing, release
+
+Version lives in `pubspec.yaml` (`0.1.0+1`); `AppConfig.appVersion` defaults to
+the same value (a test checks this). Android signing and Windows installer
+packaging are **not** implemented (Phase 7). No GitHub Release is created
+automatically.

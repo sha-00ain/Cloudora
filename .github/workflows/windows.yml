@@ -1,0 +1,113 @@
+name: Windows
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      embed_credentials:
+        description: >-
+          Embed the TELEGRAM_API_ID / TELEGRAM_API_HASH repository secrets in
+          the build so sign-in works. ONLY use in a PRIVATE repository: anyone
+          who can download the artifact can extract the api_hash.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Build release (x64)
+    runs-on: windows-2022
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Read pinned versions
+        id: pins
+        shell: bash
+        run: |
+          set -euo pipefail
+          source native/pins.env
+          echo "flutter=$FLUTTER_VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Cache native TDLib build
+        id: native-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: native/out/windows-x64
+          key: tdlib-windows-${{ hashFiles('native/pins.env', 'scripts/native/build_tdlib_windows.ps1') }}
+
+      - name: Build TDLib (tdjson.dll)
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: ./scripts/native/build_tdlib_windows.ps1
+
+      - name: Show native build info
+        shell: pwsh
+        run: Get-Content native/out/windows-x64/BUILD_INFO.txt, native/out/windows-x64/SHA256SUMS
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ steps.pins.outputs.flutter }}
+          cache: true
+
+      # flutter_secure_storage's Windows plugin needs the ATL headers. Fail
+      # early with a clear message instead of a cryptic compiler error.
+      - name: Check ATL headers
+        shell: pwsh
+        run: |
+          $vs = Join-Path ${env:ProgramFiles} 'Microsoft Visual Studio'
+          $atl = Get-ChildItem $vs -Recurse -Filter atlstr.h -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $atl) {
+            Write-Host "::error::ATL headers (atlstr.h) not found. Add the 'C++ ATL for latest v143 build tools' component to the runner's Visual Studio."
+            exit 1
+          }
+          Write-Host "ATL found: $($atl.FullName)"
+
+      - name: Resolve dependencies and localizations
+        shell: bash
+        run: |
+          flutter pub get
+          flutter gen-l10n
+
+      - name: Generate Windows project and apply overlay
+        shell: bash
+        run: bash scripts/ci/generate_platforms.sh windows
+
+      - name: Build release
+        shell: bash
+        env:
+          EMBED: ${{ github.event_name == 'workflow_dispatch' && inputs.embed_credentials }}
+          TG_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TG_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+        run: |
+          set -euo pipefail
+          DEFINES=()
+          if [ "$EMBED" = "true" ]; then
+            [ -n "$TG_ID" ] && [ -n "$TG_HASH" ] || { echo "::error::TELEGRAM_API_ID / TELEGRAM_API_HASH secrets are not set."; exit 1; }
+            DEFINES+=("--dart-define=CLOUDORA_API_ID=$TG_ID" "--dart-define=CLOUDORA_API_HASH=$TG_HASH")
+            echo "Credentials embedded (workflow_dispatch opt-in)."
+          else
+            echo "Building WITHOUT Telegram credentials: the app will show the 'credentials missing' screen."
+          fi
+          flutter build windows --release "${DEFINES[@]}"
+
+      - name: Package and verify ZIP
+        shell: pwsh
+        run: ./scripts/ci/package_windows.ps1
+
+      - name: Upload Windows build
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: cloudora-windows-x64
+          path: dist/cloudora-windows-x64.zip
+          if-no-files-found: error
+          retention-days: 14

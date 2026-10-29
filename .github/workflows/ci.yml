@@ -1,0 +1,118 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Format, analyze, test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Read pinned versions
+        id: pins
+        run: |
+          set -euo pipefail
+          source native/pins.env
+          echo "flutter=$FLUTTER_VERSION" >> "$GITHUB_OUTPUT"
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ steps.pins.outputs.flutter }}
+          cache: true
+
+      - name: Flutter version
+        run: flutter --version
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      # No pubspec.lock is committed yet (it could not be generated offline).
+      # Download this artifact once and commit it to pin exact versions.
+      - name: Upload resolved pubspec.lock
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pubspec-lock
+          path: pubspec.lock
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Generate localizations
+        run: flutter gen-l10n
+
+      - name: Check formatting
+        run: |
+          set -euo pipefail
+          dart format lib test
+          if ! git diff --quiet; then
+            git diff > format.patch
+            echo "::error::Files are not formatted. Download the 'format-patch' artifact and run: git apply format.patch"
+            exit 1
+          fi
+
+      - name: Upload format patch
+        if: failure() && hashFiles('format.patch') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: format-patch
+          path: format.patch
+
+      # Errors and warnings fail the build. Informational lints are reported
+      # but do not (they cannot be fixed without a local toolchain).
+      - name: Static analysis
+        run: flutter analyze --no-fatal-infos
+
+      - name: Unit and widget tests
+        run: flutter test --reporter expanded --file-reporter json:test-report.json
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: test-report
+          path: test-report.json
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Secret and session-file scan
+        run: bash scripts/ci/check_no_secrets.sh
+
+      - name: Dependency licence report
+        run: python3 scripts/ci/license_report.py .dart_tool/package_config.json license-report.md
+
+      - name: Upload licence report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: license-report
+          path: license-report.md
+          if-no-files-found: warn
+          retention-days: 14
+
+  workflow-lint:
+    name: Workflow and script lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Shell syntax
+        run: |
+          set -euo pipefail
+          for f in scripts/ci/*.sh scripts/native/*.sh; do bash -n "$f"; done
+      - name: ShellCheck
+        run: |
+          set -euo pipefail
+          shellcheck -S warning scripts/ci/*.sh scripts/native/*.sh

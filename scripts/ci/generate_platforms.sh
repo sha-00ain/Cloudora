@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# Generates the android/ or windows/ runner project with `flutter create`
+# and applies Cloudora's overlay. The generated folders are NOT committed
+# (see .gitignore and docs/RELEASE.md): Flutter owns that boilerplate, and
+# regenerating it in CI keeps it in step with the pinned Flutter version.
+#
+# usage: scripts/ci/generate_platforms.sh android|windows
+#
+# Prerequisite: the native TDLib build for the platform already exists in
+# native/out/<platform>/ (see scripts/native/).
+set -euo pipefail
+
+PLATFORM="${1:-}"
+case "$PLATFORM" in
+  android|windows) ;;
+  *) echo "usage: $0 android|windows" >&2; exit 2 ;;
+esac
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+cd "$ROOT"
+
+fail() { echo "::error::$*" >&2; exit 1; }
+
+# Provisional Android application ID. Change it BEFORE the first public
+# release; it cannot be changed afterwards without breaking updates.
+APP_ID="com.cloudora.app"
+CREATED_ID="com.cloudora.cloudora" # what `flutter create --org com.cloudora` yields
+
+# ---- native prerequisites --------------------------------------------------
+if [ "$PLATFORM" = "android" ]; then
+  NATIVE_LIB="native/out/android/arm64-v8a/libtdjson.so"
+  [ -f "$NATIVE_LIB" ] || fail "$NATIVE_LIB is missing. Run scripts/native/build_tdlib_android.sh first."
+else
+  [ -f "native/out/windows-x64/tdjson.dll" ] \
+    || fail "native/out/windows-x64/tdjson.dll is missing. Run scripts/native/build_tdlib_windows.ps1 first."
+fi
+
+# ---- run flutter create without touching our sources --------------------------
+BACKUP="$(mktemp -d)"
+trap 'rm -rf "$BACKUP"' EXIT
+cp -R lib test pubspec.yaml analysis_options.yaml l10n.yaml "$BACKUP"/
+
+flutter create --project-name cloudora --org com.cloudora \
+  --platforms "$PLATFORM" --no-pub .
+
+# Restore our files (flutter create may add template samples or rewrite some).
+rm -rf lib test
+cp -R "$BACKUP/lib" lib
+cp -R "$BACKUP/test" test
+cp "$BACKUP/pubspec.yaml" pubspec.yaml
+cp "$BACKUP/analysis_options.yaml" analysis_options.yaml
+cp "$BACKUP/l10n.yaml" l10n.yaml
+rm -f test/widget_test.dart
+
+# ---- Android overlay ------------------------------------------------------------
+if [ "$PLATFORM" = "android" ]; then
+  MANIFEST="android/app/src/main/AndroidManifest.xml"
+  [ -f "$MANIFEST" ] || fail "$MANIFEST not generated."
+
+  # Application ID / namespace / package declaration.
+  grep -rl "$CREATED_ID" android | while read -r f; do
+    sed -i "s/$CREATED_ID/$APP_ID/g" "$f"
+  done
+  KOTLIN_DIR="android/app/src/main/kotlin/com/cloudora"
+  if [ -d "$KOTLIN_DIR/cloudora" ] && [ ! -d "$KOTLIN_DIR/app" ]; then
+    mv "$KOTLIN_DIR/cloudora" "$KOTLIN_DIR/app"
+  fi
+
+  # Internet permission (release manifests do not get it from the template),
+  # no cloud/device backups of app data (TDLib database, secure-storage blob),
+  # and the display name.
+  if ! grep -q 'android.permission.INTERNET' "$MANIFEST"; then
+    sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET" />\n    <application\n        android:allowBackup="false"#' "$MANIFEST"
+  fi
+  sed -i 's#android:label="cloudora"#android:label="Cloudora"#' "$MANIFEST"
+
+  grep -q 'android.permission.INTERNET' "$MANIFEST" || fail "INTERNET permission was not added."
+  grep -q 'android:allowBackup="false"' "$MANIFEST" || fail "allowBackup=false was not applied."
+  grep -rq "$APP_ID" android/app || fail "Application ID overlay was not applied."
+
+  # Native TDLib library (arm64-v8a only in this phase).
+  mkdir -p android/app/src/main/jniLibs/arm64-v8a
+  cp "$NATIVE_LIB" android/app/src/main/jniLibs/arm64-v8a/libtdjson.so
+fi
+
+# ---- Windows overlay ----------------------------------------------------------------
+if [ "$PLATFORM" = "windows" ]; then
+  CMAKE_FILE="windows/CMakeLists.txt"
+  [ -f "$CMAKE_FILE" ] || fail "$CMAKE_FILE not generated."
+
+  # Window title.
+  sed -i 's/L"cloudora"/L"Cloudora"/' windows/runner/main.cpp
+
+  # Install TDLib and its dependencies next to the executable so that
+  # `flutter build windows` produces a complete, runnable bundle.
+  if ! grep -q 'CLOUDORA_NATIVE_DIR' "$CMAKE_FILE"; then
+    cat >> "$CMAKE_FILE" <<'CMAKE'
+
+# --- Cloudora: bundle the TDLib runtime (built by scripts/native) -------------
+get_filename_component(CLOUDORA_NATIVE_DIR
+  "${CMAKE_CURRENT_SOURCE_DIR}/../native/out/windows-x64" ABSOLUTE)
+file(GLOB CLOUDORA_NATIVE_DLLS "${CLOUDORA_NATIVE_DIR}/*.dll")
+if(NOT CLOUDORA_NATIVE_DLLS)
+  message(FATAL_ERROR "No TDLib DLLs found in ${CLOUDORA_NATIVE_DIR}")
+endif()
+install(FILES ${CLOUDORA_NATIVE_DLLS}
+  DESTINATION "${INSTALL_BUNDLE_LIB_DIR}" COMPONENT Runtime)
+CMAKE
+  fi
+  grep -q 'CLOUDORA_NATIVE_DIR' "$CMAKE_FILE" || fail "Windows CMake overlay was not applied."
+fi
+
+echo "Platform '$PLATFORM' generated and overlay applied."
