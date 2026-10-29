@@ -196,28 +196,6 @@ void main() {
     );
   });
 
-  testWidgets(
-    'resend is offered only when permitted and is disabled during cooldown',
-    (tester) async {
-      _surface(tester);
-      const withResend = AuthWaitingForCode(
-        phoneNumber: '8801712345678',
-        delivery: CodeDelivery.sms,
-        codeLength: 5,
-        canResend: true,
-        resendTimeoutSeconds: 30,
-      );
-      await _pumpApp(tester, FakeAuthGateway(initial: withResend));
-      expect(find.text('Send another way in 30s'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 31));
-      expect(find.text('Send code another way'), findsOneWidget);
-
-      // And absent when Telegram offers no other method.
-      await _pumpApp(tester, FakeAuthGateway(initial: _codeState));
-      expect(find.text('Send code another way'), findsNothing);
-    },
-  );
-
   testWidgets('"use a different number" cancels the pending login', (
     tester,
   ) async {

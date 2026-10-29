@@ -9,6 +9,7 @@
 | `test/integrations/session_key_store_test.dart` | key creation, reuse, deletion, empty value |
 | `test/integrations/tdlib_auth_gateway_test.dart` | full gateway against a **fake TDLib server**: start-up, restore, login, resend, 2FA, errors, unsupported steps, cancel, logout (online/offline), revoked session, connection states |
 | `test/features/auth_controller_test.dart` | busy guard, error lifecycle, forwarding |
+| `test/features/auth_resend_test.dart` | resend button: visible-but-disabled during cooldown (and a tap cannot reach the gateway), live countdown, enabled after cooldown and sends exactly once, enabled at once when no wait, absent when Telegram offers no other method |
 | `test/features/auth_flow_test.dart` | widget flows: welcome → phone → code → password → home → sign out, error and loading states, wide/narrow layout, Bangla |
 | `test/app/version_test.dart` | app version equals pubspec; no credentials in default build |
 | `test/live/live_auth_test.dart` | **opt-in**, real Telegram, skipped by default |
@@ -40,3 +41,9 @@ No golden/screenshot tests, no Windows UI automation, no Android instrumentation
 no coverage threshold, no performance/memory measurement (Phase 6).
 Windows start-up smoke test is not run in CI (needs a desktop session); CI only
 verifies the bundle layout and that `tdjson.dll` loads and exports the API.
+
+## Lessons
+
+Do not call `pumpWidget(CloudoraApp(...))` twice in one test to switch scenarios:
+Flutter reuses the mounted app's State, which keeps the **first** gateway.
+Use one pumped app per scenario (see `test/features/auth_resend_test.dart`).
