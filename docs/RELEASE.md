@@ -18,6 +18,22 @@ build script are unchanged. Actions are pinned to commit SHAs.
 informational lints do not. Formatting is enforced; if it fails, download the
 `format-patch` artifact and run `git apply format.patch`.
 
+## Windows DLL dependency rules
+
+`scripts/native/WindowsDependencies.ps1` classifies every DLL that `tdjson.dll`
+(and the bundled OpenSSL/zlib DLLs) imports:
+
+| Kind | Examples | Handling |
+|---|---|---|
+| API set | `api-ms-win-crt-runtime-l1-1-0.dll`, `ext-ms-*` | Virtual names resolved by the Windows loader. Not files; never bundled or downloaded. |
+| UCRT | `ucrtbase.dll` | OS component on Windows 10+ (the minimum supported version). |
+| VC++ runtime | `vcruntime140*.dll`, `msvcp140*.dll` | Redistributable: bundled app-local from Visual Studio's `Microsoft.VC14x.CRT`. The package step fails if it is not next to the exe. |
+| Bundled / System32 | `libssl-3-x64.dll`, `z.dll`, `kernel32.dll` | Accepted. |
+| Anything else | third-party DLL not shipped | **Always an error.** |
+
+Tests: `scripts/native/Test-WindowsDependencies.ps1` (run in the CI
+*workflow-lint* job).
+
 ## Where to find artifacts
 
 GitHub → **Actions** → pick the run → **Artifacts** section at the bottom →

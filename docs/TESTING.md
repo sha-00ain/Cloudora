@@ -12,6 +12,7 @@
 | `test/features/auth_resend_test.dart` | resend button: visible-but-disabled during cooldown (and a tap cannot reach the gateway), live countdown, enabled after cooldown and sends exactly once, enabled at once when no wait, absent when Telegram offers no other method |
 | `test/features/auth_flow_test.dart` | widget flows: welcome → phone → code → password → home → sign out, error and loading states, wide/narrow layout, Bangla |
 | `test/app/version_test.dart` | app version equals pubspec; no credentials in default build |
+| `scripts/native/Test-WindowsDependencies.ps1` | PowerShell (no Pester), run in CI *workflow-lint*: API-set / UCRT / VC++ runtime / System32 / genuinely-missing DLL classification and dumpbin output parsing |
 | `test/live/live_auth_test.dart` | **opt-in**, real Telegram, skipped by default |
 
 Shared fakes: `test/support/fakes.dart`. No ordinary test needs a Telegram

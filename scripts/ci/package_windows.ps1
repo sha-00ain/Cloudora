@@ -19,6 +19,8 @@ function Fail([string]$Message) {
   throw $Message
 }
 
+. (Join-Path $PSScriptRoot '../native/WindowsDependencies.ps1')
+
 $ReleaseDir = (Resolve-Path $ReleaseDir).Path
 
 # ---- 1. required files -------------------------------------------------------------
@@ -29,7 +31,10 @@ $required = @(
 foreach ($r in $required) {
   if (-not (Test-Path (Join-Path $ReleaseDir $r))) { Fail "Release bundle is missing $r." }
 }
-foreach ($pattern in 'libssl-*.dll', 'libcrypto-*.dll', 'zlib*.dll') {
+# vcpkg's zlib DLL is called z.dll (older ports: zlib1.dll), so zlib is not
+# matched by name here; the dependency re-check in step 3 proves that every DLL
+# tdjson.dll imports (zlib included) is present.
+foreach ($pattern in 'libssl-*.dll', 'libcrypto-*.dll') {
   if (-not (Get-ChildItem $ReleaseDir -Filter $pattern)) { Fail "Release bundle is missing $pattern (TDLib dependency)." }
 }
 if (-not (Get-ChildItem $ReleaseDir -Filter '*_plugin.dll')) {
@@ -75,6 +80,20 @@ if (-not $crt) {
 if (-not $crt) { Fail 'Could not locate the Visual C++ runtime DLLs to bundle.' }
 foreach ($f in $crt) { Copy-Item $f.FullName $ReleaseDir -Force }
 Write-Host ('Bundled VC++ runtime: ' + (($crt | ForEach-Object Name) -join ', '))
+
+# Strict re-check of what actually ships. Windows API sets (api-ms-win-crt-*)
+# and ucrtbase.dll are OS components and are intentionally not bundled; the
+# VC++ runtime must now sit next to the exe; anything else must be bundled or a
+# real System32 DLL.
+$dumpbin = Find-Dumpbin
+if (-not $dumpbin) { Fail 'dumpbin.exe not found (Visual Studio C++ tools missing).' }
+$native = @(Get-ChildItem $ReleaseDir -Filter *.dll |
+    Where-Object { $_.Name -in @('tdjson.dll') -or $_.Name -like 'libssl-*' -or $_.Name -like 'libcrypto-*' -or $_.Name -like 'z*.dll' } |
+    ForEach-Object { $_.FullName })
+$problems = @(Test-LibraryDependencies -Dumpbin $dumpbin -Libraries $native `
+    -BundleDir $ReleaseDir -SystemDir (Join-Path $env:SystemRoot 'System32') -RuntimeMustBeBundled)
+if ($problems.Count -gt 0) { Fail ($problems -join '; ') }
+Write-Host 'All native dependencies are accounted for.'
 
 # ---- 4. zip + verify --------------------------------------------------------------------------
 New-Item -ItemType Directory -Force (Split-Path $Out) | Out-Null

@@ -123,6 +123,12 @@ jobs:
         run: |
           set -euo pipefail
           shellcheck -S warning scripts/ci/*.sh scripts/native/*.sh
+      # Unit tests for the Windows DLL-dependency classification (API sets,
+      # UCRT, VC++ runtime, genuinely missing DLLs). PowerShell is preinstalled
+      # on GitHub's Ubuntu runners.
+      - name: Windows dependency checker tests
+        shell: pwsh
+        run: ./scripts/native/Test-WindowsDependencies.ps1
 
   # Platform builds start only when every check above has passed.
   android:

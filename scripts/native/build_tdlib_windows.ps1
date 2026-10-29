@@ -21,6 +21,8 @@ function Invoke-Checked([scriptblock]$Command, [string]$What) {
   if ($LASTEXITCODE -ne 0) { Fail "$What failed (exit code $LASTEXITCODE)." }
 }
 
+. (Join-Path $PSScriptRoot 'WindowsDependencies.ps1')
+
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 if (-not $OutDir) { $OutDir = Join-Path $Root 'native\out\windows-x64' }
 
@@ -84,9 +86,7 @@ Copy-Item $dll $OutDir
 Copy-Item "$vcpkg\installed\$triplet\bin\*.dll" $OutDir
 
 # ---- verify -------------------------------------------------------------------------
-$vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
-$dumpbin = & $vswhere -latest -products * -find 'VC\Tools\MSVC\**\bin\Hostx64\x64\dumpbin.exe' |
-  Select-Object -First 1
+$dumpbin = Find-Dumpbin
 if (-not $dumpbin) { Fail 'dumpbin.exe not found (Visual Studio C++ tools missing).' }
 
 $exports = (& $dumpbin /exports (Join-Path $OutDir 'tdjson.dll')) -join "`n"
@@ -94,16 +94,14 @@ foreach ($sym in 'td_create_client_id', 'td_send', 'td_receive', 'td_execute') {
   if ($exports -notmatch "\b$sym\b") { Fail "tdjson.dll does not export $sym." }
 }
 
-$deps = (& $dumpbin /dependents (Join-Path $OutDir 'tdjson.dll')) |
-  Where-Object { $_ -match '^\s+\S+\.dll\s*$' } |
-  ForEach-Object { $_.Trim() }
-Write-Host 'tdjson.dll depends on:'
-foreach ($d in $deps) {
-  $local = Test-Path (Join-Path $OutDir $d)
-  $system = Test-Path (Join-Path $env:SystemRoot "System32\$d")
-  Write-Host ("  {0,-28} {1}" -f $d, $(if ($local) { 'bundled' } elseif ($system) { 'system / CRT' } else { 'MISSING' }))
-  if (-not $local -and -not $system) { Fail "Dependency $d is neither bundled nor a system DLL." }
-}
+# Every DLL we ship must have all of its dependencies accounted for:
+# bundled here, a Windows API set / UCRT (OS components, never bundled), a real
+# System32 DLL, or the VC++ runtime (bundled later by package_windows.ps1, which
+# re-checks strictly). Anything else is a genuinely missing third-party DLL.
+$libs = @(Get-ChildItem $OutDir -Filter *.dll | ForEach-Object { $_.FullName })
+$problems = @(Test-LibraryDependencies -Dumpbin $dumpbin -Libraries $libs `
+    -BundleDir $OutDir -SystemDir (Join-Path $env:SystemRoot 'System32'))
+if ($problems.Count -gt 0) { Fail ($problems -join '; ') }
 
 Get-ChildItem $OutDir -Filter *.dll |
   Get-FileHash -Algorithm SHA256 |
