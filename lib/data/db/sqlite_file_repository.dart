@@ -9,12 +9,9 @@ import 'cloudora_database.dart';
 /// SQLite implementation of [FileRepository]. Local rows only: [forget]
 /// removes the index entry, never the Telegram message.
 class SqliteFileRepository implements FileRepository {
-  SqliteFileRepository(
-    this._db, {
-    IdGenerator? ids,
-    Clock? clock,
-  }) : _ids = ids ?? generateId,
-       _clock = clock ?? DateTime.now;
+  SqliteFileRepository(this._db, {IdGenerator? ids, Clock? clock})
+    : _ids = ids ?? generateId,
+      _clock = clock ?? DateTime.now;
 
   final CloudoraDatabase _db;
   final IdGenerator _ids;
@@ -158,10 +155,11 @@ class SqliteFileRepository implements FileRepository {
       if (!file.isTrashed && _nameTaken(file.folderId, name, exceptId: id)) {
         throw NameConflictException('A file named "$name" already exists.');
       }
-      _raw.execute(
-        'UPDATE files SET name = ?, updated_at = ? WHERE id = ?',
-        [name, _now(), id],
-      );
+      _raw.execute('UPDATE files SET name = ?, updated_at = ? WHERE id = ?', [
+        name,
+        _now(),
+        id,
+      ]);
       return _getSync(id);
     });
   }
@@ -188,10 +186,11 @@ class SqliteFileRepository implements FileRepository {
   Future<FileRecord> setState(String id, FileState state) async {
     return _db.transaction(() {
       _getSync(id);
-      _raw.execute(
-        'UPDATE files SET state = ?, updated_at = ? WHERE id = ?',
-        [state == FileState.missing ? 'missing' : 'present', _now(), id],
-      );
+      _raw.execute('UPDATE files SET state = ?, updated_at = ? WHERE id = ?', [
+        state == FileState.missing ? 'missing' : 'present',
+        _now(),
+        id,
+      ]);
       return _getSync(id);
     });
   }
@@ -241,10 +240,9 @@ class SqliteFileRepository implements FileRepository {
       final from = fromRows.first['f'] as String?;
       var target = file.folderId ?? from;
       if (target != null) {
-        final exists = _raw.select(
-          'SELECT 1 FROM folders WHERE id = ?',
-          [target],
-        );
+        final exists = _raw.select('SELECT 1 FROM folders WHERE id = ?', [
+          target,
+        ]);
         if (exists.isEmpty) target = null;
       }
       final name = uniqueName(

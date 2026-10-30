@@ -147,7 +147,9 @@ class TdlibRemoteIndexSource implements RemoteIndexSource {
     if (message['sending_state'] != null) return null; // not sent yet
     final id = message['id'];
     final content = message['content'];
-    if (id is! int || content is! Map || content['@type'] != 'messageDocument') {
+    if (id is! int ||
+        content is! Map ||
+        content['@type'] != 'messageDocument') {
       return null;
     }
     final document = content['document'];
