@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased - Phase 2 (file index and virtual folders)
+
+### Added
+- Local SQLite index (`sqlite3`), schema v1 with versioned migrations.
+- Folder and file repositories: create/rename/move/remove folders (two
+  removal modes), file rename/move/trash/restore, cycle and name-clash checks.
+- Read-only Telegram listing of the private "Cloudora" channel; explicit
+  channel creation and adoption.
+- Reconciler (new / updated / missing / restored) that never deletes locally
+  or remotely; folder layout export/import (JSON, versioned).
+- `docs/STORAGE_MODEL.md`; index is wiped on sign-out.
+- Tests for database, repositories, reconciler, snapshots, remote source.
+
+### Fixed
+- Windows CI: API-set DLLs (`api-ms-win-crt-*`) are no longer reported as
+  missing; VC++ runtime must be bundled; zlib pattern corrected.
+
 ## 0.1.0 (Phase 0 + Phase 1) - unreleased
 
 ### Added

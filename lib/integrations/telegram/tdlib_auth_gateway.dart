@@ -278,6 +278,17 @@ final class TdlibAuthGateway implements AuthGateway {
     }
   }
 
+  /// Generic request for other integration classes (for example the file
+  /// index). Only allowed while signed in. [TdError] is passed through
+  /// unchanged so callers can react to specific Telegram errors.
+  Future<Map<String, dynamic>> request(Map<String, dynamic> request) {
+    final transport = _transport;
+    if (transport == null || _state is! AuthAuthorized) {
+      throw const AuthFailure(AuthFailureKind.unknown);
+    }
+    return transport.send(request);
+  }
+
   @override
   Future<void> submitPhoneNumber(String phoneNumber) {
     if (_state is! AuthWaitingForPhone) {

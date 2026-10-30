@@ -27,7 +27,9 @@ TdConfig _config({int apiId = 12345, String apiHash = 'hash-placeholder'}) =>
 class _Harness {
   _Harness({TdConfig? config, this.storeHasKey = false}) {
     if (storeHasKey) {
-      secrets.values[_keyName] = base64Encode(List<int>.filled(32, 7));
+      secrets.values[_keyName] = base64Encode(
+        List<int>.filled(32, 7),
+      );
     }
     gateway = TdlibAuthGateway(
       transportFactory: () async {
@@ -59,16 +61,13 @@ class _Harness {
 
 void main() {
   group('start-up', () {
-    test(
-      'without API credentials reports not configured and never starts',
-      () async {
-        final h = _Harness(config: _config(apiId: 0, apiHash: ''));
-        await h.gateway.initialize();
-        expect(h.gateway.state, isA<AuthNotConfigured>());
-        expect(h.transports, isEmpty);
-        await h.gateway.dispose();
-      },
-    );
+    test('without API credentials reports not configured and never starts', () async {
+      final h = _Harness(config: _config(apiId: 0, apiHash: ''));
+      await h.gateway.initialize();
+      expect(h.gateway.state, isA<AuthNotConfigured>());
+      expect(h.transports, isEmpty);
+      await h.gateway.dispose();
+    });
 
     test('fresh install reaches the phone step and sends parameters', () async {
       final h = _Harness();
@@ -80,10 +79,7 @@ void main() {
       );
       expect(params['api_id'], 12345);
       expect(params['use_test_dc'], isFalse);
-      expect(
-        base64Decode(params['database_encryption_key'] as String),
-        hasLength(32),
-      );
+      expect(base64Decode(params['database_encryption_key'] as String), hasLength(32));
       // A brand-new key means any old database is unreadable and is discarded.
       expect(h.deleteCalls, 1);
       await h.gateway.dispose();
@@ -106,39 +102,57 @@ void main() {
       await h.gateway.dispose();
     });
 
-    test(
-      'unopenable database discards local data and reports session ended',
-      () async {
-        final h = _Harness(storeHasKey: true);
-        h.server.setParametersFails = true;
-        await h.gateway.initialize();
-        await until<AuthSessionEnded>(h.gateway);
-        expect(h.secrets.deleteAllCalls, 1);
-        expect(h.transports.single.closed, isTrue);
-        await h.gateway.dispose();
-      },
-    );
+    test('unopenable database discards local data and reports session ended', () async {
+      final h = _Harness(storeHasKey: true);
+      h.server.setParametersFails = true;
+      await h.gateway.initialize();
+      await until<AuthSessionEnded>(h.gateway);
+      expect(h.secrets.deleteAllCalls, 1);
+      expect(h.transports.single.closed, isTrue);
+      await h.gateway.dispose();
+    });
   });
 
   group('session restoration', () {
-    test(
-      'stored session goes straight to authorized with account info',
-      () async {
-        final h = _Harness(storeHasKey: true);
-        h.server.hasStoredSession = true;
-        await h.gateway.initialize();
-        await until<AuthAuthorized>(h.gateway);
-        await settle();
+    test('stored session goes straight to authorized with account info', () async {
+      final h = _Harness(storeHasKey: true);
+      h.server.hasStoredSession = true;
+      await h.gateway.initialize();
+      await until<AuthAuthorized>(h.gateway);
+      await settle();
 
-        final s = h.gateway.state as AuthAuthorized;
-        expect(s.account?.displayName, 'Test User');
-        expect(s.account?.username, 'testuser');
-        expect(s.account?.phoneNumber, '+8801712345678');
-        // Existing key: the database is kept, not deleted.
-        expect(h.deleteCalls, 0);
-        await h.gateway.dispose();
-      },
-    );
+      final s = h.gateway.state as AuthAuthorized;
+      expect(s.account?.displayName, 'Test User');
+      expect(s.account?.username, 'testuser');
+      expect(s.account?.phoneNumber, '+8801712345678');
+      // Existing key: the database is kept, not deleted.
+      expect(h.deleteCalls, 0);
+      await h.gateway.dispose();
+    });
+  });
+
+  group('generic request (used by the file index)', () {
+    test('is refused before sign-in', () async {
+      final h = _Harness(storeHasKey: true);
+      await h.gateway.initialize();
+      await until<AuthWaitingForPhone>(h.gateway);
+      expect(
+        () => h.gateway.request(<String, dynamic>{'@type': 'getMe'}),
+        throwsA(isA<AuthFailure>()),
+      );
+      await h.gateway.dispose();
+    });
+
+    test('is forwarded once signed in', () async {
+      final h = _Harness(storeHasKey: true);
+      h.server.hasStoredSession = true;
+      await h.gateway.initialize();
+      await until<AuthAuthorized>(h.gateway);
+      await settle();
+      final me = await h.gateway.request(<String, dynamic>{'@type': 'getMe'});
+      expect(me['@type'], 'user');
+      await h.gateway.dispose();
+    });
   });
 
   group('login flow', () {
@@ -198,11 +212,7 @@ void main() {
       await expectLater(
         h.gateway.submitPhoneNumber('+1'),
         throwsA(
-          isA<AuthFailure>().having(
-            (f) => f.kind,
-            'kind',
-            AuthFailureKind.invalidPhone,
-          ),
+          isA<AuthFailure>().having((f) => f.kind, 'kind', AuthFailureKind.invalidPhone),
         ),
       );
       expect(h.gateway.state, isA<AuthWaitingForPhone>());
@@ -231,25 +241,20 @@ void main() {
       'PHONE_CODE_INVALID': AuthFailureKind.invalidCode,
       'PHONE_CODE_EXPIRED': AuthFailureKind.expiredCode,
     }.entries) {
-      test(
-        '${entry.key} maps to ${entry.value.name} and keeps the code step',
-        () async {
-          final h = _Harness();
-          h.server.codeError = entry.key;
-          await h.gateway.initialize();
-          await until<AuthWaitingForPhone>(h.gateway);
-          await h.gateway.submitPhoneNumber('+8801712345678');
-          await until<AuthWaitingForCode>(h.gateway);
-          await expectLater(
-            h.gateway.submitCode('00000'),
-            throwsA(
-              isA<AuthFailure>().having((f) => f.kind, 'kind', entry.value),
-            ),
-          );
-          expect(h.gateway.state, isA<AuthWaitingForCode>());
-          await h.gateway.dispose();
-        },
-      );
+      test('${entry.key} maps to ${entry.value.name} and keeps the code step', () async {
+        final h = _Harness();
+        h.server.codeError = entry.key;
+        await h.gateway.initialize();
+        await until<AuthWaitingForPhone>(h.gateway);
+        await h.gateway.submitPhoneNumber('+8801712345678');
+        await until<AuthWaitingForCode>(h.gateway);
+        await expectLater(
+          h.gateway.submitCode('00000'),
+          throwsA(isA<AuthFailure>().having((f) => f.kind, 'kind', entry.value)),
+        );
+        expect(h.gateway.state, isA<AuthWaitingForCode>());
+        await h.gateway.dispose();
+      });
     }
 
     test('two-step verification: wrong then right password', () async {
@@ -266,11 +271,7 @@ void main() {
       await expectLater(
         h.gateway.submitPassword('nope'),
         throwsA(
-          isA<AuthFailure>().having(
-            (f) => f.kind,
-            'kind',
-            AuthFailureKind.wrongPassword,
-          ),
+          isA<AuthFailure>().having((f) => f.kind, 'kind', AuthFailureKind.wrongPassword),
         ),
       );
       expect(h.gateway.state, isA<AuthWaitingForPassword>());
@@ -280,27 +281,18 @@ void main() {
       await h.gateway.dispose();
     });
 
-    test(
-      'submitting in the wrong state is rejected without a request',
-      () async {
-        final h = _Harness();
-        await h.gateway.initialize();
-        await until<AuthWaitingForPhone>(h.gateway);
-        expect(
-          () => h.gateway.submitCode('12345'),
-          throwsA(isA<AuthFailure>()),
-        );
-        expect(
-          () => h.gateway.submitPassword('x'),
-          throwsA(isA<AuthFailure>()),
-        );
-        expect(
-          h.current.sent.where((r) => r['@type'] == 'checkAuthenticationCode'),
-          isEmpty,
-        );
-        await h.gateway.dispose();
-      },
-    );
+    test('submitting in the wrong state is rejected without a request', () async {
+      final h = _Harness();
+      await h.gateway.initialize();
+      await until<AuthWaitingForPhone>(h.gateway);
+      expect(() => h.gateway.submitCode('12345'), throwsA(isA<AuthFailure>()));
+      expect(() => h.gateway.submitPassword('x'), throwsA(isA<AuthFailure>()));
+      expect(
+        h.current.sent.where((r) => r['@type'] == 'checkAuthenticationCode'),
+        isEmpty,
+      );
+      await h.gateway.dispose();
+    });
 
     test('e-mail / sign-up style steps are reported as unsupported', () async {
       final h = _Harness();
@@ -336,55 +328,46 @@ void main() {
       return h;
     }
 
-    test(
-      'logout revokes remotely, wipes local data and key, returns to phone',
-      () async {
-        final h = await authorized();
-        final oldKey = h.secrets.values[_keyName];
-        final result = await h.gateway.logOut();
+    test('logout revokes remotely, wipes local data and key, returns to phone', () async {
+      final h = await authorized();
+      final oldKey = h.secrets.values[_keyName];
+      final result = await h.gateway.logOut();
 
-        expect(result, LogoutResult.sessionRevokedAndLocalDeleted);
-        expect(h.secrets.deleteAllCalls, greaterThanOrEqualTo(1));
-        expect(h.deleteCalls, greaterThanOrEqualTo(1));
-        await until<AuthWaitingForPhone>(h.gateway);
-        expect(h.transports.first.closed, isTrue);
-        expect(h.transports, hasLength(2));
-        // The deleted session is not silently restored: the old key is gone and
-        // the new client runs with a different one.
-        expect(h.secrets.values[_keyName], isNot(oldKey));
-        expect(h.server.hasStoredSession, isFalse);
-        await h.gateway.dispose();
-      },
-    );
+      expect(result, LogoutResult.sessionRevokedAndLocalDeleted);
+      expect(h.secrets.deleteAllCalls, greaterThanOrEqualTo(1));
+      expect(h.deleteCalls, greaterThanOrEqualTo(1));
+      await until<AuthWaitingForPhone>(h.gateway);
+      expect(h.transports.first.closed, isTrue);
+      expect(h.transports, hasLength(2));
+      // The deleted session is not silently restored: the old key is gone and
+      // the new client runs with a different one.
+      expect(h.secrets.values[_keyName], isNot(oldKey));
+      expect(h.server.hasStoredSession, isFalse);
+      await h.gateway.dispose();
+    });
 
-    test(
-      'logout while Telegram is unreachable still wipes local data and says so',
-      () async {
-        final h = await authorized();
-        final oldKey = h.secrets.values[_keyName];
-        h.server.logOutFails = true;
-        final result = await h.gateway.logOut();
+    test('logout while Telegram is unreachable still wipes local data and says so', () async {
+      final h = await authorized();
+      final oldKey = h.secrets.values[_keyName];
+      h.server.logOutFails = true;
+      final result = await h.gateway.logOut();
 
-        expect(result, LogoutResult.localDeletedRemoteUnconfirmed);
-        expect(h.deleteCalls, greaterThanOrEqualTo(1));
-        expect(h.secrets.values[_keyName], isNot(oldKey));
-        await until<AuthWaitingForPhone>(h.gateway);
-        await h.gateway.dispose();
-      },
-    );
+      expect(result, LogoutResult.localDeletedRemoteUnconfirmed);
+      expect(h.deleteCalls, greaterThanOrEqualTo(1));
+      expect(h.secrets.values[_keyName], isNot(oldKey));
+      await until<AuthWaitingForPhone>(h.gateway);
+      await h.gateway.dispose();
+    });
 
-    test(
-      'session revoked by Telegram ends the session and wipes local data',
-      () async {
-        final h = await authorized();
-        h.current.emitState('authorizationStateLoggingOut');
-        h.current.emitState('authorizationStateClosed');
-        await until<AuthSessionEnded>(h.gateway);
-        expect(h.deleteCalls, greaterThanOrEqualTo(1));
-        expect(h.secrets.deleteAllCalls, greaterThanOrEqualTo(1));
-        await h.gateway.dispose();
-      },
-    );
+    test('session revoked by Telegram ends the session and wipes local data', () async {
+      final h = await authorized();
+      h.current.emitState('authorizationStateLoggingOut');
+      h.current.emitState('authorizationStateClosed');
+      await until<AuthSessionEnded>(h.gateway);
+      expect(h.deleteCalls, greaterThanOrEqualTo(1));
+      expect(h.secrets.deleteAllCalls, greaterThanOrEqualTo(1));
+      await h.gateway.dispose();
+    });
 
     test('a session-ended gateway can sign in again via initialize', () async {
       final h = await authorized();
@@ -430,9 +413,6 @@ void main() {
   test('secrets never appear in thrown failures', () {
     const failure = AuthFailure(AuthFailureKind.invalidCode);
     expect(failure.toString(), isNot(contains('12345')));
-    expect(
-      const TdError(400, 'PHONE_CODE_INVALID').toString(),
-      isNot(contains('password')),
-    );
+    expect(const TdError(400, 'PHONE_CODE_INVALID').toString(), isNot(contains('password')));
   });
 }
