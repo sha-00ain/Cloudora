@@ -7,7 +7,16 @@ const int maxImagePreviewBytes = 25 * 1024 * 1024;
 const int maxTextPreviewBytes = 256 * 1024;
 
 const _textExtensions = {
-  'txt', 'md', 'json', 'csv', 'log', 'xml', 'yaml', 'yml', 'ini', 'html',
+  'txt',
+  'md',
+  'json',
+  'csv',
+  'log',
+  'xml',
+  'yaml',
+  'yml',
+  'ini',
+  'html',
 };
 
 enum PreviewKind { image, text, unsupported, tooLarge }

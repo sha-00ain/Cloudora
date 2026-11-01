@@ -227,7 +227,10 @@ class _TdUpload implements TransferHandle<UploadedFile> {
         }
       case 'updateDeleteMessages':
         final ids = u['message_ids'];
-        if (_cancelRequested && temp != null && ids is List && ids.contains(temp)) {
+        if (_cancelRequested &&
+            temp != null &&
+            ids is List &&
+            ids.contains(temp)) {
           _finish(const TransferCancelled());
         }
     }
@@ -352,7 +355,8 @@ class _TdDownload implements TransferHandle<String> {
       final path = local is Map && local['path'] is String
           ? local['path'] as String
           : '';
-      final complete = local is Map && local['is_downloading_completed'] == true;
+      final complete =
+          local is Map && local['is_downloading_completed'] == true;
       if (complete && path.isNotEmpty) {
         _finish(null, path);
       } else {
@@ -364,7 +368,9 @@ class _TdDownload implements TransferHandle<String> {
         );
       }
     } on Object catch (e) {
-      _finish(_cancelRequested ? const TransferCancelled() : mapTransferError(e));
+      _finish(
+        _cancelRequested ? const TransferCancelled() : mapTransferError(e),
+      );
     }
   }
 

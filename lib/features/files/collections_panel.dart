@@ -67,7 +67,11 @@ class CollectionsPanel extends StatelessWidget {
               ListTile(
                 dense: true,
                 leading: const Icon(Icons.sell_outlined),
-                title: Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                title: Text(
+                  t.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 trailing: Text('${t.fileCount}'),
                 selected: c.tagId == t.id,
                 onTap: () => c.showTag(t.id),
@@ -101,7 +105,12 @@ class CollectionsChips extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: Gaps.sm, vertical: 6),
         children: [
-          _chip(l.collAll, Icons.folder_outlined, c.inFolderView, () => c.openFolder(null)),
+          _chip(
+            l.collAll,
+            Icons.folder_outlined,
+            c.inFolderView,
+            () => c.openFolder(null),
+          ),
           for (final s in SmartCollection.values)
             _chip(
               collectionLabel(l, s),
