@@ -69,6 +69,8 @@ final class FileRecord {
     required this.createdAt,
     required this.updatedAt,
     required this.trashedAt,
+    this.starred = false,
+    this.lastOpenedAt,
   });
 
   final String id;
@@ -87,6 +89,11 @@ final class FileRecord {
   /// Set while the record is in the local trash. Trashing is local only.
   final DateTime? trashedAt;
 
+  final bool starred;
+
+  /// Last time the user downloaded or previewed the file (for Recent).
+  final DateTime? lastOpenedAt;
+
   bool get isTrashed => trashedAt != null;
 
   @override
@@ -96,10 +103,12 @@ final class FileRecord {
       other.folderId == folderId &&
       other.name == name &&
       other.state == state &&
+      other.starred == starred &&
       other.trashedAt == trashedAt;
 
   @override
-  int get hashCode => Object.hash(id, folderId, name, state, trashedAt);
+  int get hashCode =>
+      Object.hash(id, folderId, name, state, trashedAt, starred);
 
   @override
   String toString() => 'FileRecord($id, $name, $state)';
@@ -167,4 +176,12 @@ enum FolderRemoval {
 
   /// Files in the whole subtree go to the local trash; folders are removed.
   trashContents,
+}
+
+/// A chat the user may choose to adopt as the Cloudora storage channel.
+final class StorageChatCandidate {
+  const StorageChatCandidate(this.chatId, this.title);
+
+  final int chatId;
+  final String title;
 }

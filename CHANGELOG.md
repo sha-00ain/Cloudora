@@ -1,5 +1,76 @@
 # Changelog
 
+## 0.7.0 - Phase 7 (release readiness)
+
+### Added
+- Release workflow (manual): consistency gate, CI-green gate, Android signing with apksigner,
+  SHA256SUMS, optional DRAFT GitHub Release. Nothing is published automatically.
+- Original app icon (Android and Windows overlay).
+- Version bumped to 0.7.0+7; Android verification of versionName/versionCode/non-debuggable.
+- Docs: PRIVACY, TERMS, TELEGRAM_API_COMPLIANCE, SIGNING, VERSIONING, IDENTITY, INSTALL,
+  TROUBLESHOOTING, THIRD_PARTY_NOTICES, releases/v0.7.0.
+
+## Unreleased - Phase 6 (reliability, security, performance)
+
+### Added
+- Database recovery (quarantine + rebuild) with a one-time notice.
+- Index bound to the signed-in Telegram account; cleared when another account signs in.
+- Large-index test (20,000 files) printing measured timings.
+- `docs/PHASE6_RELIABILITY_SECURITY.md`: threat model review, session storage review,
+  dependency audit (nothing removed), performance method.
+
+### Fixed
+- Uploads from collection/tag/search views go to the top level, not a hidden folder.
+
+## Unreleased - Phase 5 (advanced UX and platform polish)
+
+### Added
+- Android share sheet (native MainActivity overlay + `cloudora/share` channel).
+- Windows drag-and-drop (`desktop_drop` ^0.5.0).
+- Keyboard shortcuts and a shortcut list (F1).
+- Offline/connecting/refresh-failed banners; auto-refresh on reconnect.
+- Storage and cache dialog (TDLib cache size and clear).
+- Theme and language are now remembered; high-contrast themes.
+- Error state with retry, loading text, floating snack bars.
+- Layout tests at six window sizes and 200 % text; ~40 new strings (en/bn).
+- `docs/PHASE5_PLATFORM_FEATURES.md`, `docs/MANUAL_TEST_CHECKLIST.md`.
+
+## Unreleased - Phase 4 (drive-quality file management)
+
+### Added
+- Search over file names and tags (literal, case-insensitive) across all folders.
+- Sort (name, size, date added, type, recently used), type filter, starred filter,
+  list/grid view.
+- Starred files, tags (create, rename, delete, assign), Recent (30 days).
+- Smart collections: Starred, Recent, Images, Documents, Videos, Audio, Archives,
+  Large (>= 100 MiB), Downloaded, Missing on Telegram, Trash.
+- Multi-select with batch star, tag, move, download, trash, restore.
+- Previews: images up to 25 MB, text up to 256 KB; anything else offers download.
+- Trash semantics: trash/restore are local; "Delete forever" removes the
+  Telegram message, only for trashed files, only after confirmation, in chunks
+  of 100, and the local row is dropped only after Telegram confirmed.
+- Responsive layout: side panel from 840 px, chips row below.
+- DB schema v3 (starred, last_opened_at, tags, file_tags). Tapping a file now
+  opens the preview; download is in the preview and the menu.
+- Not included: starred/tags in the index snapshot export (planned).
+
+## Unreleased - Phase 3 (uploads, downloads, transfers)
+
+### Added
+- Files tab: folder browser, create/rename/remove folders, file rename and
+  trash, refresh from Telegram, storage-channel setup, transfers sheet.
+- Transfer manager: persisted queue (DB schema v2), 2 concurrent transfers,
+  duplicate protection, cancel, retry, automatic retry for network/flood-wait,
+  restart recovery (interrupted), `.part` + rename downloads, safe disk names.
+- TDLib backend: `sendMessage` upload from a local path, `downloadFile`
+  with progress, cancel, cache clean-up.
+- New dependencies: `file_picker` ^10.3.7. 36+ new tests (manager, backend,
+  repository, controller, widgets). `docs/TRANSFERS.md`.
+
+### Changed
+- Home tabs: the Files tab stays alive while another tab is shown.
+- Welcome text no longer says files are unavailable.
+
 ## Unreleased - Phase 2 (file index and virtual folders)
 
 ### Added

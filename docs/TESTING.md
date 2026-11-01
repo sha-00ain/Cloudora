@@ -17,6 +17,12 @@
 | `test/domain/index_reconciler_test.dart` | new/updated/missing/restored files, incomplete listings, other chats |
 | `test/domain/index_snapshot_test.dart` | export/import, recovery, conflict-safe placement, bad input |
 | `test/integrations/tdlib_remote_index_source_test.dart` | paging, parsing, failures, channel create/adopt, read-only requests |
+| `test/domain/transfer_manager_test.dart` | upload/download state machine with a fake backend: success, folders, clashes, concurrency limit, cancel, failures, auto-retry, restart recovery, disk full |
+| `test/integrations/tdlib_transfer_backend_test.dart` | TDLib requests and update handling: progress, early/other updates, errors, cancel, cache release, error mapping |
+| `test/data/transfer_repository_test.dart` | transfer persistence, duplicate index, requeue, interrupt |
+| `test/features/files_controller_test.dart` | Files screen logic: setup, refresh, folders, uploads, downloads, retry |
+| `test/features/files_page_test.dart` | Files widgets: setup card, browsing, new folder, duplicate message, missing badge, transfers sheet |
+| `test/domain/format_bytes_test.dart` | size formatting, safe disk file names |
 | `test/app/version_test.dart` | app version equals pubspec; no credentials in default build |
 | `scripts/native/Test-WindowsDependencies.ps1` | PowerShell (no Pester), run in CI *workflow-lint*: API-set / UCRT / VC++ runtime / System32 / genuinely-missing DLL classification and dumpbin output parsing |
 | `test/live/live_auth_test.dart` | **opt-in**, real Telegram, skipped by default |
@@ -41,6 +47,15 @@ Live test: see the header of `test/live/live_auth_test.dart`.
 - The live test has never run. Real TDLib behaviour (exact error strings,
   state ordering) is therefore **unverified**; the error mapper matches on
   documented Telegram error names and on the HTTP-like codes.
+
+## Phase 4 tests
+
+`test/data/file_query_test.dart` (filters, categories vs `categoryOf`, sorting,
+paging), `tag_repository_test.dart`, `test/domain/trash_service_test.dart`
+(purge safety, chunking, failure keeps rows), `file_preview_service_test.dart`,
+the Phase 4 group in `files_controller_test.dart`, and widget tests in
+`files_page_test.dart` (wide/narrow layout, star, selection, delete-forever
+confirmation). None of these have been executed by the author; CI is the first run.
 
 ## Known gaps
 

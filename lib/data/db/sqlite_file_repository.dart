@@ -1,6 +1,8 @@
 import 'package:sqlite3/sqlite3.dart';
 
 import '../../domain/index/entry_names.dart';
+import '../../domain/index/file_categories.dart';
+import '../../domain/index/file_query.dart';
 import '../../domain/index/index_exceptions.dart';
 import '../../domain/index/index_models.dart';
 import '../../domain/index/index_repositories.dart';
@@ -9,9 +11,12 @@ import 'cloudora_database.dart';
 /// SQLite implementation of [FileRepository]. Local rows only: [forget]
 /// removes the index entry, never the Telegram message.
 class SqliteFileRepository implements FileRepository {
-  SqliteFileRepository(this._db, {IdGenerator? ids, Clock? clock})
-    : _ids = ids ?? generateId,
-      _clock = clock ?? DateTime.now;
+  SqliteFileRepository(
+    this._db, {
+    IdGenerator? ids,
+    Clock? clock,
+  }) : _ids = ids ?? generateId,
+       _clock = clock ?? DateTime.now;
 
   final CloudoraDatabase _db;
   final IdGenerator _ids;
@@ -22,7 +27,7 @@ class SqliteFileRepository implements FileRepository {
   static const _columns =
       'id, folder_id, name, size, mime_type, remote_chat_id, '
       'remote_message_id, remote_unique_id, state, created_at, updated_at, '
-      'trashed_at, trashed_from_folder_id';
+      'trashed_at, trashed_from_folder_id, starred, last_opened_at';
 
   static DateTime _time(int ms) =>
       DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);
@@ -44,6 +49,10 @@ class SqliteFileRepository implements FileRepository {
     createdAt: _time(r['created_at'] as int),
     updatedAt: _time(r['updated_at'] as int),
     trashedAt: r['trashed_at'] == null ? null : _time(r['trashed_at'] as int),
+    starred: (r['starred'] as int) != 0,
+    lastOpenedAt: r['last_opened_at'] == null
+        ? null
+        : _time(r['last_opened_at'] as int),
   );
 
   int _now() => _clock().toUtc().millisecondsSinceEpoch;
@@ -115,6 +124,180 @@ class SqliteFileRepository implements FileRepository {
     return rows.map(_map).toList(growable: false);
   }
 
+  // ------------------------------------------------------------ query
+
+  static const _bs = '\\';
+
+  /// LIKE pattern matching [text] literally (`%`, `_` and `\` escaped).
+  static String _like(String text) {
+    final escaped = text
+        .replaceAll(_bs, '$_bs$_bs')
+        .replaceAll('%', '$_bs%')
+        .replaceAll('_', '${_bs}_');
+    return '%$escaped%';
+  }
+
+  /// SQL condition for a category, built from the same lists as [categoryOf].
+  static String _categorySql(FileCategory c, List<Object?> args) {
+    if (c == FileCategory.other) {
+      final parts = <String>[];
+      for (final cat in FileCategory.values) {
+        if (cat == FileCategory.other) continue;
+        parts.add(_categorySql(cat, args));
+      }
+      return 'NOT (${parts.join(' OR ')})';
+    }
+    final exts = categoryExtensions[c]!;
+    final extSql = exts.map((_) => "lower(name) LIKE ? ESCAPE '\\'").join(' OR ');
+    for (final e in exts) {
+      args.add('%.$e');
+    }
+    final mimePrefix = switch (c) {
+      FileCategory.image => 'image/',
+      FileCategory.video => 'video/',
+      FileCategory.audio => 'audio/',
+      _ => null,
+    };
+    if (mimePrefix != null) {
+      args.insert(args.length - exts.length, '$mimePrefix%');
+      return "(lower(mime_type) LIKE ? OR $extSql)";
+    }
+    if (c == FileCategory.document) {
+      args.insert(args.length - exts.length, 'text/%');
+      args.insert(args.length - exts.length, 'application/pdf');
+      return "(lower(mime_type) LIKE ? OR lower(mime_type) = ? OR $extSql)";
+    }
+    if (c == FileCategory.archive) {
+      args.insert(args.length - exts.length, 'application/zip');
+      args.insert(args.length - exts.length, '%compressed%');
+      return "(lower(mime_type) = ? OR lower(mime_type) LIKE ? OR $extSql)";
+    }
+    return '($extSql)';
+  }
+
+  ({String where, List<Object?> args}) _where(FileQuery q) {
+    final where = <String>[];
+    final args = <Object?>[];
+    switch (q.trash) {
+      case TrashScope.exclude:
+        where.add('trashed_at IS NULL');
+      case TrashScope.only:
+        where.add('trashed_at IS NOT NULL');
+      case TrashScope.include:
+        break;
+    }
+    if (!q.anyFolder) {
+      where.add("IFNULL(folder_id, '') = ?");
+      args.add(q.folderId ?? '');
+    }
+    if (q.text.trim().isNotEmpty) {
+      final like = _like(q.text.trim());
+      where.add(
+        "(name LIKE ? ESCAPE '\\' OR EXISTS (SELECT 1 FROM file_tags ft "
+        'JOIN tags t ON t.id = ft.tag_id WHERE ft.file_id = files.id '
+        "AND t.name LIKE ? ESCAPE '\\'))",
+      );
+      args
+        ..add(like)
+        ..add(like);
+    }
+    if (q.category != null) where.add(_categorySql(q.category!, args));
+    if (q.starredOnly) where.add('starred = 1');
+    if (q.tagId != null) {
+      where.add(
+        'EXISTS (SELECT 1 FROM file_tags ft WHERE ft.file_id = files.id '
+        'AND ft.tag_id = ?)',
+      );
+      args.add(q.tagId);
+    }
+    if (q.state != null) {
+      where.add('state = ?');
+      args.add(q.state == FileState.missing ? 'missing' : 'present');
+    }
+    if (q.addedSince != null) {
+      where.add('created_at >= ?');
+      args.add(q.addedSince!.toUtc().millisecondsSinceEpoch);
+    }
+    if (q.recentSince != null) {
+      where.add('MAX(created_at, IFNULL(last_opened_at, 0)) >= ?');
+      args.add(q.recentSince!.toUtc().millisecondsSinceEpoch);
+    }
+    if (q.minSize != null) {
+      where.add('size >= ?');
+      args.add(q.minSize);
+    }
+    if (q.downloadedOnly) {
+      where.add(
+        'EXISTS (SELECT 1 FROM transfers tr WHERE tr.file_id = files.id '
+        "AND tr.kind = 'download' AND tr.state = 'succeeded')",
+      );
+    }
+    return (
+      where: where.isEmpty ? '1 = 1' : where.join(' AND '),
+      args: args,
+    );
+  }
+
+  static String _order(FileQuery q) {
+    final dir = q.descending ? 'DESC' : 'ASC';
+    return switch (q.sort) {
+      FileSort.name => 'name COLLATE NOCASE $dir, id',
+      FileSort.size => 'size $dir, name COLLATE NOCASE, id',
+      FileSort.added => 'created_at $dir, name COLLATE NOCASE, id',
+      FileSort.type =>
+        "lower(CASE WHEN instr(name, '.') > 0 "
+            "THEN substr(name, length(rtrim(name, replace(name, '.', ''))) + 1) "
+            "ELSE '' END) $dir, name COLLATE NOCASE, id",
+      FileSort.recent =>
+        'MAX(created_at, IFNULL(last_opened_at, 0), IFNULL(trashed_at, 0)) '
+            '$dir, name COLLATE NOCASE, id',
+    };
+  }
+
+  @override
+  Future<List<FileRecord>> query(FileQuery q) async {
+    final w = _where(q);
+    final rows = _raw.select(
+      'SELECT $_columns FROM files WHERE ${w.where} ORDER BY ${_order(q)} '
+      'LIMIT ? OFFSET ?',
+      [...w.args, q.limit, q.offset],
+    );
+    return rows.map(_map).toList(growable: false);
+  }
+
+  @override
+  Future<int> count(FileQuery q) async {
+    final w = _where(q);
+    final rows = _raw.select(
+      'SELECT COUNT(*) AS n FROM files WHERE ${w.where}',
+      w.args,
+    );
+    return rows.first['n'] as int;
+  }
+
+  @override
+  Future<FileRecord> setStarred(String id, bool starred) async {
+    return _db.transaction(() {
+      _getSync(id);
+      _raw.execute('UPDATE files SET starred = ? WHERE id = ?', [
+        starred ? 1 : 0,
+        id,
+      ]);
+      return _getSync(id);
+    });
+  }
+
+  @override
+  Future<void> markOpened(String id) async {
+    _db.transaction(() {
+      _getSync(id);
+      _raw.execute('UPDATE files SET last_opened_at = ? WHERE id = ?', [
+        _now(),
+        id,
+      ]);
+    });
+  }
+
   @override
   Future<FileRecord> insert(NewFile file) async {
     final name = validateEntryName(file.name);
@@ -155,11 +338,10 @@ class SqliteFileRepository implements FileRepository {
       if (!file.isTrashed && _nameTaken(file.folderId, name, exceptId: id)) {
         throw NameConflictException('A file named "$name" already exists.');
       }
-      _raw.execute('UPDATE files SET name = ?, updated_at = ? WHERE id = ?', [
-        name,
-        _now(),
-        id,
-      ]);
+      _raw.execute(
+        'UPDATE files SET name = ?, updated_at = ? WHERE id = ?',
+        [name, _now(), id],
+      );
       return _getSync(id);
     });
   }
@@ -186,11 +368,10 @@ class SqliteFileRepository implements FileRepository {
   Future<FileRecord> setState(String id, FileState state) async {
     return _db.transaction(() {
       _getSync(id);
-      _raw.execute('UPDATE files SET state = ?, updated_at = ? WHERE id = ?', [
-        state == FileState.missing ? 'missing' : 'present',
-        _now(),
-        id,
-      ]);
+      _raw.execute(
+        'UPDATE files SET state = ?, updated_at = ? WHERE id = ?',
+        [state == FileState.missing ? 'missing' : 'present', _now(), id],
+      );
       return _getSync(id);
     });
   }
@@ -240,9 +421,10 @@ class SqliteFileRepository implements FileRepository {
       final from = fromRows.first['f'] as String?;
       var target = file.folderId ?? from;
       if (target != null) {
-        final exists = _raw.select('SELECT 1 FROM folders WHERE id = ?', [
-          target,
-        ]);
+        final exists = _raw.select(
+          'SELECT 1 FROM folders WHERE id = ?',
+          [target],
+        );
         if (exists.isEmpty) target = null;
       }
       final name = uniqueName(

@@ -1,0 +1,172 @@
+name: Release
+
+# Manual only. Builds both platforms, signs the Android APK when signing secrets
+# exist, writes checksums, and (optionally) creates a DRAFT GitHub Release that
+# you review and publish yourself. Nothing is ever published automatically.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release, X.Y.Z. Must equal pubspec.yaml and have docs/releases/vX.Y.Z.md.'
+        required: true
+        type: string
+      embed_credentials:
+        description: >-
+          Embed TELEGRAM_API_ID / TELEGRAM_API_HASH so sign-in works. Anyone can
+          extract them from a public download (see docs/TELEGRAM_API_COMPLIANCE.md).
+        type: boolean
+        default: false
+      confirm_public_credentials:
+        description: 'Tick to allow embedding credentials when the repository is PUBLIC.'
+        type: boolean
+        default: false
+      create_draft_release:
+        description: 'Create a DRAFT GitHub Release with the artifacts (you publish it by hand).'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: Release gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Version, notes and documents are consistent
+        run: bash scripts/ci/check_release.sh "${{ inputs.version }}"
+
+      - name: CI must have passed on this exact commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          n="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" --status success --json databaseId --jq 'length')"
+          if [ "$n" -lt 1 ]; then
+            echo "::error::No successful CI run found for commit $GITHUB_SHA. Push it and wait for CI to pass first."
+            exit 1
+          fi
+          echo "Found $n successful CI run(s) for $GITHUB_SHA."
+
+      - name: Credentials policy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EMBED: ${{ inputs.embed_credentials }}
+          CONFIRM: ${{ inputs.confirm_public_credentials }}
+        run: |
+          set -euo pipefail
+          private="$(gh repo view "$GITHUB_REPOSITORY" --json isPrivate --jq .isPrivate)"
+          echo "Repository private: $private"
+          if [ "$EMBED" = "true" ] && [ "$private" != "true" ] && [ "$CONFIRM" != "true" ]; then
+            echo "::error::This repository is public. Embedding the api_hash makes it extractable by anyone. Tick 'confirm_public_credentials' only if you accept that."
+            exit 1
+          fi
+
+  android:
+    name: Android
+    needs: gate
+    uses: ./.github/workflows/android.yml
+    with:
+      embed_credentials: ${{ inputs.embed_credentials }}
+    secrets: inherit
+
+  windows:
+    name: Windows
+    needs: gate
+    uses: ./.github/workflows/windows.yml
+    with:
+      embed_credentials: ${{ inputs.embed_credentials }}
+    secrets: inherit
+
+  package:
+    name: Sign, checksum, draft release
+    needs: [android, windows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write   # only used to create a draft release
+      actions: read
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Download build artifacts
+        run: |
+          set -euo pipefail
+          mkdir -p in out
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" -n cloudora-android-apk -D in/android
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" -n cloudora-windows-x64 -D in/windows
+          find in -type f | sort
+
+      - name: Sign the Android APK (when signing secrets exist)
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          SRC="in/android/cloudora-android-arm64-release.apk"
+          DEST="out/Cloudora-$VERSION-android-arm64.apk"
+          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASS" ]; then
+            echo "::warning::Android signing secrets are not set. The APK keeps Flutter's DEBUG signature: fine for testing, NOT for distribution. See docs/SIGNING.md."
+            cp "$SRC" "${DEST%.apk}-DEBUG-SIGNED.apk"
+            echo "signed=false" >> "$GITHUB_ENV"
+          else
+            BT="$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -n 1)"
+            KS="$RUNNER_TEMP/release.jks"
+            umask 077
+            printf '%s' "$KS_B64" | base64 -d > "$KS"
+            "$BT/zipalign" -p -f 4 "$SRC" "$RUNNER_TEMP/aligned.apk"
+            export KS_PASS KEY_PASS
+            "$BT/apksigner" sign --ks "$KS" --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass env:KS_PASS --key-pass env:KEY_PASS \
+              --out "$DEST" "$RUNNER_TEMP/aligned.apk"
+            "$BT/apksigner" verify --verbose --print-certs "$DEST" | grep -E "Verifies|Signer #1 certificate (DN|SHA-256)"
+            rm -f "$KS"
+            echo "signed=true" >> "$GITHUB_ENV"
+          fi
+
+      - name: Windows ZIP
+        run: |
+          set -euo pipefail
+          unzip -p in/windows/cloudora-windows-x64.zip cloudora.exe > /dev/null  # integrity probe
+          cp in/windows/cloudora-windows-x64.zip "out/Cloudora-$VERSION-windows-x64.zip"
+
+      - name: Notices, notes and checksums
+        run: |
+          set -euo pipefail
+          cp docs/THIRD_PARTY_NOTICES.md out/THIRD_PARTY_NOTICES.md
+          cp "docs/releases/v$VERSION.md" out/RELEASE_NOTES.md
+          (cd out && sha256sum Cloudora-* THIRD_PARTY_NOTICES.md > SHA256SUMS && cat SHA256SUMS)
+
+      - name: Upload release bundle
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: cloudora-release-${{ inputs.version }}
+          path: out/*
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Create DRAFT GitHub Release
+        if: ${{ inputs.create_draft_release }}
+        run: |
+          set -euo pipefail
+          PRE=()
+          if [ "$signed" != "true" ]; then PRE+=(--prerelease); fi
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --draft "${PRE[@]}" \
+            --target "$GITHUB_SHA" --title "Cloudora $VERSION" \
+            --notes-file out/RELEASE_NOTES.md out/Cloudora-* out/SHA256SUMS out/THIRD_PARTY_NOTICES.md
+          echo "Draft release v$VERSION created. Review it on GitHub, then publish by hand."

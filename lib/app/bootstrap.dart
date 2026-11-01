@@ -4,7 +4,25 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../data/db/cloudora_database.dart';
-import '../domain/auth/auth_gateway.dart';
+import '../data/db/account_binding.dart';
+import '../data/db/sqlite_file_repository.dart';
+import '../data/db/sqlite_folder_repository.dart';
+import '../data/db/sqlite_tag_repository.dart';
+import '../data/io/io_preview_reader.dart';
+import '../domain/index/trash_service.dart';
+import '../domain/preview/file_preview_service.dart';
+import '../integrations/telegram/tdlib_cache_manager.dart';
+import '../integrations/telegram/tdlib_connection_monitor.dart';
+import '../integrations/telegram/tdlib_remote_deleter.dart';
+import '../data/db/sqlite_transfer_repository.dart';
+import '../data/io/io_local_file_system.dart';
+import '../domain/index/index_reconciler.dart';
+import '../domain/index/index_snapshot.dart';
+import '../domain/transfers/transfer_manager.dart';
+import '../features/files/files_services.dart';
+import '../features/settings/settings_store.dart';
+import '../integrations/telegram/tdlib_remote_index_source.dart';
+import '../integrations/telegram/tdlib_transfer_backend.dart';
 import '../integrations/telegram/session_key_store.dart';
 import '../integrations/telegram/td_config.dart';
 import '../integrations/telegram/td_ffi_transport.dart';
@@ -16,17 +34,17 @@ const String _indexDirName = 'index';
 /// Opens (creating if needed) the local file index database in the per-user
 /// application-support directory. Removed together with the TDLib data when
 /// the user signs out.
-Future<CloudoraDatabase> openIndexDatabase() async {
+Future<({CloudoraDatabase db, bool recovered})> openIndexDatabase() async {
   final support = await getApplicationSupportDirectory();
   final dir = Directory(p.join(support.path, _indexDirName));
   await dir.create(recursive: true);
-  return CloudoraDatabase.open(p.join(dir.path, 'cloudora_index.db'));
+  return CloudoraDatabase.openRecovering(p.join(dir.path, 'cloudora_index.db'));
 }
 
 /// Wires the production Telegram gateway. TDLib data lives under the
 /// per-user application-support directory (never in the cache or a shared
 /// folder).
-Future<AuthGateway> createTelegramGateway() async {
+Future<TdlibAuthGateway> createTelegramGateway() async {
   final support = await getApplicationSupportDirectory();
   final root = p.join(support.path, 'tdlib');
   final indexDir = p.join(support.path, _indexDirName);
@@ -51,8 +69,87 @@ Future<AuthGateway> createTelegramGateway() async {
       if (await dir.exists()) await dir.delete(recursive: true);
       // The file index belongs to this Telegram account: remove it too, or a
       // different account signing in later would inherit stale records.
-      final index = Directory(indexDir);
-      if (await index.exists()) await index.delete(recursive: true);
+      try {
+        final index = Directory(indexDir);
+        if (await index.exists()) await index.delete(recursive: true);
+      } on FileSystemException {
+        // Best effort: a locked file must not stop the session wipe above.
+      }
     },
   );
+}
+
+/// Builds the file index, remote storage access and transfer manager on top of
+/// the signed-in Telegram client.
+Future<FilesServices> createFilesServices(TdlibAuthGateway gateway) async {
+  final opened = await openIndexDatabase();
+  final db = opened.db;
+  // A different account must never inherit another account's index.
+  final accountChanged = await bindIndexToAccount(db, gateway.request);
+  final folders = SqliteFolderRepository(db);
+  final files = SqliteFileRepository(db);
+  final remote = TdlibRemoteIndexSource(request: gateway.request, meta: db);
+  final backend = TdlibTransferBackend(
+    request: gateway.request,
+    updates: gateway.tdUpdates,
+  );
+  final tags = SqliteTagRepository(db);
+  final connection = TdlibConnectionMonitor(gateway.tdUpdates);
+  final manager = TransferManager(
+    transfers: SqliteTransferRepository(db),
+    files: files,
+    folders: folders,
+    backend: backend,
+    fileSystem: const IoLocalFileSystem(),
+    storageChatId: remote.storedChatId,
+  );
+  return FilesServices(
+    folders: folders,
+    files: files,
+    remote: remote,
+    reconciler: IndexReconciler(folders: folders, files: files),
+    snapshots: IndexSnapshotService(folders: folders, files: files),
+    indexRecovered: opened.recovered || accountChanged,
+    tags: tags,
+    connection: connection,
+    cache: TdlibCacheManager(gateway.request, remote.storedChatId),
+    trash: TrashService(
+      files: files,
+      remote: TdlibRemoteDeleter(gateway.request),
+    ),
+    previews: FilePreviewService(
+      backend: backend,
+      files: files,
+      reader: const IoPreviewTextReader(),
+    ),
+    transfers: manager,
+    downloadDirectory: _downloadDirectory,
+    onDispose: () async {
+      await connection.dispose();
+      db.close();
+    },
+  );
+}
+
+/// Windows: the user's Downloads folder. Android: the app's own external
+/// folder (no storage permission needed; reachable from a file manager on
+/// older Android versions). Always inside a `Cloudora` sub-folder.
+Future<String> _downloadDirectory() async {
+  Directory? base;
+  if (Platform.isWindows) {
+    base = await getDownloadsDirectory();
+  } else if (Platform.isAndroid) {
+    final external = await getExternalStorageDirectory();
+    if (external != null) base = Directory(p.join(external.path, 'Downloads'));
+  }
+  base ??= await getApplicationDocumentsDirectory();
+  final dir = Directory(p.join(base.path, 'Cloudora'));
+  await dir.create(recursive: true);
+  return dir.path;
+}
+
+/// Where the theme/language choice is saved.
+Future<FileSettingsStore> createSettingsStore() async {
+  final support = await getApplicationSupportDirectory();
+  return FileSettingsStore(p.join(support.path, 'settings.json'));
 }

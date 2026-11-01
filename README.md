@@ -71,6 +71,7 @@ together). Android: install the APK (it is debug-signed, for testing only).
 - `docs/ARCHITECTURE.md` · `docs/TECHNOLOGY_DECISIONS.md`
 - `docs/TELEGRAM_INTEGRATION.md` · `docs/SECURITY.md`
 - `docs/TESTING.md` · `docs/RELEASE.md` · `CHANGELOG.md`
-- Planned for Phase 2: `docs/STORAGE_MODEL.md`.
+- File index and storage: `docs/STORAGE_MODEL.md`; transfers: `docs/TRANSFERS.md`.
+- Release: `docs/INSTALL.md` · `docs/TROUBLESHOOTING.md` · `docs/PRIVACY.md` · `docs/TERMS.md` · `docs/SIGNING.md` · `docs/VERSIONING.md` · `docs/TELEGRAM_API_COMPLIANCE.md` · `docs/MANUAL_TEST_CHECKLIST.md`.
 
 License: MIT (see `LICENSE`). TDLib is Boost-licensed and built from source.

@@ -20,14 +20,18 @@ abstract final class Radii {
 abstract final class CloudoraTheme {
   static const Color seed = Color(0xFF0B7A75);
 
-  static ThemeData light() => _build(Brightness.light);
-  static ThemeData dark() => _build(Brightness.dark);
+  /// [highContrast] is used when the OS asks for higher contrast.
+  static ThemeData light({bool highContrast = false}) =>
+      _build(Brightness.light, highContrast);
+  static ThemeData dark({bool highContrast = false}) =>
+      _build(Brightness.dark, highContrast);
 
-  static ThemeData _build(Brightness brightness) {
+  static ThemeData _build(Brightness brightness, bool highContrast) {
     final scheme = ColorScheme.fromSeed(
       seedColor: seed,
       brightness: brightness,
       tertiary: const Color(0xFFC77D1A),
+      contrastLevel: highContrast ? 1.0 : 0.0,
     );
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(Radii.control),
@@ -64,6 +68,11 @@ abstract final class CloudoraTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+      ),
+      snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+      listTileTheme: ListTileThemeData(
+        selectedTileColor: scheme.secondaryContainer.withValues(alpha: 0.5),
+        minVerticalPadding: 4,
       ),
       focusColor: scheme.primary.withValues(alpha: 0.16),
     );

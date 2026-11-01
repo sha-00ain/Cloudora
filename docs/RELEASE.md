@@ -96,3 +96,9 @@ Version lives in `pubspec.yaml` (`0.1.0+1`); `AppConfig.appVersion` defaults to
 the same value (a test checks this). Android signing and Windows installer
 packaging are **not** implemented (Phase 7). No GitHub Release is created
 automatically.
+
+
+## Releasing (Phase 7)
+See `docs/VERSIONING.md`, `docs/SIGNING.md` and the **Release** workflow (manual). It never publishes:
+it creates a *draft* GitHub Release for you to review. Rotate/store signing material only as described
+in `docs/SIGNING.md`.

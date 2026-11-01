@@ -15,8 +15,8 @@ and chats untouched and gives re-indexing one well-defined place to read.
 * Telegram's real size/rate limits are **not** asserted here; they are checked
   from official sources in Phase 3.
 
-Not wired to the UI yet: Phase 2 delivers the data layer. Creating the channel
-and the Files screen arrive with uploads in Phase 3.
+The Files tab (Phase 3) offers *Create private channel* and *Find an existing
+channel*; both need a tap. See `TRANSFERS.md` for uploads and downloads.
 
 ## Virtual folders
 

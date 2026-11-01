@@ -60,18 +60,10 @@ class ScriptedTd {
         final id = request['chat_id'] as int;
         if (chats.containsKey('$id')) return chats['$id']!;
         if (!chatExists) throw const TdError(400, 'Chat not found');
-        return <String, dynamic>{
-          '@type': 'chat',
-          'id': id,
-          'title': 'Cloudora',
-        };
+        return <String, dynamic>{'@type': 'chat', 'id': id, 'title': 'Cloudora'};
       case 'createNewSupergroupChat':
         createCalls++;
-        return <String, dynamic>{
-          '@type': 'chat',
-          'id': _chat,
-          'title': 'Cloudora',
-        };
+        return <String, dynamic>{'@type': 'chat', 'id': _chat, 'title': 'Cloudora'};
       case 'searchChatsOnServer':
         return <String, dynamic>{'@type': 'chats', 'chat_ids': searchChatIds};
       case 'searchChatMessages':
@@ -107,31 +99,31 @@ void main() {
     for (var id = from; id >= to; id--) docMessage(id, name: 'f$id.bin'),
   ];
 
-  test(
-    'reads every page with the document filter and reports progress',
-    () async {
-      td.pages = [range(300, 201), range(200, 101), range(100, 51)];
-      td.nexts = [200, 100, 0];
-      final progress = <int>[];
+  test('reads every page with the document filter and reports progress', () async {
+    td.pages = [range(300, 201), range(200, 101), range(100, 51)];
+    td.nexts = [200, 100, 0];
+    final progress = <int>[];
 
-      final listing = await source.listAll(onProgress: progress.add);
+    final listing = await source.listAll(onProgress: progress.add);
 
-      expect(listing.complete, isTrue);
-      expect(listing.chatId, _chat);
-      expect(listing.files, hasLength(250));
-      expect(progress, [100, 200, 250]);
-      final searches = td.requests
-          .where((r) => r['@type'] == 'searchChatMessages')
-          .toList();
-      expect(searches.map((r) => r['from_message_id']), [0, 200, 100]);
-      for (final r in searches) {
-        expect(r['chat_id'], _chat);
-        expect(r['limit'], 100);
-        expect(r['query'], '');
-        expect((r['filter'] as Map)['@type'], 'searchMessagesFilterDocument');
-      }
-    },
-  );
+    expect(listing.complete, isTrue);
+    expect(listing.chatId, _chat);
+    expect(listing.files, hasLength(250));
+    expect(progress, [100, 200, 250]);
+    final searches = td.requests
+        .where((r) => r['@type'] == 'searchChatMessages')
+        .toList();
+    expect(searches.map((r) => r['from_message_id']), [0, 200, 100]);
+    for (final r in searches) {
+      expect(r['chat_id'], _chat);
+      expect(r['limit'], 100);
+      expect(r['query'], '');
+      expect(
+        (r['filter'] as Map)['@type'],
+        'searchMessagesFilterDocument',
+      );
+    }
+  });
 
   test('parses name, size, MIME, caption and unique id', () async {
     td.pages = [
@@ -151,12 +143,7 @@ void main() {
     td.pages = [
       [
         docMessage(1),
-        docMessage(
-          2,
-          sendingState: <String, dynamic>{
-            '@type': 'messageSendingStatePending',
-          },
-        ),
+        docMessage(2, sendingState: <String, dynamic>{'@type': 'messageSendingStatePending'}),
         <String, dynamic>{
           '@type': 'message',
           'id': 3,
@@ -220,23 +207,20 @@ void main() {
       await expectLater(source.listAll(), throwsA(isA<TdError>()));
     });
 
-    test(
-      'an error on a missing-file check cannot mark files missing',
-      () async {
-        final h = IndexHarness();
-        addTearDown(h.dispose);
-        final reconciler = IndexReconciler(folders: h.folders, files: h.files);
-        await h.addFile('keep.txt', message: 1);
-        td.searchError = const TdError(500, 'Timeout');
-        td.searchErrorOnCall = 1;
-        try {
-          await reconciler.reconcile(await source.listAll());
-        } on TdError {
-          // expected: the reconciler never ran
-        }
-        expect((await h.files.all()).single.state, FileState.present);
-      },
-    );
+    test('an error on a missing-file check cannot mark files missing', () async {
+      final h = IndexHarness();
+      addTearDown(h.dispose);
+      final reconciler = IndexReconciler(folders: h.folders, files: h.files);
+      await h.addFile('keep.txt', message: 1);
+      td.searchError = const TdError(500, 'Timeout');
+      td.searchErrorOnCall = 1;
+      try {
+        await reconciler.reconcile(await source.listAll());
+      } on TdError {
+        // expected: the reconciler never ran
+      }
+      expect((await h.files.all()).single.state, FileState.present);
+    });
   });
 
   group('storage chat creation', () {
@@ -310,35 +294,29 @@ void main() {
     });
   });
 
-  test(
-    'read-only: only getChat and searchChatMessages are used for listing',
-    () async {
-      td.pages = [range(3, 1)];
-      await source.listAll();
-      final types = td.requests.map((r) => r['@type']).toSet();
-      expect(types, {'getChat', 'searchChatMessages'});
-    },
-  );
+  test('read-only: only getChat and searchChatMessages are used for listing', () async {
+    td.pages = [range(3, 1)];
+    await source.listAll();
+    final types = td.requests.map((r) => r['@type']).toSet();
+    expect(types, {'getChat', 'searchChatMessages'});
+  });
 
-  test(
-    'end to end: Telegram listing -> reconciler -> folders and files',
-    () async {
-      td.pages = [
-        [
-          docMessage(3, name: 'b.txt'),
-          docMessage(2, name: 'plan.pdf', caption: encodeCaption(['Work'])),
-        ],
-      ];
-      final h = IndexHarness();
-      addTearDown(h.dispose);
-      final reconciler = IndexReconciler(folders: h.folders, files: h.files);
+  test('end to end: Telegram listing -> reconciler -> folders and files', () async {
+    td.pages = [
+      [
+        docMessage(3, name: 'b.txt'),
+        docMessage(2, name: 'plan.pdf', caption: encodeCaption(['Work'])),
+      ],
+    ];
+    final h = IndexHarness();
+    addTearDown(h.dispose);
+    final reconciler = IndexReconciler(folders: h.folders, files: h.files);
 
-      final report = await reconciler.reconcile(await source.listAll());
+    final report = await reconciler.reconcile(await source.listAll());
 
-      expect(report.added, 2);
-      final work = await h.folders.ensurePath(['Work']);
-      expect((await h.files.list(work)).single.name, 'plan.pdf');
-      expect((await h.files.list(null)).single.name, 'b.txt');
-    },
-  );
+    expect(report.added, 2);
+    final work = await h.folders.ensurePath(['Work']);
+    expect((await h.files.list(work)).single.name, 'plan.pdf');
+    expect((await h.files.list(null)).single.name, 'b.txt');
+  });
 }

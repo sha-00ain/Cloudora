@@ -1,0 +1,64 @@
+import 'dart:io';
+
+import 'package:cloudora/features/settings/settings_controller.dart';
+import 'package:cloudora/features/settings/settings_store.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+class _MemoryStore implements SettingsStore {
+  Map<String, Object?> data = {};
+  var saves = 0;
+
+  @override
+  Future<Map<String, Object?>> load() async => data;
+
+  @override
+  Future<void> save(Map<String, Object?> values) async {
+    saves++;
+    data = Map.of(values);
+  }
+}
+
+void main() {
+  test('choices are saved and restored', () async {
+    final store = _MemoryStore();
+    final a = SettingsController(store: store)
+      ..setThemeMode(ThemeMode.dark)
+      ..setLocale(const Locale('bn'));
+    expect(store.saves, 2);
+    final b = SettingsController(store: store);
+    await b.load();
+    expect(b.themeMode, ThemeMode.dark);
+    expect(b.locale, const Locale('bn'));
+    a.dispose();
+    b.dispose();
+  });
+
+  test('unknown or corrupt saved values are ignored', () async {
+    final store = _MemoryStore()
+      ..data = {'theme': 'neon', 'language': 'xx'};
+    final c = SettingsController(store: store);
+    await c.load();
+    expect(c.themeMode, ThemeMode.system);
+    expect(c.locale, isNull);
+    c.dispose();
+  });
+
+  test('setting the same value does not write again', () {
+    final store = _MemoryStore();
+    final c = SettingsController(store: store)..setThemeMode(ThemeMode.system);
+    expect(store.saves, 0);
+    c.dispose();
+  });
+
+  test('FileSettingsStore round-trips and survives garbage', () async {
+    final dir = await Directory.systemTemp.createTemp('cloudora-settings');
+    addTearDown(() => dir.delete(recursive: true));
+    final store = FileSettingsStore('${dir.path}/sub/settings.json');
+    expect(await store.load(), isEmpty);
+    await store.save({'theme': 'light', 'language': null});
+    expect((await store.load())['theme'], 'light');
+    await File('${dir.path}/sub/settings.json').writeAsString('{not json');
+    expect(await store.load(), isEmpty);
+  });
+}

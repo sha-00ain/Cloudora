@@ -9,7 +9,7 @@ import 'td_transport.dart';
 /// `getChat`, `searchChatsOnServer`, `searchChatMessages` and (once, on
 /// explicit request) `createNewSupergroupChat`. Request and field names were
 /// checked against td_api.tl of the pinned TDLib commit.
-class TdlibRemoteIndexSource implements RemoteIndexSource {
+class TdlibRemoteIndexSource implements RemoteStorage {
   TdlibRemoteIndexSource({
     required TdRequest request,
     required IndexMetaStore meta,
@@ -25,6 +25,7 @@ class TdlibRemoteIndexSource implements RemoteIndexSource {
   final IndexMetaStore _meta;
 
   /// The storage chat recorded in the index, if any.
+  @override
   Future<int?> storedChatId() async {
     final raw = await _meta.read(storageChatKey);
     return raw == null ? null : int.tryParse(raw);
@@ -33,6 +34,7 @@ class TdlibRemoteIndexSource implements RemoteIndexSource {
   /// Creates the private storage channel and records it. Returns the existing
   /// one instead when a stored chat is still reachable, so calling this twice
   /// never creates two channels.
+  @override
   Future<int> createStorageChat() async {
     final existing = await storedChatId();
     if (existing != null && await _chatExists(existing)) return existing;
@@ -56,6 +58,7 @@ class TdlibRemoteIndexSource implements RemoteIndexSource {
 
   /// Channels titled "Cloudora" that the user could adopt after a reinstall.
   /// Nothing is adopted automatically.
+  @override
   Future<List<StorageChatCandidate>> discoverCandidates() async {
     final found = await _request(<String, dynamic>{
       '@type': 'searchChatsOnServer',
@@ -83,6 +86,7 @@ class TdlibRemoteIndexSource implements RemoteIndexSource {
   }
 
   /// Records a user-confirmed chat as the storage chat.
+  @override
   Future<void> adoptStorageChat(int chatId) async {
     if (!await _chatExists(chatId)) {
       throw const StorageChatMissingException('That chat is not available.');
@@ -127,7 +131,9 @@ class TdlibRemoteIndexSource implements RemoteIndexSource {
         throw const IndexFormatException('Unexpected search response.');
       }
       for (final m in messages) {
-        final file = m is Map<String, dynamic> ? _parse(chatId, m) : null;
+        final file = m is Map<String, dynamic>
+            ? parseDocumentMessage(chatId, m)
+            : null;
         if (file != null) files.add(file);
       }
       onProgress?.call(files.length);
@@ -142,51 +148,43 @@ class TdlibRemoteIndexSource implements RemoteIndexSource {
     }
     return RemoteListing(chatId: chatId, files: files, complete: complete);
   }
-
-  RemoteFile? _parse(int chatId, Map<String, dynamic> message) {
-    if (message['sending_state'] != null) return null; // not sent yet
-    final id = message['id'];
-    final content = message['content'];
-    if (id is! int ||
-        content is! Map ||
-        content['@type'] != 'messageDocument') {
-      return null;
-    }
-    final document = content['document'];
-    if (document is! Map) return null;
-    final file = document['document'];
-    if (file is! Map) return null;
-    final remote = file['remote'];
-    final caption = content['caption'];
-    final size = file['size'];
-    final date = message['date'];
-    return RemoteFile(
-      key: RemoteKey(chatId, id),
-      uniqueId: remote is Map && remote['unique_id'] is String
-          ? remote['unique_id'] as String
-          : '',
-      fileName: document['file_name'] is String
-          ? document['file_name'] as String
-          : '',
-      size: size is int ? size : 0,
-      mimeType: document['mime_type'] is String
-          ? document['mime_type'] as String
-          : '',
-      caption: caption is Map && caption['text'] is String
-          ? caption['text'] as String
-          : '',
-      date: DateTime.fromMillisecondsSinceEpoch(
-        (date is int ? date : 0) * 1000,
-        isUtc: true,
-      ),
-    );
-  }
 }
 
-/// A chat the user may choose to adopt as the Cloudora storage channel.
-final class StorageChatCandidate {
-  const StorageChatCandidate(this.chatId, this.title);
-
-  final int chatId;
-  final String title;
+/// Reads a `message` holding a document. Returns `null` for anything else
+/// and for messages that are still being sent.
+RemoteFile? parseDocumentMessage(int chatId, Map<String, dynamic> message) {
+  if (message['sending_state'] != null) return null; // not sent yet
+  final id = message['id'];
+  final content = message['content'];
+  if (id is! int || content is! Map || content['@type'] != 'messageDocument') {
+    return null;
+  }
+  final document = content['document'];
+  if (document is! Map) return null;
+  final file = document['document'];
+  if (file is! Map) return null;
+  final remote = file['remote'];
+  final caption = content['caption'];
+  final size = file['size'];
+  final date = message['date'];
+  return RemoteFile(
+    key: RemoteKey(chatId, id),
+    uniqueId: remote is Map && remote['unique_id'] is String
+        ? remote['unique_id'] as String
+        : '',
+    fileName: document['file_name'] is String
+        ? document['file_name'] as String
+        : '',
+    size: size is int ? size : 0,
+    mimeType: document['mime_type'] is String
+        ? document['mime_type'] as String
+        : '',
+    caption: caption is Map && caption['text'] is String
+        ? caption['text'] as String
+        : '',
+    date: DateTime.fromMillisecondsSinceEpoch(
+      (date is int ? date : 0) * 1000,
+      isUtc: true,
+    ),
+  );
 }

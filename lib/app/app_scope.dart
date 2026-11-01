@@ -1,6 +1,9 @@
 import 'package:flutter/widgets.dart';
 
 import '../features/auth/auth_controller.dart';
+import '../features/files/file_picker_port.dart';
+import '../features/files/files_services.dart';
+import '../features/files/share_intake.dart';
 import '../features/settings/settings_controller.dart';
 
 /// Hands the long-lived controllers to the widget tree. The controllers
@@ -10,11 +13,21 @@ class AppScope extends InheritedWidget {
     required this.auth,
     required this.settings,
     required super.child,
+    this.filesFactory,
+    this.filePicker = const PlatformFilePicker(),
+    this.shareIntake,
     super.key,
   });
 
   final AuthController auth;
   final SettingsController settings;
+
+  /// Builds the file services after sign-in. `null` -> Files tab placeholder.
+  final FilesServicesFactory? filesFactory;
+  final FilePickerPort filePicker;
+
+  /// Android share sheet; `null` elsewhere.
+  final ShareIntake? shareIntake;
 
   static AppScope of(BuildContext context) {
     final scope = context.getInheritedWidgetOfExactType<AppScope>();

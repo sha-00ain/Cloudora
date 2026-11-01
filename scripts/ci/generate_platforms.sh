@@ -78,6 +78,47 @@ if [ "$PLATFORM" = "android" ]; then
   grep -q 'android:allowBackup="false"' "$MANIFEST" || fail "allowBackup=false was not applied."
   grep -rq "$APP_ID" android/app || fail "Application ID overlay was not applied."
 
+  # Share sheet: accept files sent from other apps (ACTION_SEND[_MULTIPLE]).
+  # MainActivity.kt is replaced by our version, which copies shared items into
+  # the cache and hands the paths to Dart (lib/features/files/share_intake.dart).
+  if ! grep -q 'android.intent.action.SEND' "$MANIFEST"; then
+    python3 - "$MANIFEST" <<'PY'
+import sys
+path = sys.argv[1]
+text = open(path, encoding="utf-8").read()
+marker = "</intent-filter>"
+idx = text.find(marker)
+if idx < 0:
+    sys.exit("No <intent-filter> found in the manifest.")
+idx += len(marker)
+filters = '''
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>'''
+open(path, "w", encoding="utf-8").write(text[:idx] + filters + text[idx:])
+PY
+  fi
+  grep -q 'android.intent.action.SEND_MULTIPLE' "$MANIFEST" || fail "Share-sheet intent filters were not added."
+  ACTIVITY_DIR="android/app/src/main/kotlin/com/cloudora/app"
+  mkdir -p "$ACTIVITY_DIR"
+  find android/app/src/main/kotlin -name 'MainActivity.*' -delete
+  cp scripts/android/MainActivity.kt "$ACTIVITY_DIR/MainActivity.kt"
+  grep -q 'cloudora/share' "$ACTIVITY_DIR/MainActivity.kt" || fail "MainActivity overlay was not applied."
+
+  # Launcher icon (original artwork, assets/icon/; see scripts/design/make_icons.py).
+  for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+    target="android/app/src/main/res/mipmap-$density/ic_launcher.png"
+    [ -f "$target" ] || fail "$target was not generated; the template layout changed."
+    cp "assets/icon/android_$density.png" "$target"
+  done
+
   # Native TDLib library (arm64-v8a only in this phase).
   mkdir -p android/app/src/main/jniLibs/arm64-v8a
   cp "$NATIVE_LIB" android/app/src/main/jniLibs/arm64-v8a/libtdjson.so
@@ -90,6 +131,10 @@ if [ "$PLATFORM" = "windows" ]; then
 
   # Window title.
   sed -i 's/L"cloudora"/L"Cloudora"/' windows/runner/main.cpp
+
+  # Executable icon.
+  [ -f windows/runner/resources/app_icon.ico ] || fail "windows/runner/resources/app_icon.ico was not generated."
+  cp assets/icon/app_icon.ico windows/runner/resources/app_icon.ico
 
   # Install TDLib and its dependencies next to the executable so that
   # `flutter build windows` produces a complete, runnable bundle.

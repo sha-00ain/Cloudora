@@ -2,13 +2,11 @@
   "@@locale": "en",
   "appName": "Cloudora",
   "tagline": "Your files. Your space.",
-
   "welcomeHeadline": "Your Telegram account, as your own cloud space",
-  "welcomeBody": "Cloudora is a lightweight file manager that will use your own Telegram account as storage. In this early version you can sign in. File features are not available yet.",
+  "welcomeBody": "Cloudora is a lightweight file manager that uses your own Telegram account as storage. Upload files, organize them in virtual folders, and download them again.",
   "connectTelegram": "Connect Telegram",
   "disclosureTitle": "Independent app",
   "disclosureBody": "Cloudora is an independent app. It is not made by, affiliated with, or endorsed by Telegram. It uses the Telegram API with your own account. Your login code and password go only to Telegram.",
-
   "phoneTitle": "Enter your phone number",
   "phoneInstructions": "Telegram will send a login code for this number.",
   "countryCodeLabel": "Country code",
@@ -19,33 +17,66 @@
   "phoneErrorBadCountry": "That country code does not look right.",
   "phoneErrorEmptyNumber": "Enter your phone number.",
   "phoneErrorBadNumber": "That phone number does not look right.",
-
   "codeTitle": "Enter the login code",
   "codeSentTelegram": "Telegram sent a code to your Telegram app on another device for {phone}.",
-  "@codeSentTelegram": { "placeholders": { "phone": { "type": "String" } } },
+  "@codeSentTelegram": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
   "codeSentSms": "Telegram sent a code by SMS to {phone}.",
-  "@codeSentSms": { "placeholders": { "phone": { "type": "String" } } },
+  "@codeSentSms": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
   "codeSentCall": "Telegram will call {phone} with your code.",
-  "@codeSentCall": { "placeholders": { "phone": { "type": "String" } } },
+  "@codeSentCall": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
   "codeSentOther": "Telegram sent a code for {phone}.",
-  "@codeSentOther": { "placeholders": { "phone": { "type": "String" } } },
+  "@codeSentOther": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
   "codeFieldLabel": "Login code",
   "codeErrorFormat": "Enter the digits of the code.",
   "verify": "Verify",
   "resendCode": "Send code another way",
   "resendIn": "Send another way in {seconds}s",
-  "@resendIn": { "placeholders": { "seconds": { "type": "int" } } },
+  "@resendIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "changeNumber": "Use a different number",
-
   "passwordTitle": "Two-step verification",
   "passwordBody": "This account is protected by an additional password.",
   "passwordHint": "Hint: {hint}",
-  "@passwordHint": { "placeholders": { "hint": { "type": "String" } } },
+  "@passwordHint": {
+    "placeholders": {
+      "hint": {
+        "type": "String"
+      }
+    }
+  },
   "passwordFieldLabel": "Password",
   "showPassword": "Show password",
   "hidePassword": "Hide password",
   "continueLabel": "Continue",
-
   "unsupportedTitle": "This sign-in step is not supported yet",
   "unsupportedBody": "Telegram asked for an extra step, such as e-mail verification or creating a new account. Finish that in the official Telegram app, then try again.",
   "tryAgain": "Try again",
@@ -57,13 +88,18 @@
   "signInAgain": "Sign in again",
   "initializing": "Starting…",
   "loggingOut": "Signing out…",
-
   "errInvalidPhone": "Telegram says this phone number is not valid.",
   "errInvalidCode": "That code is not correct. Check it and try again.",
   "errExpiredCode": "That code has expired. Request a new one.",
   "errWrongPassword": "That password is not correct.",
   "errFloodWait": "Too many attempts. Try again in {seconds} seconds.",
-  "@errFloodWait": { "placeholders": { "seconds": { "type": "int" } } },
+  "@errFloodWait": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "errFloodWaitUnknown": "Too many attempts. Please wait a while and try again.",
   "errNetwork": "No connection to Telegram. Check your network and try again.",
   "errTimeout": "Telegram did not answer in time. Try again.",
@@ -73,14 +109,12 @@
   "errUnsupported": "This sign-in step is not supported yet.",
   "errCancelled": "Cancelled.",
   "errUnknown": "Something went wrong. Please try again.",
-
   "navAccount": "Account",
   "navFiles": "Files",
   "navSettings": "Settings",
   "plannedBadge": "Planned",
   "filesPlannedTitle": "Files are not available yet",
   "filesPlannedBody": "Virtual folders, uploads and downloads arrive in later phases. Cloudora does not store or show any files yet.",
-
   "accountTitle": "Telegram account",
   "accountUnknown": "Telegram account",
   "statusConnected": "Connected",
@@ -93,7 +127,6 @@
   "cancel": "Cancel",
   "signedOutRemote": "Signed out. The session was ended on Telegram.",
   "signedOutLocalOnly": "Signed out on this device. Telegram could not be reached, so this device may still be listed under Telegram > Settings > Devices. Remove it there.",
-
   "settingsTitle": "Settings",
   "themeLabel": "Theme",
   "themeSystem": "System",
@@ -102,10 +135,202 @@
   "languageLabel": "Language",
   "languageEnglish": "English",
   "languageBangla": "বাংলা",
-  "settingsNotSaved": "Theme and language are not remembered after closing the app yet.",
   "aboutTitle": "About",
   "versionLabel": "Version {version}",
-  "@versionLabel": { "placeholders": { "version": { "type": "String" } } },
+  "@versionLabel": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "privacyTitle": "Privacy",
-  "privacyBody": "Cloudora sends no analytics or telemetry. It talks only to Telegram, using your own account. Your login session is stored in a database encrypted with a key kept in your device's secure storage."
+  "privacyBody": "Cloudora sends no analytics or telemetry. It talks only to Telegram, using your own account. Your login session is stored in a database encrypted with a key kept in your device's secure storage.",
+  "filesSetupTitle": "Set up your Cloudora storage",
+  "filesSetupBody": "Cloudora keeps your files in a private Telegram channel named \"Cloudora\" that only you can see. It is created in your own account.",
+  "filesSetupCreate": "Create private channel",
+  "filesSetupFind": "Find an existing channel",
+  "filesSetupNone": "No existing Cloudora channel was found.",
+  "filesSetupUse": "Use this channel",
+  "filesRoot": "All files",
+  "filesEmptyTitle": "This folder is empty",
+  "filesEmptyHint": "Upload files or create a folder.",
+  "filesUpload": "Upload",
+  "filesNewFolder": "New folder",
+  "filesRefresh": "Refresh from Telegram",
+  "filesUp": "Up one level",
+  "folderNameLabel": "Folder name",
+  "itemNameLabel": "Name",
+  "createLabel": "Create",
+  "saveLabel": "Save",
+  "renameLabel": "Rename",
+  "removeLabel": "Remove",
+  "downloadLabel": "Download",
+  "trashLabel": "Move to trash",
+  "removeFolderTitle": "Remove this folder?",
+  "removeFolderBody": "Only the folder inside Cloudora is removed. Nothing is deleted from Telegram.",
+  "removeFolderKeep": "Keep the files",
+  "removeFolderTrash": "Move files to trash",
+  "fileMissingBadge": "Missing on Telegram",
+  "transfersTitle": "Transfers",
+  "transfersEmpty": "No transfers yet.",
+  "transferQueued": "Waiting",
+  "transferRunning": "In progress",
+  "transferDone": "Done",
+  "transferFailed": "Failed",
+  "transferCancelled": "Cancelled",
+  "transferInterrupted": "Interrupted when the app closed. It may already be on Telegram; refresh before retrying an upload.",
+  "transferRetry": "Retry",
+  "transferClear": "Clear finished",
+  "transferSavedTo": "Saved to {path}",
+  "@transferSavedTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "failNetwork": "Connection problem.",
+  "failRate": "Telegram asked Cloudora to slow down.",
+  "failRejected": "Telegram did not accept the file.",
+  "failLocal": "The file could not be read.",
+  "failStorage": "Not enough space, or this location is not writable.",
+  "failRemoteMissing": "The file is no longer on Telegram.",
+  "failUnknown": "Something went wrong.",
+  "noticeInvalidName": "That name is not allowed.",
+  "noticeNameExists": "An item with that name already exists here.",
+  "noticeNotFound": "That item no longer exists.",
+  "noticeStorageNotReady": "Set up your storage channel first.",
+  "noticeDuplicate": "That transfer is already in the queue.",
+  "noticeSourceMissing": "The file could not be found.",
+  "noticeSourceEmpty": "Empty files cannot be uploaded.",
+  "noticeNotDownloadable": "This file is missing on Telegram.",
+  "noticeRefreshFailed": "Could not refresh from Telegram. Check your connection.",
+  "noticeSetupFailed": "Could not set up the channel. Try again.",
+  "noticeActionFailed": "That did not work. Try again.",
+  "noticeUploadStarted": "Upload started.",
+  "noticeDownloadStarted": "Download started.",
+  "noticeRefreshed": "Updated: {added} new, {missing} missing on Telegram.",
+  "@noticeRefreshed": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "missing": {
+        "type": "int"
+      }
+    }
+  },
+  "collAll": "All files",
+  "collStarred": "Starred",
+  "collRecent": "Recent",
+  "collImages": "Images",
+  "collDocuments": "Documents",
+  "collVideos": "Videos",
+  "collAudio": "Audio",
+  "collArchives": "Archives",
+  "collLarge": "Large files",
+  "collDownloads": "Downloaded",
+  "collMissing": "Missing on Telegram",
+  "collTrash": "Trash",
+  "tagsTitle": "Tags",
+  "searchHint": "Search files and tags",
+  "sortTitle": "Sort by",
+  "sortName": "Name",
+  "sortSize": "Size",
+  "sortAdded": "Date added",
+  "sortType": "Type",
+  "sortRecent": "Recently used",
+  "filterTitle": "Filter",
+  "filterAllTypes": "All types",
+  "filterStarred": "Starred only",
+  "catImage": "Images",
+  "catVideo": "Videos",
+  "catAudio": "Audio",
+  "catDocument": "Documents",
+  "catArchive": "Archives",
+  "catOther": "Other",
+  "viewList": "List view",
+  "viewGrid": "Grid view",
+  "selectedCount": "{count} selected",
+  "@selectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectAllLabel": "Select all",
+  "clearSelectionLabel": "Clear selection",
+  "starLabel": "Star",
+  "unstarLabel": "Remove star",
+  "addTagLabel": "Add tag",
+  "manageTagLabel": "Rename tag",
+  "deleteTagLabel": "Delete tag",
+  "moveLabel": "Move",
+  "moveToTitle": "Move to…",
+  "restoreLabel": "Restore",
+  "deleteForeverLabel": "Delete forever",
+  "deleteForeverTitle": "Delete from Telegram?",
+  "deleteForeverBody": "{count} file(s) will be permanently deleted from your Telegram storage channel. This cannot be undone.",
+  "@deleteForeverBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "emptyTrashLabel": "Empty trash",
+  "forgetLabel": "Remove from index",
+  "trashHint": "Files in the trash are still on Telegram until you delete them forever.",
+  "noResultsTitle": "Nothing here",
+  "noResultsHint": "No files match this view.",
+  "previewUnsupported": "No preview for this file type.",
+  "previewTooLarge": "This file is too large to preview.",
+  "previewLoading": "Loading preview…",
+  "noticeMovedToTrash": "Moved to trash.",
+  "noticeRestored": "Restored.",
+  "noticeDeletedForever": "Done.",
+  "noticeMoved": "Moved.",
+  "noticePartial": "Some items could not be processed.",
+  "noticePreviewFailed": "Could not load the preview.",
+  "offlineBanner": "You're offline. Showing your saved file list; changes will sync when you reconnect.",
+  "connectingBanner": "Connecting to Telegram…",
+  "refreshFailedBanner": "Couldn't reach Telegram. Showing your saved file list.",
+  "retryLabel": "Try again",
+  "filesLoading": "Opening your files…",
+  "filesErrorTitle": "Couldn't open your files",
+  "filesErrorBody": "Something went wrong while loading the file list. Your files on Telegram are not affected.",
+  "storageCacheTitle": "Storage and cache",
+  "cacheSize": "Telegram cache: {size} in {count} file(s).",
+  "@cacheSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cacheHint": "The cache holds copies kept for speed. Clearing it never deletes your files on Telegram or the files you downloaded.",
+  "cacheClear": "Clear cache",
+  "cacheUnavailable": "Cache size is unavailable right now.",
+  "noticeCacheCleared": "Cache cleared.",
+  "noticeCacheBusy": "Wait for running transfers to finish first.",
+  "shortcutsTitle": "Keyboard shortcuts",
+  "shortcutSearch": "Search",
+  "shortcutSelectAll": "Select all",
+  "shortcutTrash": "Move selection to trash",
+  "shortcutDeleteForever": "Delete forever (in Trash)",
+  "shortcutClear": "Clear selection or search",
+  "shortcutRefresh": "Refresh from Telegram",
+  "shortcutNewFolder": "New folder",
+  "shortcutUpload": "Upload files",
+  "shortcutUp": "Up one level",
+  "shortcutHelp": "Show this list",
+  "dropHere": "Drop files to upload",
+  "closeLabel": "Close",
+  "moreLabel": "More options",
+  "noticeIndexRecovered": "The saved file list was reset and is being rebuilt from Telegram. Stars and tags from before are gone."
 }

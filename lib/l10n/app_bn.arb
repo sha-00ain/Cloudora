@@ -2,13 +2,11 @@
   "@@locale": "bn",
   "appName": "Cloudora",
   "tagline": "আপনার ফাইল। আপনার জায়গা।",
-
   "welcomeHeadline": "আপনার টেলিগ্রাম অ্যাকাউন্টই আপনার ক্লাউড স্পেস",
-  "welcomeBody": "Cloudora একটি হালকা ফাইল ম্যানেজার, যা আপনার নিজের টেলিগ্রাম অ্যাকাউন্টকে স্টোরেজ হিসেবে ব্যবহার করবে। এই প্রাথমিক সংস্করণে শুধু সাইন-ইন করা যায়। ফাইলের সুবিধা এখনও উপলব্ধ নয়।",
+  "welcomeBody": "Cloudora একটি হালকা ফাইল ম্যানেজার, যা আপনার নিজের টেলিগ্রাম অ্যাকাউন্টকে স্টোরেজ হিসেবে ব্যবহার করে। ফাইল আপলোড করুন, ভার্চুয়াল ফোল্ডারে সাজান এবং আবার ডাউনলোড করুন।",
   "connectTelegram": "টেলিগ্রাম সংযুক্ত করুন",
   "disclosureTitle": "স্বাধীন অ্যাপ",
   "disclosureBody": "Cloudora একটি স্বাধীন অ্যাপ। এটি টেলিগ্রামের তৈরি নয়, টেলিগ্রামের সাথে সম্পর্কিত নয় এবং টেলিগ্রাম এটি অনুমোদন করেনি। এটি আপনার নিজের অ্যাকাউন্ট দিয়ে টেলিগ্রাম এপিআই ব্যবহার করে। আপনার লগইন কোড ও পাসওয়ার্ড শুধু টেলিগ্রামের কাছেই যায়।",
-
   "phoneTitle": "আপনার ফোন নম্বর দিন",
   "phoneInstructions": "টেলিগ্রাম এই নম্বরের জন্য একটি লগইন কোড পাঠাবে।",
   "countryCodeLabel": "দেশের কোড",
@@ -19,33 +17,66 @@
   "phoneErrorBadCountry": "দেশের কোডটি সঠিক মনে হচ্ছে না।",
   "phoneErrorEmptyNumber": "আপনার ফোন নম্বর দিন।",
   "phoneErrorBadNumber": "ফোন নম্বরটি সঠিক মনে হচ্ছে না।",
-
   "codeTitle": "লগইন কোড দিন",
   "codeSentTelegram": "{phone} এর জন্য টেলিগ্রাম আপনার অন্য ডিভাইসের টেলিগ্রাম অ্যাপে একটি কোড পাঠিয়েছে।",
-  "@codeSentTelegram": { "placeholders": { "phone": { "type": "String" } } },
+  "@codeSentTelegram": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
   "codeSentSms": "টেলিগ্রাম {phone} নম্বরে এসএমএসে একটি কোড পাঠিয়েছে।",
-  "@codeSentSms": { "placeholders": { "phone": { "type": "String" } } },
+  "@codeSentSms": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
   "codeSentCall": "টেলিগ্রাম আপনার কোড জানাতে {phone} নম্বরে কল করবে।",
-  "@codeSentCall": { "placeholders": { "phone": { "type": "String" } } },
+  "@codeSentCall": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
   "codeSentOther": "টেলিগ্রাম {phone} এর জন্য একটি কোড পাঠিয়েছে।",
-  "@codeSentOther": { "placeholders": { "phone": { "type": "String" } } },
+  "@codeSentOther": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
   "codeFieldLabel": "লগইন কোড",
   "codeErrorFormat": "কোডের সংখ্যাগুলো দিন।",
   "verify": "যাচাই করুন",
   "resendCode": "অন্যভাবে কোড পাঠান",
   "resendIn": "{seconds} সেকেন্ড পরে অন্যভাবে পাঠান",
-  "@resendIn": { "placeholders": { "seconds": { "type": "int" } } },
+  "@resendIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "changeNumber": "অন্য নম্বর ব্যবহার করুন",
-
   "passwordTitle": "দুই-ধাপের যাচাইকরণ",
   "passwordBody": "এই অ্যাকাউন্টটি একটি অতিরিক্ত পাসওয়ার্ড দিয়ে সুরক্ষিত।",
   "passwordHint": "ইঙ্গিত: {hint}",
-  "@passwordHint": { "placeholders": { "hint": { "type": "String" } } },
+  "@passwordHint": {
+    "placeholders": {
+      "hint": {
+        "type": "String"
+      }
+    }
+  },
   "passwordFieldLabel": "পাসওয়ার্ড",
   "showPassword": "পাসওয়ার্ড দেখান",
   "hidePassword": "পাসওয়ার্ড লুকান",
   "continueLabel": "চালিয়ে যান",
-
   "unsupportedTitle": "এই সাইন-ইন ধাপটি এখনও সমর্থিত নয়",
   "unsupportedBody": "টেলিগ্রাম একটি অতিরিক্ত ধাপ চেয়েছে, যেমন ই-মেইল যাচাই বা নতুন অ্যাকাউন্ট তৈরি। অফিসিয়াল টেলিগ্রাম অ্যাপে সেটি শেষ করে আবার চেষ্টা করুন।",
   "tryAgain": "আবার চেষ্টা করুন",
@@ -57,13 +88,18 @@
   "signInAgain": "আবার সাইন-ইন করুন",
   "initializing": "চালু হচ্ছে…",
   "loggingOut": "সাইন-আউট হচ্ছে…",
-
   "errInvalidPhone": "টেলিগ্রাম বলছে এই ফোন নম্বরটি সঠিক নয়।",
   "errInvalidCode": "কোডটি সঠিক নয়। যাচাই করে আবার চেষ্টা করুন।",
   "errExpiredCode": "কোডটির মেয়াদ শেষ। নতুন কোড চান।",
   "errWrongPassword": "পাসওয়ার্ডটি সঠিক নয়।",
   "errFloodWait": "অনেকবার চেষ্টা করা হয়েছে। {seconds} সেকেন্ড পরে আবার চেষ্টা করুন।",
-  "@errFloodWait": { "placeholders": { "seconds": { "type": "int" } } },
+  "@errFloodWait": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "errFloodWaitUnknown": "অনেকবার চেষ্টা করা হয়েছে। কিছুক্ষণ অপেক্ষা করে আবার চেষ্টা করুন।",
   "errNetwork": "টেলিগ্রামের সাথে সংযোগ নেই। নেটওয়ার্ক পরীক্ষা করে আবার চেষ্টা করুন।",
   "errTimeout": "টেলিগ্রাম সময়মতো সাড়া দেয়নি। আবার চেষ্টা করুন।",
@@ -73,14 +109,12 @@
   "errUnsupported": "এই সাইন-ইন ধাপটি এখনও সমর্থিত নয়।",
   "errCancelled": "বাতিল করা হয়েছে।",
   "errUnknown": "কিছু একটা ভুল হয়েছে। আবার চেষ্টা করুন।",
-
   "navAccount": "অ্যাকাউন্ট",
   "navFiles": "ফাইল",
   "navSettings": "সেটিংস",
   "plannedBadge": "পরিকল্পিত",
   "filesPlannedTitle": "ফাইল এখনও উপলব্ধ নয়",
   "filesPlannedBody": "ভার্চুয়াল ফোল্ডার, আপলোড ও ডাউনলোড পরবর্তী ধাপগুলোতে আসবে। Cloudora এখনও কোনো ফাইল সংরক্ষণ বা প্রদর্শন করে না।",
-
   "accountTitle": "টেলিগ্রাম অ্যাকাউন্ট",
   "accountUnknown": "টেলিগ্রাম অ্যাকাউন্ট",
   "statusConnected": "সংযুক্ত",
@@ -93,7 +127,6 @@
   "cancel": "বাতিল",
   "signedOutRemote": "সাইন-আউট হয়েছে। টেলিগ্রামে সেশনটি শেষ করা হয়েছে।",
   "signedOutLocalOnly": "এই ডিভাইসে সাইন-আউট হয়েছে। টেলিগ্রামের সাথে যোগাযোগ করা যায়নি, তাই এই ডিভাইস এখনও টেলিগ্রাম > সেটিংস > ডিভাইসে দেখা যেতে পারে। সেখান থেকে সরিয়ে দিন।",
-
   "settingsTitle": "সেটিংস",
   "themeLabel": "থিম",
   "themeSystem": "সিস্টেম",
@@ -102,10 +135,185 @@
   "languageLabel": "ভাষা",
   "languageEnglish": "English",
   "languageBangla": "বাংলা",
-  "settingsNotSaved": "থিম ও ভাষা অ্যাপ বন্ধ করার পর এখনও মনে রাখা হয় না।",
   "aboutTitle": "পরিচিতি",
   "versionLabel": "সংস্করণ {version}",
-  "@versionLabel": { "placeholders": { "version": { "type": "String" } } },
+  "@versionLabel": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "privacyTitle": "গোপনীয়তা",
-  "privacyBody": "Cloudora কোনো অ্যানালিটিক্স বা টেলিমেট্রি পাঠায় না। এটি শুধু আপনার নিজের অ্যাকাউন্ট দিয়ে টেলিগ্রামের সাথে যোগাযোগ করে। আপনার লগইন সেশন এমন একটি ডেটাবেসে থাকে যা আপনার ডিভাইসের নিরাপদ স্টোরেজে রাখা কী দিয়ে এনক্রিপ্ট করা।"
+  "privacyBody": "Cloudora কোনো অ্যানালিটিক্স বা টেলিমেট্রি পাঠায় না। এটি শুধু আপনার নিজের অ্যাকাউন্ট দিয়ে টেলিগ্রামের সাথে যোগাযোগ করে। আপনার লগইন সেশন এমন একটি ডেটাবেসে থাকে যা আপনার ডিভাইসের নিরাপদ স্টোরেজে রাখা কী দিয়ে এনক্রিপ্ট করা।",
+  "filesSetupTitle": "আপনার Cloudora স্টোরেজ সেট আপ করুন",
+  "filesSetupBody": "Cloudora আপনার ফাইল \"Cloudora\" নামের একটি প্রাইভেট টেলিগ্রাম চ্যানেলে রাখে, যা শুধু আপনি দেখতে পান। এটি আপনার নিজের অ্যাকাউন্টে তৈরি হয়।",
+  "filesSetupCreate": "প্রাইভেট চ্যানেল তৈরি করুন",
+  "filesSetupFind": "আগের চ্যানেল খুঁজুন",
+  "filesSetupNone": "আগের কোনো Cloudora চ্যানেল পাওয়া যায়নি।",
+  "filesSetupUse": "এই চ্যানেল ব্যবহার করুন",
+  "filesRoot": "সব ফাইল",
+  "filesEmptyTitle": "এই ফোল্ডারটি খালি",
+  "filesEmptyHint": "ফাইল আপলোড করুন বা ফোল্ডার তৈরি করুন।",
+  "filesUpload": "আপলোড",
+  "filesNewFolder": "নতুন ফোল্ডার",
+  "filesRefresh": "টেলিগ্রাম থেকে রিফ্রেশ করুন",
+  "filesUp": "এক ধাপ উপরে",
+  "folderNameLabel": "ফোল্ডারের নাম",
+  "itemNameLabel": "নাম",
+  "createLabel": "তৈরি করুন",
+  "saveLabel": "সংরক্ষণ",
+  "renameLabel": "নাম বদলান",
+  "removeLabel": "সরান",
+  "downloadLabel": "ডাউনলোড",
+  "trashLabel": "ট্র্যাশে পাঠান",
+  "removeFolderTitle": "এই ফোল্ডার সরাবেন?",
+  "removeFolderBody": "শুধু Cloudora-র ভেতরের ফোল্ডারটি সরানো হবে। টেলিগ্রাম থেকে কিছু মোছা হবে না।",
+  "removeFolderKeep": "ফাইল রেখে দিন",
+  "removeFolderTrash": "ফাইল ট্র্যাশে পাঠান",
+  "fileMissingBadge": "টেলিগ্রামে নেই",
+  "transfersTitle": "ট্রান্সফার",
+  "transfersEmpty": "এখনও কোনো ট্রান্সফার নেই।",
+  "transferQueued": "অপেক্ষায়",
+  "transferRunning": "চলছে",
+  "transferDone": "সম্পন্ন",
+  "transferFailed": "ব্যর্থ",
+  "transferCancelled": "বাতিল",
+  "transferInterrupted": "অ্যাপ বন্ধ হওয়ায় থেমে গেছে। ফাইলটি হয়তো টেলিগ্রামে চলে গেছে; আপলোড আবার করার আগে রিফ্রেশ করুন।",
+  "transferRetry": "আবার চেষ্টা",
+  "transferClear": "সম্পন্নগুলো মুছুন",
+  "transferSavedTo": "সংরক্ষিত হয়েছে: {path}",
+  "failNetwork": "সংযোগে সমস্যা।",
+  "failRate": "টেলিগ্রাম Cloudora-কে ধীর হতে বলেছে।",
+  "failRejected": "টেলিগ্রাম ফাইলটি গ্রহণ করেনি।",
+  "failLocal": "ফাইলটি পড়া যায়নি।",
+  "failStorage": "জায়গা কম, অথবা এই স্থানে লেখা যাচ্ছে না।",
+  "failRemoteMissing": "ফাইলটি আর টেলিগ্রামে নেই।",
+  "failUnknown": "কিছু একটা ভুল হয়েছে।",
+  "noticeInvalidName": "এই নামটি ব্যবহার করা যাবে না।",
+  "noticeNameExists": "এখানে এই নামে আগেই একটি আইটেম আছে।",
+  "noticeNotFound": "আইটেমটি আর নেই।",
+  "noticeStorageNotReady": "আগে স্টোরেজ চ্যানেল সেট আপ করুন।",
+  "noticeDuplicate": "এই ট্রান্সফার আগেই সারিতে আছে।",
+  "noticeSourceMissing": "ফাইলটি খুঁজে পাওয়া যায়নি।",
+  "noticeSourceEmpty": "খালি ফাইল আপলোড করা যায় না।",
+  "noticeNotDownloadable": "ফাইলটি টেলিগ্রামে নেই।",
+  "noticeRefreshFailed": "টেলিগ্রাম থেকে রিফ্রেশ করা যায়নি। সংযোগ দেখুন।",
+  "noticeSetupFailed": "চ্যানেল সেট আপ করা যায়নি। আবার চেষ্টা করুন।",
+  "noticeActionFailed": "কাজটি হয়নি। আবার চেষ্টা করুন।",
+  "noticeUploadStarted": "আপলোড শুরু হয়েছে।",
+  "noticeDownloadStarted": "ডাউনলোড শুরু হয়েছে।",
+  "noticeRefreshed": "হালনাগাদ: নতুন {added}টি, টেলিগ্রামে নেই {missing}টি।",
+  "collAll": "সব ফাইল",
+  "collStarred": "তারকাচিহ্নিত",
+  "collRecent": "সাম্প্রতিক",
+  "collImages": "ছবি",
+  "collDocuments": "ডকুমেন্ট",
+  "collVideos": "ভিডিও",
+  "collAudio": "অডিও",
+  "collArchives": "আর্কাইভ",
+  "collLarge": "বড় ফাইল",
+  "collDownloads": "ডাউনলোড করা",
+  "collMissing": "টেলিগ্রামে নেই",
+  "collTrash": "ট্র্যাশ",
+  "tagsTitle": "ট্যাগ",
+  "searchHint": "ফাইল ও ট্যাগ খুঁজুন",
+  "sortTitle": "সাজান",
+  "sortName": "নাম",
+  "sortSize": "আকার",
+  "sortAdded": "যোগ করার তারিখ",
+  "sortType": "ধরন",
+  "sortRecent": "সাম্প্রতিক ব্যবহার",
+  "filterTitle": "ফিল্টার",
+  "filterAllTypes": "সব ধরন",
+  "filterStarred": "শুধু তারকাচিহ্নিত",
+  "catImage": "ছবি",
+  "catVideo": "ভিডিও",
+  "catAudio": "অডিও",
+  "catDocument": "ডকুমেন্ট",
+  "catArchive": "আর্কাইভ",
+  "catOther": "অন্যান্য",
+  "viewList": "তালিকা",
+  "viewGrid": "গ্রিড",
+  "selectedCount": "{count}টি নির্বাচিত",
+  "@selectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectAllLabel": "সব নির্বাচন",
+  "clearSelectionLabel": "নির্বাচন বাতিল",
+  "starLabel": "তারকা দিন",
+  "unstarLabel": "তারকা সরান",
+  "addTagLabel": "ট্যাগ যোগ করুন",
+  "manageTagLabel": "ট্যাগের নাম বদলান",
+  "deleteTagLabel": "ট্যাগ মুছুন",
+  "moveLabel": "সরান",
+  "moveToTitle": "যেখানে সরাবেন…",
+  "restoreLabel": "ফিরিয়ে আনুন",
+  "deleteForeverLabel": "চিরতরে মুছুন",
+  "deleteForeverTitle": "টেলিগ্রাম থেকে মুছবেন?",
+  "deleteForeverBody": "{count}টি ফাইল আপনার টেলিগ্রাম স্টোরেজ চ্যানেল থেকে চিরতরে মুছে যাবে। এটি ফেরানো যাবে না।",
+  "@deleteForeverBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "emptyTrashLabel": "ট্র্যাশ খালি করুন",
+  "forgetLabel": "ইনডেক্স থেকে সরান",
+  "trashHint": "ট্র্যাশের ফাইল চিরতরে না মোছা পর্যন্ত টেলিগ্রামে থাকে।",
+  "noResultsTitle": "এখানে কিছু নেই",
+  "noResultsHint": "এই ভিউতে কোনো ফাইল মেলেনি।",
+  "previewUnsupported": "এই ধরনের ফাইলের প্রিভিউ নেই।",
+  "previewTooLarge": "প্রিভিউ করার জন্য ফাইলটি অনেক বড়।",
+  "previewLoading": "প্রিভিউ লোড হচ্ছে…",
+  "noticeMovedToTrash": "ট্র্যাশে সরানো হয়েছে।",
+  "noticeRestored": "ফিরিয়ে আনা হয়েছে।",
+  "noticeDeletedForever": "সম্পন্ন।",
+  "noticeMoved": "সরানো হয়েছে।",
+  "noticePartial": "কিছু আইটেমে কাজটি হয়নি।",
+  "noticePreviewFailed": "প্রিভিউ লোড করা যায়নি।",
+  "offlineBanner": "আপনি অফলাইনে আছেন। সংরক্ষিত ফাইল তালিকা দেখানো হচ্ছে; সংযোগ ফিরলে হালনাগাদ হবে।",
+  "connectingBanner": "টেলিগ্রামে সংযোগ হচ্ছে…",
+  "refreshFailedBanner": "টেলিগ্রামে পৌঁছানো যায়নি। সংরক্ষিত ফাইল তালিকা দেখানো হচ্ছে।",
+  "retryLabel": "আবার চেষ্টা করুন",
+  "filesLoading": "আপনার ফাইল খোলা হচ্ছে…",
+  "filesErrorTitle": "ফাইল খোলা যায়নি",
+  "filesErrorBody": "ফাইল তালিকা লোড করতে সমস্যা হয়েছে। টেলিগ্রামে থাকা আপনার ফাইলের কিছু হয়নি।",
+  "storageCacheTitle": "স্টোরেজ ও ক্যাশ",
+  "cacheSize": "টেলিগ্রাম ক্যাশ: {count}টি ফাইলে {size}।",
+  "@cacheSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cacheHint": "ক্যাশে গতির জন্য রাখা কপি থাকে। ক্যাশ মুছলে টেলিগ্রামের ফাইল বা ডাউনলোড করা ফাইল মোছে না।",
+  "cacheClear": "ক্যাশ মুছুন",
+  "cacheUnavailable": "এখন ক্যাশের আকার জানা যাচ্ছে না।",
+  "noticeCacheCleared": "ক্যাশ মোছা হয়েছে।",
+  "noticeCacheBusy": "আগে চলমান ট্রান্সফার শেষ হতে দিন।",
+  "shortcutsTitle": "কীবোর্ড শর্টকাট",
+  "shortcutSearch": "সার্চ",
+  "shortcutSelectAll": "সব নির্বাচন",
+  "shortcutTrash": "নির্বাচন ট্র্যাশে পাঠান",
+  "shortcutDeleteForever": "চিরতরে মুছুন (ট্র্যাশে)",
+  "shortcutClear": "নির্বাচন বা সার্চ মুছুন",
+  "shortcutRefresh": "টেলিগ্রাম থেকে রিফ্রেশ",
+  "shortcutNewFolder": "নতুন ফোল্ডার",
+  "shortcutUpload": "ফাইল আপলোড",
+  "shortcutUp": "এক ধাপ উপরে",
+  "shortcutHelp": "এই তালিকা দেখান",
+  "dropHere": "আপলোডের জন্য ফাইল এখানে ছাড়ুন",
+  "closeLabel": "বন্ধ করুন",
+  "moreLabel": "আরও অপশন",
+  "noticeIndexRecovered": "সংরক্ষিত ফাইল তালিকা রিসেট হয়েছে এবং টেলিগ্রাম থেকে আবার তৈরি হচ্ছে। আগের তারকা ও ট্যাগ আর নেই।"
 }

@@ -35,6 +35,7 @@ final class TdlibAuthGateway implements AuthGateway {
 
   final _stateController = StreamController<AuthState>.broadcast();
   final _connectionController = StreamController<ConnectionStatus>.broadcast();
+  final _rawUpdates = StreamController<Map<String, dynamic>>.broadcast();
 
   AuthState _state = const AuthInitializing();
   ConnectionStatus _connection = ConnectionStatus.connecting;
@@ -104,6 +105,7 @@ final class TdlibAuthGateway implements AuthGateway {
   // -------------------------------------------------------------- updates
 
   Future<void> _onUpdate(Map<String, dynamic> update) async {
+    if (!_rawUpdates.isClosed) _rawUpdates.add(update);
     try {
       switch (update['@type']) {
         case 'updateAuthorizationState':
@@ -281,13 +283,21 @@ final class TdlibAuthGateway implements AuthGateway {
   /// Generic request for other integration classes (for example the file
   /// index). Only allowed while signed in. [TdError] is passed through
   /// unchanged so callers can react to specific Telegram errors.
-  Future<Map<String, dynamic>> request(Map<String, dynamic> request) {
+  Future<Map<String, dynamic>> request(
+    Map<String, dynamic> request, {
+    Duration timeout = const Duration(seconds: 30),
+  }) {
     final transport = _transport;
     if (transport == null || _state is! AuthAuthorized) {
       throw const AuthFailure(AuthFailureKind.unknown);
     }
-    return transport.send(request);
+    return transport.send(request, timeout: timeout);
   }
+
+  /// Every TDLib update (file progress, message send results, ...), for
+  /// integration classes such as the transfer backend. Contains no secrets
+  /// by itself but is never logged.
+  Stream<Map<String, dynamic>> get tdUpdates => _rawUpdates.stream;
 
   @override
   Future<void> submitPhoneNumber(String phoneNumber) {
@@ -461,6 +471,7 @@ final class TdlibAuthGateway implements AuthGateway {
     await _teardownTransport();
     await _stateController.close();
     await _connectionController.close();
+    await _rawUpdates.close();
   }
 
   void _emit(AuthState next) {

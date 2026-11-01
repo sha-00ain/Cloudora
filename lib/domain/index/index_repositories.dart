@@ -1,4 +1,6 @@
+import 'file_query.dart';
 import 'index_models.dart';
+import 'tags.dart';
 
 /// Virtual folder tree. Purely local: no method here can reach Telegram.
 abstract interface class FolderRepository {
@@ -40,6 +42,17 @@ abstract interface class FileRepository {
   /// Every record including trashed and missing ones.
   Future<List<FileRecord>> all();
 
+  /// Search, filter and sort. All user text is matched literally.
+  Future<List<FileRecord>> query(FileQuery query);
+
+  /// Number of files [query] matches, ignoring its limit/offset.
+  Future<int> count(FileQuery query);
+
+  Future<FileRecord> setStarred(String id, bool starred);
+
+  /// Records that the user downloaded or previewed the file.
+  Future<void> markOpened(String id);
+
   /// Inserts a record. A name clash in the folder is resolved by the caller;
   /// this throws `NameConflictException`.
   Future<FileRecord> insert(NewFile file);
@@ -77,4 +90,47 @@ abstract interface class RemoteIndexSource {
 abstract interface class IndexMetaStore {
   Future<String?> read(String key);
   Future<void> write(String key, String value);
+}
+
+/// The Telegram storage channel: where files live and how it is set up.
+/// Creating or adopting a channel always needs an explicit call.
+abstract interface class RemoteStorage implements RemoteIndexSource {
+  /// The storage chat recorded in the index, if any.
+  Future<int?> storedChatId();
+
+  /// Creates the private channel (or returns the existing reachable one).
+  Future<int> createStorageChat();
+
+  /// Existing "Cloudora" channels the user may adopt (after a reinstall).
+  Future<List<StorageChatCandidate>> discoverCandidates();
+
+  Future<void> adoptStorageChat(int chatId);
+}
+
+/// Tags and their links to files. Purely local.
+abstract interface class TagRepository {
+  /// All tags with live file counts, sorted by name.
+  Future<List<Tag>> all();
+
+  /// Returns the existing tag with this name (case-insensitive) or creates it.
+  Future<Tag> ensure(String name);
+
+  Future<Tag> rename(String id, String newName);
+
+  /// Deletes the tag and its links; files are untouched.
+  Future<void> delete(String id);
+
+  Future<List<Tag>> tagsOf(String fileId);
+
+  /// Tags for many files in one query.
+  Future<Map<String, List<Tag>>> tagsOfFiles(List<String> fileIds);
+
+  Future<void> assign(String fileId, String tagId);
+  Future<void> unassign(String fileId, String tagId);
+}
+
+/// Deletes messages on Telegram. Only [TrashService] may use it, and only for
+/// records the user already moved to the trash and confirmed.
+abstract interface class RemoteMessageDeleter {
+  Future<void> deleteMessages(int chatId, List<int> messageIds);
 }

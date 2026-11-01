@@ -38,5 +38,13 @@ typedef TdTransportFactory = Future<TdTransport> Function();
 
 /// Sends one request to the signed-in TDLib client and returns the response.
 /// Throws [TdError] when TDLib answers with an error.
-typedef TdRequest =
-    Future<Map<String, dynamic>> Function(Map<String, dynamic> request);
+typedef TdRequest = Future<Map<String, dynamic>> Function(
+  Map<String, dynamic> request,
+);
+
+/// Like [TdRequest] with a custom time limit, for requests that legitimately
+/// take long (a synchronous file download).
+typedef TdLongRequest = Future<Map<String, dynamic>> Function(
+  Map<String, dynamic> request, {
+  Duration timeout,
+});

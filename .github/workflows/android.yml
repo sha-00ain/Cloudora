@@ -111,6 +111,13 @@ jobs:
           grep -E "^package:" badging.txt
           grep -q "name='com.cloudora.app'" badging.txt || { echo "::error::Unexpected application id"; exit 1; }
           grep -q "uses-permission: name='android.permission.INTERNET'" badging.txt || { echo "::error::INTERNET permission missing"; exit 1; }
+          # Release hygiene: right version, not debuggable.
+          PUBSPEC_VERSION="$(sed -n 's/^version: *\([0-9]*\.[0-9]*\.[0-9]*\)+\([0-9]*\).*/\1 \2/p' pubspec.yaml)"
+          NAME="${PUBSPEC_VERSION% *}"; CODE="${PUBSPEC_VERSION#* }"
+          grep -q "versionName='$NAME'" badging.txt || { echo "::error::versionName is not $NAME"; exit 1; }
+          grep -q "versionCode='$CODE'" badging.txt || { echo "::error::versionCode is not $CODE"; exit 1; }
+          if grep -q "application-debuggable" badging.txt; then echo "::error::The release APK is debuggable"; exit 1; fi
+          grep -E "sdkVersion|targetSdkVersion" badging.txt
           echo "Declared permissions:"; grep "^uses-permission" badging.txt
           mkdir -p dist
           cp "$APK" dist/cloudora-android-arm64-release.apk

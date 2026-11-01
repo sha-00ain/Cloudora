@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math';
 
 import 'package:sqlite3/sqlite3.dart';
@@ -69,6 +70,50 @@ CREATE TABLE files (
       'CREATE INDEX files_by_folder ON files(folder_id)',
       'CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
     ],
+    // v2: persisted transfers (uploads/downloads).
+    [
+      '''
+CREATE TABLE transfers (
+  id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL CHECK (kind IN ('upload', 'download')),
+  state TEXT NOT NULL CHECK (state IN
+    ('queued', 'running', 'succeeded', 'failed', 'cancelled', 'interrupted')),
+  local_path TEXT NOT NULL,
+  display_name TEXT NOT NULL,
+  folder_id TEXT,
+  file_id TEXT,
+  total_bytes INTEGER NOT NULL,
+  done_bytes INTEGER NOT NULL DEFAULT 0,
+  attempt INTEGER NOT NULL DEFAULT 1,
+  failure_kind TEXT,
+  failure_message TEXT NOT NULL DEFAULT '',
+  dedupe_key TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+)''',
+      'CREATE UNIQUE INDEX transfers_active_key ON transfers(dedupe_key) '
+          "WHERE state IN ('queued', 'running')",
+      'CREATE INDEX transfers_by_state ON transfers(state)',
+    ],
+    // v3: starred files, "recently opened", tags.
+    [
+      'ALTER TABLE files ADD COLUMN starred INTEGER NOT NULL DEFAULT 0',
+      'ALTER TABLE files ADD COLUMN last_opened_at INTEGER',
+      '''
+CREATE TABLE tags (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+)''',
+      'CREATE UNIQUE INDEX tags_name ON tags(name COLLATE NOCASE)',
+      '''
+CREATE TABLE file_tags (
+  file_id TEXT NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+  tag_id TEXT NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
+  PRIMARY KEY (file_id, tag_id)
+)''',
+      'CREATE INDEX file_tags_by_tag ON file_tags(tag_id)',
+    ],
   ];
 
   static int get currentVersion => migrations.length;
@@ -76,6 +121,81 @@ CREATE TABLE files (
   /// Opens (creating if needed) the database file at [path].
   static CloudoraDatabase open(String path) =>
       _initialize(sqlite3.open(path), file: true);
+
+  /// Opens the database at [path]; if the file is damaged (not a database, or
+  /// failing `PRAGMA quick_check`) it is moved aside as `<path>.corrupt-<ms>`
+  /// (with its -wal/-shm files; only the three newest copies are kept) and a
+  /// fresh database is created. The index is rebuilt from Telegram on the next
+  /// refresh; stars and tags are local-only and are lost.
+  ///
+  /// A database from a *newer* app version is never moved aside: that error is
+  /// rethrown untouched.
+  static ({CloudoraDatabase db, bool recovered}) openRecovering(String path) {
+    try {
+      final db = open(path);
+      final rows = db.raw.select('PRAGMA quick_check');
+      if (rows.length == 1 && rows.first.values.first == 'ok') {
+        return (db: db, recovered: false);
+      }
+      db.close();
+    } on IndexFormatException {
+      rethrow;
+    } on SqliteException {
+      // Fall through to quarantine.
+    }
+    _quarantine(path);
+    return (db: open(path), recovered: true);
+  }
+
+  static void _quarantine(String path) {
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    for (final suffix in const ['', '-wal', '-shm']) {
+      final f = File('$path$suffix');
+      if (f.existsSync()) {
+        try {
+          f.renameSync('$path.corrupt-$stamp$suffix');
+        } on FileSystemException {
+          try {
+            f.deleteSync();
+          } on FileSystemException {
+            // A locked file will make the following open fail visibly.
+          }
+        }
+      }
+    }
+    try {
+      final dir = File(path).parent;
+      final old = dir
+          .listSync()
+          .whereType<File>()
+          .where((f) => RegExp(r'\.corrupt-\d+$').hasMatch(f.path))
+          .toList()
+        ..sort((a, b) => a.path.compareTo(b.path));
+      for (final f in old.take(old.length > 3 ? old.length - 3 : 0)) {
+        f.deleteSync();
+      }
+    } on FileSystemException {
+      // Housekeeping only.
+    }
+  }
+
+  /// Deletes every user-visible row (files, folders, tags, transfers) and the
+  /// meta values (storage channel, account binding). Used when the index
+  /// belonged to a different Telegram account.
+  void clearAll() {
+    transaction(() {
+      for (final t in const [
+        'file_tags',
+        'tags',
+        'transfers',
+        'files',
+        'folders',
+        'meta',
+      ]) {
+        raw.execute('DELETE FROM $t');
+      }
+    });
+  }
 
   static CloudoraDatabase inMemory() =>
       _initialize(sqlite3.openInMemory(), file: false);

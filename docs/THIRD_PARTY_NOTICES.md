@@ -1,0 +1,16 @@
+# Third-party notices
+
+Cloudora bundles or links the following. Full licence texts are in each project's repository;
+the Dart/Flutter package list with detected licences is produced by CI (`license-report` artifact).
+
+| Component | Used for | Licence (per upstream) |
+|---|---|---|
+| Flutter and Dart SDK | UI framework | BSD-3-Clause |
+| TDLib (Telegram Database Library), pinned commit in `native/pins.env` | Telegram client | Boost Software License 1.0 |
+| OpenSSL 3.x (via vcpkg on Windows, built with TDLib on Android) | TLS and crypto for TDLib | Apache-2.0 |
+| zlib | compression for TDLib | zlib licence |
+| SQLite (via `sqlite3` package) | local index | Public domain |
+| Dart packages: ffi, path, path_provider, flutter_secure_storage, file_picker, desktop_drop, intl, sqlite3 | various | see CI `license-report` |
+| Microsoft Visual C++ runtime (Windows ZIP) | C++ runtime | Microsoft redistributable terms |
+
+Telegram is a trademark of its owner; Cloudora is not affiliated with it.

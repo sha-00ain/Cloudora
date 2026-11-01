@@ -3,7 +3,7 @@ description: >-
   Cloudora - an independent, lightweight personal cloud file manager for
   Android and Windows, powered by your own Telegram account.
 publish_to: "none"
-version: 0.1.0+1
+version: 0.7.0+7
 
 environment:
   sdk: ">=3.9.0 <4.0.0"
@@ -20,6 +20,8 @@ dependencies:
   path_provider: ^2.1.4
   flutter_secure_storage: ^9.2.4
   sqlite3: ^3.4.0
+  file_picker: ^10.3.7
+  desktop_drop: ^0.5.0
 
 dev_dependencies:
   flutter_test:
