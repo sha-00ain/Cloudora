@@ -318,9 +318,12 @@ class _TdDownload implements TransferHandle<String> {
         'message_id': _key.messageId,
       });
       final content = message['content'];
-      final doc = content is Map && content['@type'] == 'messageDocument'
-          ? (content['document'] as Map?)?['document']
+      // (Written in two steps: `x ? (y as Map?)?['k'] : null` parses `?[` as the
+      // start of a conditional with a list literal and fails to compile.)
+      final document = content is Map && content['@type'] == 'messageDocument'
+          ? content['document']
           : null;
+      final doc = document is Map ? document['document'] : null;
       final id = doc is Map ? _intOf(doc['id']) : null;
       if (id == null) {
         _finish(
