@@ -32,6 +32,7 @@ void main() {
           state: FileState.present,
           createdAt: DateTime.utc(2026),
           updatedAt: DateTime.utc(2026),
+          trashedAt: null,
         );
     expect(FilePreviewService.classify(rec('a.png', 10)), PreviewKind.image);
     expect(
