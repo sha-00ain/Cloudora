@@ -2,7 +2,7 @@
 
 | Symptom | What to do |
 |---|---|
-| "Telegram credentials are missing" | The build has no api_id/api_hash. Rebuild via the CI workflow with `embed_credentials` ticked and the `TELEGRAM_API_ID`/`TELEGRAM_API_HASH` secrets set. |
+| "Telegram credentials are missing" | The build has no api_id/api_hash. Rebuild via the CI workflow with `embed_credentials` ticked and the `APP_API_ID`/`APP_API_HASH` secrets set. |
 | Windows: app does not start / DLL error | Extract the whole ZIP first (do not run from inside it). Report the message; CI verifies `tdjson.dll` loads. |
 | Windows: SmartScreen warning | Expected for an unsigned app. More info -> Run anyway. |
 | Android: "App not installed" | An app with the same id but a different signature is installed. Uninstall it first (this removes local data; Telegram files are untouched). |

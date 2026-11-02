@@ -12,7 +12,7 @@ on:
         type: string
       embed_credentials:
         description: >-
-          Embed TELEGRAM_API_ID / TELEGRAM_API_HASH so sign-in works. Anyone can
+          Embed APP_API_ID / APP_API_HASH so sign-in works. Anyone can
           extract them from a public download (see docs/TELEGRAM_API_COMPLIANCE.md).
         type: boolean
         default: false

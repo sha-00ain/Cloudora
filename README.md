@@ -47,7 +47,7 @@ issues. See `docs/TESTING.md` and `CHANGELOG.md`.
    `cloudora-windows-x64`.
 4. By default builds contain **no Telegram credentials**, so the app opens on
    a "credentials missing" screen. To get a build that can sign in, add
-   repository secrets `TELEGRAM_API_ID` and `TELEGRAM_API_HASH`, then run the
+   repository secrets `APP_API_ID` and `APP_API_HASH`, then run the
    workflow manually (**Run workflow → embed_credentials**).
    **Do this only in a private repository**: anyone who can download the
    artifact can extract the api_hash from it.

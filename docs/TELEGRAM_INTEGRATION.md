@@ -18,7 +18,7 @@ runtime. Both are built, symbol-checked and (Windows) load-tested in CI.
    sample id from other projects; it is rate-limited and will fail for users.
 3. Pass them at build time, never in source:
    `--dart-define=CLOUDORA_API_ID=… --dart-define=CLOUDORA_API_HASH=…`
-   or as GitHub secrets `TELEGRAM_API_ID` / `TELEGRAM_API_HASH` and run the
+   or as GitHub secrets `APP_API_ID` / `APP_API_HASH` and run the
    Android/Windows workflow manually with `embed_credentials` enabled.
 
 Four different things, never to be confused:

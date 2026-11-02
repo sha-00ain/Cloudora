@@ -10,7 +10,7 @@ not legal advice.
 | 1.3 | Basic Telegram features work; do not force others to install your app | Files are ordinary documents in the user's own channel; viewable in any Telegram client. Cloudora-specific data is only the optional caption `cloudora:v1 {"p":"/folder"}`. |
 | 1.4 | No acting without the user's knowledge and consent; no interference with basic features | Channel creation, upload, download and message deletion happen only on explicit user actions; delete needs a confirmation. No ghost mode, no read-receipt or typing changes. |
 | 1.5 | No use of Telegram data to train AI/ML | Not done. |
-| 2.1 | Own `api_id` | **You must register your own at my.telegram.org and supply it via the `TELEGRAM_API_ID`/`TELEGRAM_API_HASH` secrets.** The repository contains none. |
+| 2.1 | Own `api_id` | **You must register your own at my.telegram.org and supply it via the `APP_API_ID`/`APP_API_HASH` secrets.** The repository contains none. |
 | 2.2 | Say prominently that the app uses the Telegram API (store description and in-app intro) | In-app: welcome screen and Settings -> About. **Action for you:** put the same sentence at the top of any store/GitHub Release description (the release notes template includes it). |
 | 2.3 | App title must not contain "Telegram" unless preceded by "Unofficial" | The name is "Cloudora". Keep "Telegram" out of the title/package id. |
 | 2.4 | No official Telegram logo | The icon is original artwork; no Telegram marks are used. |
