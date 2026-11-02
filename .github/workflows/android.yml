@@ -109,7 +109,7 @@ jobs:
           AAPT2="$(ls -d "$ANDROID_SDK_ROOT"/build-tools/*/aapt2 | sort -V | tail -n 1)"
           "$AAPT2" dump badging "$APK" > badging.txt
           grep -E "^package:" badging.txt
-          grep -q "name='com.cloudora.app'" badging.txt || { echo "::error::Unexpected application id"; exit 1; }
+          grep -q "name='com.cloudora.drive'" badging.txt || { echo "::error::Unexpected application id"; exit 1; }
           grep -q "uses-permission: name='android.permission.INTERNET'" badging.txt || { echo "::error::INTERNET permission missing"; exit 1; }
           # Release hygiene: right version, not debuggable.
           PUBSPEC_VERSION="$(sed -n 's/^version: *\([0-9]*\.[0-9]*\.[0-9]*\)+\([0-9]*\).*/\1 \2/p' pubspec.yaml)"

@@ -125,3 +125,9 @@ starred (*) items once in Bangla.
 8. The (i) button shows name, size, type and date.
 9. Close a video viewer, then Storage and cache: the cache must not keep growing after each viewing.
 
+## Phase 9 - Editions and licence
+1. Android: the app is called "Cloudora Drive"; it installs next to any older "Cloudora" test build (different id) and you sign in again.
+2. Windows: the window title is "Cloudora Drive"; a new data folder `%APPDATA%\...\Cloudora Drive` appears after the first start.
+3. After signing in, "Find an existing channel" lists your old Cloudora channel; adopting it shows your files.
+4. About / LICENSE in the repository shows Apache-2.0.
+

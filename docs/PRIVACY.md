@@ -1,6 +1,6 @@
 # Cloudora Privacy Policy
 
-Version for app 0.7.0 · 31 October 2026 · *Draft: have it reviewed by a lawyer before a public release.*
+Version for app 0.8.0 · 31 October 2026 · *Draft: have it reviewed by a lawyer before a public release.*
 
 Cloudora is an independent app. It is **not** made, endorsed or operated by Telegram.
 

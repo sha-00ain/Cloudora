@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased - Phase 8 (Drive viewer)
+## 0.8.0 - Phase 8 and 9 (Drive viewer, editions, licence)
+
+### Added (Phase 9)
+- Editions: `AppEdition` (Drive / full), Android id `com.cloudora.drive`, per-edition names and Windows
+  data folder (docs/EDITIONS.md). The `full` edition is refused until the chat section exists.
+- Licence changed from MIT to Apache-2.0 (`LICENSE`, `NOTICE`); notices for libmpv/FFmpeg and PDFium.
+- Version 0.8.0+8 and release notes.
+
+## Phase 8 (Drive viewer)
 
 ### Added
 - In-app preview: video and audio stream while downloading (local loopback server over

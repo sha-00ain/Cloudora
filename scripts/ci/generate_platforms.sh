@@ -21,8 +21,17 @@ cd "$ROOT"
 
 fail() { echo "::error::$*" >&2; exit 1; }
 
-# Provisional Android application ID. Change it BEFORE the first public
-# release; it cannot be changed afterwards without breaking updates.
+# Edition (docs/EDITIONS.md). Only "drive" can be built until the chat
+# section exists; "full" gets its own id/name so both can be installed together.
+EDITION="${CLOUDORA_EDITION:-drive}"
+case "$EDITION" in
+  drive) APPLICATION_ID="com.cloudora.drive"; LABEL="Cloudora Drive" ;;
+  full) fail "The 'full' edition (Drive + chat) is not available yet." ;;
+  *) fail "Unknown CLOUDORA_EDITION '$EDITION' (use drive)." ;;
+esac
+
+# Code package / namespace (the Kotlin sources live here). It stays the same
+# for every edition; only the installed application id differs.
 APP_ID="com.cloudora.app"
 CREATED_ID="com.cloudora.cloudora" # what `flutter create --org com.cloudora` yields
 
@@ -72,7 +81,13 @@ if [ "$PLATFORM" = "android" ]; then
   if ! grep -q 'android.permission.INTERNET' "$MANIFEST"; then
     sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET" />\n    <application\n        android:allowBackup="false"#' "$MANIFEST"
   fi
-  sed -i 's#android:label="cloudora"#android:label="Cloudora"#' "$MANIFEST"
+  sed -i "s#android:label=\"cloudora\"#android:label=\"$LABEL\"#" "$MANIFEST"
+
+  # Installed application id of this edition (the namespace stays $APP_ID).
+  GRADLE_FILE="$(ls android/app/build.gradle.kts android/app/build.gradle 2>/dev/null | head -n 1)"
+  [ -n "$GRADLE_FILE" ] || fail "android/app/build.gradle(.kts) not found."
+  sed -i "s#\(applicationId[ =]*\)\"$APP_ID\"#\1\"$APPLICATION_ID\"#" "$GRADLE_FILE"
+  grep -q "\"$APPLICATION_ID\"" "$GRADLE_FILE" || fail "applicationId $APPLICATION_ID was not applied to $GRADLE_FILE."
 
   grep -q 'android.permission.INTERNET' "$MANIFEST" || fail "INTERNET permission was not added."
   grep -q 'android:allowBackup="false"' "$MANIFEST" || fail "allowBackup=false was not applied."
@@ -130,7 +145,12 @@ if [ "$PLATFORM" = "windows" ]; then
   [ -f "$CMAKE_FILE" ] || fail "$CMAKE_FILE not generated."
 
   # Window title.
-  sed -i 's/L"cloudora"/L"Cloudora"/' windows/runner/main.cpp
+  sed -i "s/L\"cloudora\"/L\"$LABEL\"/" windows/runner/main.cpp
+  # The product name decides the per-user data folder (%APPDATA%), so each
+  # edition keeps its own sign-in and index.
+  sed -i "s/\(\"ProductName\", *\)\"cloudora\"/\1\"$LABEL\"/" windows/runner/Runner.rc
+  grep -q "\"ProductName\", *\"$LABEL\"" windows/runner/Runner.rc \
+    || echo "::warning::ProductName was not changed in Runner.rc; the data folder keeps its old name."
 
   # Executable icon.
   [ -f windows/runner/resources/app_icon.ico ] || fail "windows/runner/resources/app_icon.ico was not generated."

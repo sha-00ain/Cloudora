@@ -12,6 +12,7 @@ import '../features/files/share_intake.dart';
 import '../features/settings/settings_controller.dart';
 import '../features/settings/settings_store.dart';
 import '../l10n/app_localizations.dart';
+import 'app_edition.dart';
 import 'app_scope.dart';
 import 'theme/cloudora_theme.dart';
 
@@ -68,7 +69,7 @@ class _CloudoraAppState extends State<CloudoraApp> {
       child: ListenableBuilder(
         listenable: _settings,
         builder: (context, _) => MaterialApp(
-          onGenerateTitle: (context) => AppLocalizations.of(context).appName,
+          onGenerateTitle: (context) => AppEdition.current.title,
           debugShowCheckedModeBanner: false,
           theme: CloudoraTheme.light(),
           darkTheme: CloudoraTheme.dark(),
