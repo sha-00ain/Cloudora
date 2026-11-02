@@ -44,10 +44,7 @@ void main() {
       FilePreviewService.classify(rec('x', 10, 'text/plain')),
       PreviewKind.text,
     );
-    expect(
-      FilePreviewService.classify(rec('a.zip', 10)),
-      PreviewKind.unsupported,
-    );
+    expect(FilePreviewService.classify(rec('a.zip', 10)), PreviewKind.unsupported);
   });
 
   test('unsupported files are not downloaded', () async {
@@ -55,6 +52,36 @@ void main() {
     final p = await svc.open(f);
     expect(p.kind, PreviewKind.unsupported);
     expect(backend.downloadKeys, isEmpty);
+  });
+
+  test('video, audio and PDF open in-app and are released on close', () async {
+    final kinds = {
+      'clip.mp4': PreviewKind.video,
+      'song.mp3': PreviewKind.audio,
+      'paper.pdf': PreviewKind.pdf,
+    };
+    for (final e in kinds.entries) {
+      final f = await h.addFile(e.key, message: 20 + e.key.length);
+      final open = svc.open(f);
+      await backend.waitForDownloads(backend.downloads.length + 1);
+      backend.downloads.last.succeed('/cache/${e.key}');
+      final p = await open;
+      expect(p.kind, e.value, reason: e.key);
+      expect(p.path, '/cache/${e.key}');
+      await p.release();
+    }
+    expect(backend.released, hasLength(3));
+  });
+
+  test('Office documents go to the system app and stay cached', () async {
+    final f = await h.addFile('report.docx', message: 40);
+    final open = svc.open(f);
+    await backend.waitForDownloads(1);
+    backend.downloads.single.succeed('/cache/report.docx');
+    final p = await open;
+    expect(p.kind, PreviewKind.external);
+    await p.release();
+    expect(backend.released, isEmpty);
   });
 
   test('an image is fetched, marked opened, and released on close', () async {

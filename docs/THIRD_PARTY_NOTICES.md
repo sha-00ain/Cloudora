@@ -10,7 +10,7 @@ the Dart/Flutter package list with detected licences is produced by CI (`license
 | OpenSSL 3.x (via vcpkg on Windows, built with TDLib on Android) | TLS and crypto for TDLib | Apache-2.0 |
 | zlib | compression for TDLib | zlib licence |
 | SQLite (via `sqlite3` package) | local index | Public domain |
-| Dart packages: ffi, path, path_provider, flutter_secure_storage, file_picker, desktop_drop, intl, sqlite3 | various | see CI `license-report` |
+| Dart packages: ffi, path, path_provider, flutter_secure_storage, file_picker, desktop_drop, open_filex, media_kit (+ video, libs_video), pdfrx, intl, sqlite3 | various | see CI `license-report` |
 | Microsoft Visual C++ runtime (Windows ZIP) | C++ runtime | Microsoft redistributable terms |
 
 Telegram is a trademark of its owner; Cloudora is not affiliated with it.
