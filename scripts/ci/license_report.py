@@ -17,10 +17,11 @@ CONFIG = Path(sys.argv[1] if len(sys.argv) > 1 else ".dart_tool/package_config.j
 OUTPUT = Path(sys.argv[2] if len(sys.argv) > 2 else "license-report.md")
 
 RULES = [  # order matters: most specific first
+    # MPL-2.0 first: its text names the GNU licences (secondary licences).
+    ("MPL-2.0", re.compile(r"Mozilla Public License", re.I)),
     ("AGPL", re.compile(r"GNU AFFERO GENERAL PUBLIC", re.I)),
     ("LGPL", re.compile(r"GNU (LESSER|LIBRARY) GENERAL PUBLIC", re.I)),
     ("GPL", re.compile(r"GNU GENERAL PUBLIC LICENSE", re.I)),
-    ("MPL-2.0", re.compile(r"Mozilla Public License", re.I)),
     ("Apache-2.0", re.compile(r"Apache License", re.I)),
     ("BSD", re.compile(r"Redistribution and use in source and binary forms", re.I)),
     ("MIT", re.compile(r"Permission is hereby granted, free of charge|MIT License", re.I)),
