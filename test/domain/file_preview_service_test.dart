@@ -65,8 +65,9 @@ void main() {
     };
     for (final e in kinds.entries) {
       final f = await h.addFile(e.key, message: 20 + e.key.length);
+      final before = backend.downloads.length;
       final open = svc.open(f);
-      await backend.waitForDownloads(backend.downloads.length + 1);
+      await backend.waitForDownloads(before + 1);
       backend.downloads.last.succeed('/cache/${e.key}');
       final p = await open;
       expect(p.kind, e.value, reason: e.key);
