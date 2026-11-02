@@ -14,6 +14,7 @@ import '../domain/preview/file_preview_service.dart';
 import '../integrations/telegram/tdlib_cache_manager.dart';
 import '../integrations/telegram/tdlib_connection_monitor.dart';
 import '../integrations/telegram/tdlib_media_streamer.dart';
+import '../integrations/telegram/tdlib_thumbnail_service.dart';
 import '../integrations/telegram/tdlib_remote_deleter.dart';
 import '../data/db/sqlite_transfer_repository.dart';
 import '../data/io/io_local_file_system.dart';
@@ -124,6 +125,7 @@ Future<FilesServices> createFilesServices(TdlibAuthGateway gateway) async {
       reader: const IoPreviewTextReader(),
       streamer: TdlibMediaStreamer(gateway.request),
     ),
+    thumbnails: TdlibThumbnailService(gateway.request),
     transfers: manager,
     downloadDirectory: _downloadDirectory,
     onDispose: () async {

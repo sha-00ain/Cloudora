@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../app/theme/cloudora_theme.dart';
 import '../../core/format_bytes.dart';
@@ -18,8 +19,14 @@ class FilePreviewPage extends StatefulWidget {
     required this.controller,
     required this.file,
     this.opener = openWithSystem,
+    this.siblings = const [],
+    this.index = 0,
     super.key,
   });
+
+  /// Other previewable files of the same view, for Previous / Next.
+  final List<FileRecord> siblings;
+  final int index;
 
   final ExternalOpener opener;
 
@@ -61,6 +68,70 @@ class _FilePreviewPageState extends State<FilePreviewPage> {
     final ok = await widget.opener(path);
     if (!mounted) return;
     setState(() => _noApp = !ok);
+  }
+
+  bool get _hasSiblings => widget.siblings.length > 1;
+
+  void _step(int delta) {
+    if (!_hasSiblings) return;
+    final n = widget.siblings.length;
+    final next = (widget.index + delta) % n;
+    final target = widget.siblings[next < 0 ? next + n : next];
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (context) => FilePreviewPage(
+          controller: widget.controller,
+          file: target,
+          opener: widget.opener,
+          siblings: widget.siblings,
+          index: next < 0 ? next + n : next,
+        ),
+      ),
+    );
+  }
+
+  void _showInfo() {
+    final l = AppLocalizations.of(context);
+    final f = widget.file;
+    final rows = <(String, String)>[
+      (l.infoName, f.name),
+      (l.infoSize, formatBytes(f.size)),
+      (l.infoType, f.mimeType.isEmpty ? '—' : f.mimeType),
+      (l.infoAdded, f.createdAt.toLocal().toString().split('.').first),
+    ];
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.infoTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final r in rows)
+              Padding(
+                padding: const EdgeInsets.only(bottom: Gaps.xs),
+                child: SelectableText.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: '${r.$1}: ',
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      TextSpan(text: r.$2),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l.closeLabel),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -107,14 +178,8 @@ class _FilePreviewPageState extends State<FilePreviewPage> {
             style: const TextStyle(fontFamily: 'monospace'),
           ),
         ),
-        PreviewKind.video => MediaViewer(
-          source: p.streamUrl ?? p.path!,
-          audio: false,
-        ),
-        PreviewKind.audio => MediaViewer(
-          source: p.streamUrl ?? p.path!,
-          audio: true,
-        ),
+        PreviewKind.video => MediaViewer(source: p.streamUrl ?? p.path!, audio: false),
+        PreviewKind.audio => MediaViewer(source: p.streamUrl ?? p.path!, audio: true),
         PreviewKind.pdf => PdfPane(path: p.path!),
         PreviewKind.external => _ExternalView(
           file: f,
@@ -125,10 +190,29 @@ class _FilePreviewPageState extends State<FilePreviewPage> {
         PreviewKind.unsupported => _Info(text: l.previewUnsupported),
       };
     }
-    return Scaffold(
+    final scaffold = Scaffold(
       appBar: AppBar(
         title: Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
+          if (_hasSiblings) ...[
+            IconButton(
+              key: const Key('preview-prev'),
+              tooltip: l.previousLabel,
+              icon: const Icon(Icons.chevron_left),
+              onPressed: () => _step(-1),
+            ),
+            IconButton(
+              key: const Key('preview-next'),
+              tooltip: l.nextLabel,
+              icon: const Icon(Icons.chevron_right),
+              onPressed: () => _step(1),
+            ),
+          ],
+          IconButton(
+            tooltip: l.infoTitle,
+            icon: const Icon(Icons.info_outline),
+            onPressed: _showInfo,
+          ),
           IconButton(
             tooltip: l.downloadLabel,
             icon: const Icon(Icons.download_outlined),
@@ -147,6 +231,14 @@ class _FilePreviewPageState extends State<FilePreviewPage> {
           ),
         ],
       ),
+    );
+    if (!_hasSiblings) return scaffold;
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.pageUp): () => _step(-1),
+        const SingleActivator(LogicalKeyboardKey.pageDown): () => _step(1),
+      },
+      child: Focus(autofocus: true, child: scaffold),
     );
   }
 }

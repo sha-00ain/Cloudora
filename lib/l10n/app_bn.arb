@@ -318,5 +318,12 @@
   "noticeIndexRecovered": "সংরক্ষিত ফাইল তালিকা রিসেট হয়েছে এবং টেলিগ্রাম থেকে আবার তৈরি হচ্ছে। আগের তারকা ও ট্যাগ আর নেই।",
   "previewExternalHint": "ডিফল্ট অ্যাপে খুলছে।",
   "previewNoApp": "এই ডিভাইসে ফাইলটি খোলার মতো কোনো অ্যাপ নেই। বরং ডাউনলোড করুন।",
-  "previewOpenLabel": "খুলুন"
+  "previewOpenLabel": "খুলুন",
+  "infoTitle": "বিস্তারিত",
+  "infoName": "নাম",
+  "infoSize": "আকার",
+  "infoType": "ধরন",
+  "infoAdded": "যোগ হয়েছে",
+  "previousLabel": "আগেরটি",
+  "nextLabel": "পরেরটি"
 }

@@ -335,5 +335,12 @@
   "noticeIndexRecovered": "The saved file list was reset and is being rebuilt from Telegram. Stars and tags from before are gone.",
   "previewExternalHint": "Opens in your default app.",
   "previewNoApp": "No app on this device can open this file. Download it instead.",
-  "previewOpenLabel": "Open"
+  "previewOpenLabel": "Open",
+  "infoTitle": "Details",
+  "infoName": "Name",
+  "infoSize": "Size",
+  "infoType": "Type",
+  "infoAdded": "Added",
+  "previousLabel": "Previous",
+  "nextLabel": "Next"
 }

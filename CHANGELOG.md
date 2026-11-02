@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased - Phase 8 (Drive viewer)
+
+### Added
+- In-app preview: video and audio stream while downloading (local loopback server over
+  TDLib `downloadFile` offsets); PDF viewer; Office files open in the system app.
+- Thumbnails (Telegram's own small previews) for images and videos in list and grid.
+- Previous / Next (PageUp / PageDown) and a Details dialog in the viewer.
+
+### Fixed
+- Videos/audio uploaded as plain documents (they previously failed with "Unexpected sent message").
+- Windows opens documents with the shell's own "open"; player errors are shown on screen.
+- Empty state and trash hint no longer overflow at large text sizes.
+
 ## 0.7.0 - Phase 7 (release readiness)
 
 ### Added

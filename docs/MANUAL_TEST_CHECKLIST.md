@@ -113,3 +113,15 @@ starred (*) items once in Bangla.
    signature); after uninstall it installs. Windows ZIP unpacks and runs on a clean PC.
 8. Read `docs/PRIVACY.md`, `docs/TERMS.md`, `docs/TELEGRAM_API_COMPLIANCE.md` once and confirm
    they match what you want to promise; the first two are drafts for a lawyer.
+
+## Phase 8 - Drive viewer
+1. Upload a short video, a song (mp3), a PDF, a .docx and a large image. All five uploads must finish.
+2. Open the video: it must start before the download is complete; drag the seek bar to the middle: playback resumes from there.
+3. Open the song: it plays; if not, copy the red error text from the screen and report it.
+4. Open the PDF: pages show; scroll and zoom work.
+5. Open the .docx: it opens in Word / the default app (Windows) or an app chooser (Android).
+6. Images and videos show thumbnails in the list and in the grid after a few seconds; other types keep icons.
+7. In the viewer press the Next / Previous arrows (or PageDown / PageUp): it moves through the previewable files of the current list.
+8. The (i) button shows name, size, type and date.
+9. Close a video viewer, then Storage and cache: the cache must not keep growing after each viewing.
+

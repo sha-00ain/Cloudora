@@ -20,10 +20,14 @@ class MediaViewer extends StatefulWidget {
 class _MediaViewerState extends State<MediaViewer> {
   late final Player _player = Player();
   late final VideoController _video = VideoController(_player);
+  String? _error;
 
   @override
   void initState() {
     super.initState();
+    _player.stream.error.listen((e) {
+      if (mounted && e.isNotEmpty) setState(() => _error = e);
+    });
     _player.open(Media(widget.source));
   }
 
@@ -36,9 +40,32 @@ class _MediaViewerState extends State<MediaViewer> {
   @override
   Widget build(BuildContext context) {
     final video = Video(controller: _video);
-    if (!widget.audio) return video;
+    if (!widget.audio) {
+      return Stack(
+        children: [
+          video,
+          if (_error != null)
+            Align(
+              alignment: Alignment.topCenter,
+              child: Container(
+                color: Colors.black54,
+                padding: const EdgeInsets.all(Gaps.sm),
+                child: SelectableText(
+                  _error!,
+                  style: const TextStyle(color: Colors.white),
+                ),
+              ),
+            ),
+        ],
+      );
+    }
     return Column(
       children: [
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.all(Gaps.md),
+            child: SelectableText(_error!),
+          ),
         Padding(
           padding: const EdgeInsets.all(Gaps.lg),
           child: Icon(
