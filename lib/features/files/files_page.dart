@@ -248,8 +248,7 @@ class _FilesPageState extends State<FilesPage> {
         title: Text(l.moveToTitle),
         children: [
           SimpleDialogOption(
-            onPressed: () =>
-                Navigator.of(context).pop(const _FolderChoice(null)),
+            onPressed: () => Navigator.of(context).pop(const _FolderChoice(null)),
             child: Text(l.filesRoot),
           ),
           for (final f in all)
@@ -502,9 +501,9 @@ class _FilesPageState extends State<FilesPage> {
             if (_dragging)
               IgnorePointer(
                 child: ColoredBox(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.primary.withValues(alpha: 0.12),
+                  color: Theme.of(context).colorScheme.primary.withValues(
+                    alpha: 0.12,
+                  ),
                   child: Center(
                     child: Chip(
                       avatar: const Icon(Icons.upload_file),
@@ -800,10 +799,7 @@ class _FilesPageState extends State<FilesPage> {
                 if (!inTrash) ...[
                   PopupMenuItem(value: 'tag', child: Text(l.addTagLabel)),
                   PopupMenuItem(value: 'move', child: Text(l.moveLabel)),
-                  PopupMenuItem(
-                    value: 'download',
-                    child: Text(l.downloadLabel),
-                  ),
+                  PopupMenuItem(value: 'download', child: Text(l.downloadLabel)),
                 ],
                 if (missing)
                   PopupMenuItem(value: 'forget', child: Text(l.forgetLabel)),
@@ -846,7 +842,11 @@ class _FilesPageState extends State<FilesPage> {
               onLongPress: () => c.toggleSelected(f.id),
               child: Padding(
                 padding: const EdgeInsets.all(Gaps.sm),
-                child: Column(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: SizedBox(
+                    width: 150,
+                    child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(_iconFor(f), size: 40),
@@ -865,6 +865,8 @@ class _FilesPageState extends State<FilesPage> {
                     ),
                     if (f.starred) const Icon(Icons.star, size: 16),
                   ],
+                ),
+                  ),
                 ),
               ),
             ),

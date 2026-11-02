@@ -27,19 +27,22 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 Widget _host(Widget child) => MaterialApp(
-  theme: ThemeData(useMaterial3: true),
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
-  supportedLocales: AppLocalizations.supportedLocales,
-  locale: const Locale('en'),
-  home: Scaffold(body: child),
-);
+      theme: ThemeData(useMaterial3: true),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: const Locale('en'),
+      home: Scaffold(body: child),
+    );
+
+void _noError(WidgetTester tester) {
+  final e = tester.takeException();
+  expect(e, isNull, reason: e is FlutterError ? e.toStringDeep() : '$e');
+}
 
 void main() {
   for (final (name, size) in _sizes) {
     for (final scale in [1.0, 2.0]) {
-      testWidgets('Files page: $name, text x$scale lays out without overflow', (
-        tester,
-      ) async {
+      testWidgets('Files page: $name, text x$scale lays out without overflow', (tester) async {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;
         tester.platformDispatcher.textScaleFactorTestValue = scale;
@@ -52,9 +55,7 @@ void main() {
           c.dispose();
           await fx.dispose();
         });
-        final d = await fx.h.folders.create(
-          name: 'A folder with a rather long name',
-        );
+        final d = await fx.h.folders.create(name: 'A folder with a rather long name');
         await fx.h.addFile(
           'a-really-long-file-name-that-keeps-going-and-going.tar.gz',
           size: 123456789,
@@ -63,20 +64,20 @@ void main() {
         await tester.pumpWidget(_host(FilesPage(controller: c)));
         await tester.runAsync(c.start);
         await _settle(tester);
-        expect(tester.takeException(), isNull);
+        _noError(tester);
 
         // Grid view, selection bar and the Trash view too.
         c.toggleGrid();
         await tester.pump();
-        expect(tester.takeException(), isNull);
+        _noError(tester);
         c.toggleGrid();
         c.toggleSelected(c.files.first.id);
         await tester.pump();
-        expect(tester.takeException(), isNull);
+        _noError(tester);
         c.clearSelection();
         await tester.runAsync(() => c.showCollection(SmartCollection.trash));
         await tester.pump();
-        expect(tester.takeException(), isNull);
+        _noError(tester);
       });
     }
   }
