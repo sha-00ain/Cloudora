@@ -64,7 +64,7 @@ void main() {
       'paper.pdf': PreviewKind.pdf,
     };
     for (final e in kinds.entries) {
-      final f = await h.addFile(e.key, message: 20 + e.key.length);
+      final f = await h.addFile(e.key, message: 20 + kinds.keys.toList().indexOf(e.key));
       final before = backend.downloads.length;
       final open = svc.open(f);
       await backend.waitForDownloads(before + 1);
