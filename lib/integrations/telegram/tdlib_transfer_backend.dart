@@ -150,7 +150,7 @@ class _TdUpload implements TransferHandle<UploadedFile> {
               '@type': 'inputFileLocal',
               'path': _req.path,
             },
-            'disable_content_type_detection': false,
+            'disable_content_type_detection': true,
           },
           'caption': <String, dynamic>{
             '@type': 'formattedText',
