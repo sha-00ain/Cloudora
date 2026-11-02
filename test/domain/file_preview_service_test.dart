@@ -44,7 +44,10 @@ void main() {
       FilePreviewService.classify(rec('x', 10, 'text/plain')),
       PreviewKind.text,
     );
-    expect(FilePreviewService.classify(rec('a.zip', 10)), PreviewKind.unsupported);
+    expect(
+      FilePreviewService.classify(rec('a.zip', 10)),
+      PreviewKind.unsupported,
+    );
   });
 
   test('unsupported files are not downloaded', () async {

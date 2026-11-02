@@ -82,7 +82,10 @@ void main() {
         req.headers.set(HttpHeaders.rangeHeader, 'bytes=10-19');
         final res = await req.close();
         expect(res.statusCode, 206);
-        expect(res.headers.value(HttpHeaders.contentRangeHeader), 'bytes 10-19/1000');
+        expect(
+          res.headers.value(HttpHeaders.contentRangeHeader),
+          'bytes 10-19/1000',
+        );
         final body = await res.fold<List<int>>([], (a, b) => a..addAll(b));
         expect(body, data.readAsBytesSync().sublist(10, 20));
 
@@ -96,14 +99,21 @@ void main() {
         client.close(force: true);
         await stream.close();
       }
-      expect(calls, containsAll(['getMessage', 'cancelDownloadFile', 'deleteFile']));
+      expect(
+        calls,
+        containsAll(['getMessage', 'cancelDownloadFile', 'deleteFile']),
+      );
       expect(utf8.encode(stream.url), isNotEmpty);
     });
 
     test('a message without a document is refused', () async {
       final file = await h.addFile('v.mp4', message: 5);
-      Future<Map<String, dynamic>> none(Map<String, dynamic> r, {Duration? timeout}) async =>
-          {'content': {'@type': 'messageText'}};
+      Future<Map<String, dynamic>> none(
+        Map<String, dynamic> r, {
+        Duration? timeout,
+      }) async => {
+        'content': {'@type': 'messageText'},
+      };
       expect(TdlibMediaStreamer(none).open(file), throwsStateError);
     });
   });
