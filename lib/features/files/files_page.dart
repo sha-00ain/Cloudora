@@ -564,14 +564,16 @@ class _FilesPageState extends State<FilesPage> {
         if (c.inTrash)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Gaps.md),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Text(l.trashHint, style: theme.textTheme.bodySmall),
-                ),
-                TextButton(
-                  onPressed: c.files.isEmpty ? null : _emptyTrash,
-                  child: Text(l.emptyTrashLabel),
+                Text(l.trashHint, style: theme.textTheme.bodySmall),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TextButton(
+                    onPressed: c.files.isEmpty ? null : _emptyTrash,
+                    child: Text(l.emptyTrashLabel),
+                  ),
                 ),
               ],
             ),

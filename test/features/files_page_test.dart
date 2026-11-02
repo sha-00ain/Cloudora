@@ -333,6 +333,15 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pump();
       expect(c.selecting, isFalse);
+    c.toggleSelected(c.files.single.id);
+    await tester.pump();
+    field.focusNode!.unfocus(
+      disposition: UnfocusDisposition.previouslyFocusedChild,
+    );
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    expect(c.selecting, isFalse);
 
       await tester.sendKeyEvent(LogicalKeyboardKey.f1);
       await tester.pumpAndSettle();
