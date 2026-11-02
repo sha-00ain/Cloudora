@@ -13,6 +13,7 @@ class TdlibRemoteIndexSource implements RemoteStorage {
   TdlibRemoteIndexSource({
     required TdRequest request,
     required IndexMetaStore meta,
+    this.retryDelay = const Duration(seconds: 1),
   }) : _request = request,
        _meta = meta;
 
@@ -23,6 +24,9 @@ class TdlibRemoteIndexSource implements RemoteStorage {
 
   final TdRequest _request;
   final IndexMetaStore _meta;
+
+  /// Pause between "chat not found" retries (zero in tests).
+  final Duration retryDelay;
 
   /// The storage chat recorded in the index, if any.
   @override
@@ -60,25 +64,53 @@ class TdlibRemoteIndexSource implements RemoteStorage {
   /// Nothing is adopted automatically.
   @override
   Future<List<StorageChatCandidate>> discoverCandidates() async {
-    final found = await _request(<String, dynamic>{
-      '@type': 'searchChatsOnServer',
-      'query': storageChatTitle,
-      'limit': 20,
-    });
-    final ids = found['chat_ids'];
-    if (ids is! List) return const [];
+    await _loadChatLists();
+    final all = <int>{};
+    for (final list in _lists) {
+      try {
+        final r = await _request(<String, dynamic>{
+          '@type': 'getChats',
+          'chat_list': <String, dynamic>{'@type': list},
+          'limit': 1000,
+        });
+        final ids = r['chat_ids'];
+        if (ids is List) all.addAll(ids.whereType<int>());
+      } on TdError {
+        // try the other sources
+      }
+    }
+    for (final type in const ['searchChats', 'searchChatsOnServer']) {
+      try {
+        final r = await _request(<String, dynamic>{
+          '@type': type,
+          'query': storageChatTitle,
+          'limit': 50,
+        });
+        final ids = r['chat_ids'];
+        if (ids is List) all.addAll(ids.whereType<int>());
+      } on TdError {
+        // try the other sources
+      }
+    }
+    lastDiscoveryCount = all.length;
     final result = <StorageChatCandidate>[];
-    for (final id in ids.whereType<int>()) {
-      final chat = await _request(<String, dynamic>{
-        '@type': 'getChat',
-        'chat_id': id,
-      });
+    for (final id in all) {
+      final Map<String, dynamic> chat;
+      try {
+        chat = await _request(<String, dynamic>{
+          '@type': 'getChat',
+          'chat_id': id,
+        });
+      } on TdError {
+        continue;
+      }
       final type = chat['type'];
       final isChannel =
           type is Map &&
           type['@type'] == 'chatTypeSupergroup' &&
           type['is_channel'] == true;
-      if (isChannel && chat['title'] == storageChatTitle) {
+      final title = '${chat['title']}'.trim().toLowerCase();
+      if (isChannel && title == storageChatTitle.toLowerCase()) {
         result.add(StorageChatCandidate(id, '${chat['title']}'));
       }
     }
@@ -94,15 +126,48 @@ class TdlibRemoteIndexSource implements RemoteStorage {
     await _meta.write(storageChatKey, '$chatId');
   }
 
+  /// Whether TDLib knows the chat. Right after a restart TDLib may not have
+  /// loaded its chat list yet and answers "chat not found" for a chat that
+  /// exists, so a miss loads the chat lists and tries again before giving up.
   Future<bool> _chatExists(int chatId) async {
-    try {
-      await _request(<String, dynamic>{'@type': 'getChat', 'chat_id': chatId});
-      return true;
-    } on TdError catch (e) {
-      if (e.code == 400 || e.code == 404) return false;
-      rethrow;
+    for (var attempt = 0; attempt < 4; attempt++) {
+      try {
+        await _request(<String, dynamic>{
+          '@type': 'getChat',
+          'chat_id': chatId,
+        });
+        return true;
+      } on TdError catch (e) {
+        if (e.code != 400 && e.code != 404) rethrow;
+        if (attempt == 3) return false;
+        if (attempt == 0) await _loadChatLists();
+        await Future<void>.delayed(retryDelay);
+      }
+    }
+    return false;
+  }
+
+  static const _lists = <String>['chatListMain', 'chatListArchive'];
+
+  /// Asks TDLib to load the whole main and archive chat lists (404 = done).
+  Future<void> _loadChatLists() async {
+    for (final list in _lists) {
+      for (var i = 0; i < 30; i++) {
+        try {
+          await _request(<String, dynamic>{
+            '@type': 'loadChats',
+            'chat_list': <String, dynamic>{'@type': list},
+            'limit': 100,
+          });
+        } on TdError {
+          break; // 404: everything is loaded (or the list is unavailable)
+        }
+      }
     }
   }
+
+  /// How many chats the last [discoverCandidates] looked at (for diagnostics).
+  int lastDiscoveryCount = 0;
 
   @override
   Future<RemoteListing> listAll({void Function(int found)? onProgress}) async {

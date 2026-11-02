@@ -9,6 +9,8 @@
 - Previous / Next (PageUp / PageDown) and a Details dialog in the viewer.
 
 ### Fixed
+- After a restart TDLib may not know the storage chat yet: lookups now load the chat lists and retry; "Find an existing channel" also scans the chat list and archive.
+- Viewer shows the technical reason when a preview fails, and a spinner while buffering.
 - Videos/audio uploaded as plain documents (they previously failed with "Unexpected sent message").
 - Windows opens documents with the shell's own "open"; player errors are shown on screen.
 - Empty state and trash hint no longer overflow at large text sizes.

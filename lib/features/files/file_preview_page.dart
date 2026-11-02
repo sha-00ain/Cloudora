@@ -148,7 +148,25 @@ class _FilePreviewPageState extends State<FilePreviewPage> {
     final p = _preview;
     Widget body;
     if (_failed) {
-      body = Center(child: Text(l.noticePreviewFailed));
+      body = Center(
+        child: Padding(
+          padding: const EdgeInsets.all(Gaps.lg),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(l.noticePreviewFailed, textAlign: TextAlign.center),
+              if (widget.controller.previewError != null) ...[
+                const SizedBox(height: Gaps.sm),
+                SelectableText(
+                  widget.controller.previewError!,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
     } else if (p == null) {
       body = Center(
         child: Column(

@@ -344,8 +344,7 @@ class FilesController extends ChangeNotifier {
       descending = !descending;
     } else {
       sort = value;
-      descending =
-          desc ?? (value == FileSort.recent || value == FileSort.added);
+      descending = desc ?? (value == FileSort.recent || value == FileSort.added);
     }
     await _loadFolder();
   }
@@ -465,9 +464,7 @@ class FilesController extends ChangeNotifier {
     try {
       final r = await services.trash.emptyTrash();
       await _loadFolder();
-      _notify(
-        r.hasFailures ? FilesNotice.partialFailure : FilesNotice.deletedForever,
-      );
+      _notify(r.hasFailures ? FilesNotice.partialFailure : FilesNotice.deletedForever);
     } on Object {
       _notify(FilesNotice.actionFailed);
     }
@@ -507,8 +504,12 @@ class FilesController extends ChangeNotifier {
 
   // ---------------------------------------------------------------- preview
 
+  /// Technical reason of the last failed preview (shown in the viewer).
+  String? previewError;
+
   /// Prepares a preview. Returns null (and a notice) on failure.
   Future<FilePreview?> openPreview(FileRecord f) async {
+    previewError = null;
     try {
       final preview = await services.previews.open(f);
       if (preview.kind != PreviewKind.unsupported &&
@@ -516,7 +517,9 @@ class FilesController extends ChangeNotifier {
         await _loadFolder(); // "Recent" changed
       }
       return preview;
-    } on Object {
+    } on Object catch (e) {
+      final text = '${e.runtimeType}: $e';
+      previewError = text.length > 300 ? text.substring(0, 300) : text;
       _notify(FilesNotice.previewFailed);
       return null;
     }
@@ -597,8 +600,9 @@ class FilesController extends ChangeNotifier {
     await _loadFolder();
   }
 
-  Future<void> createFolder(String name) =>
-      _guard(() => services.folders.create(parentId: folderId, name: name));
+  Future<void> createFolder(String name) => _guard(
+    () => services.folders.create(parentId: folderId, name: name),
+  );
 
   Future<void> renameFolder(String id, String name) =>
       _guard(() => services.folders.rename(id, name));
@@ -611,8 +615,7 @@ class FilesController extends ChangeNotifier {
 
   Future<void> trashFile(String id) => _guard(() => services.files.trash(id));
 
-  Future<void> restoreFile(String id) =>
-      _guard(() => services.files.restore(id));
+  Future<void> restoreFile(String id) => _guard(() => services.files.restore(id));
 
   // -------------------------------------------------------------- transfers
 
