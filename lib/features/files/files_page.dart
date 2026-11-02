@@ -598,7 +598,11 @@ class _FilesPageState extends State<FilesPage> {
 
   Widget _emptyView(AppLocalizations l, ThemeData theme) {
     final folderView = c.inFolderView;
-    return Center(
+    return LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: box.maxHeight),
+          child: Center(
       child: Padding(
         padding: const EdgeInsets.all(Gaps.lg),
         child: Column(
@@ -620,6 +624,9 @@ class _FilesPageState extends State<FilesPage> {
               textAlign: TextAlign.center,
             ),
           ],
+        ),
+      ),
+    ),
         ),
       ),
     );
