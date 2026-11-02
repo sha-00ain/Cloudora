@@ -603,30 +603,30 @@ class _FilesPageState extends State<FilesPage> {
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: box.maxHeight),
           child: Center(
-      child: Padding(
-        padding: const EdgeInsets.all(Gaps.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.folder_open_outlined,
-              size: 56,
-              color: theme.colorScheme.outline,
+            child: Padding(
+              padding: const EdgeInsets.all(Gaps.lg),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.folder_open_outlined,
+                    size: 56,
+                    color: theme.colorScheme.outline,
+                  ),
+                  const SizedBox(height: Gaps.sm),
+                  Text(
+                    folderView ? l.filesEmptyTitle : l.noResultsTitle,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: Gaps.xs),
+                  Text(
+                    folderView ? l.filesEmptyHint : l.noResultsHint,
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: Gaps.sm),
-            Text(
-              folderView ? l.filesEmptyTitle : l.noResultsTitle,
-              style: theme.textTheme.titleMedium,
-            ),
-            const SizedBox(height: Gaps.xs),
-            Text(
-              folderView ? l.filesEmptyHint : l.noResultsHint,
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-    ),
+          ),
         ),
       ),
     );
