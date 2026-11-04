@@ -84,7 +84,10 @@ if [ "$PLATFORM" = "android" ]; then
   sed -i "s#android:label=\"cloudora\"#android:label=\"$LABEL\"#" "$MANIFEST"
 
   # Installed application id of this edition (the namespace stays $APP_ID).
-  GRADLE_FILE="$(ls android/app/build.gradle.kts android/app/build.gradle 2>/dev/null | head -n 1)"
+  GRADLE_FILE=""
+  for candidate in android/app/build.gradle.kts android/app/build.gradle; do
+    if [ -f "$candidate" ]; then GRADLE_FILE="$candidate"; break; fi
+  done
   [ -n "$GRADLE_FILE" ] || fail "android/app/build.gradle(.kts) not found."
   sed -i "s#\(applicationId[ =]*\)\"$APP_ID\"#\1\"$APPLICATION_ID\"#" "$GRADLE_FILE"
   grep -q "\"$APPLICATION_ID\"" "$GRADLE_FILE" || fail "applicationId $APPLICATION_ID was not applied to $GRADLE_FILE."
