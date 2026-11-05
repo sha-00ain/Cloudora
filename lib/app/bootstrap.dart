@@ -16,10 +16,12 @@ import '../integrations/telegram/tdlib_connection_monitor.dart';
 import '../integrations/telegram/tdlib_media_streamer.dart';
 import '../integrations/telegram/tdlib_thumbnail_service.dart';
 import '../integrations/telegram/tdlib_remote_deleter.dart';
+import '../integrations/telegram/tdlib_share_gateway.dart';
 import '../data/db/sqlite_transfer_repository.dart';
 import '../data/io/io_local_file_system.dart';
 import '../domain/index/index_reconciler.dart';
 import '../domain/index/index_snapshot.dart';
+import '../domain/sharing/share_service.dart';
 import '../domain/transfers/transfer_manager.dart';
 import '../features/files/files_services.dart';
 import '../features/settings/settings_store.dart';
@@ -126,6 +128,11 @@ Future<FilesServices> createFilesServices(TdlibAuthGateway gateway) async {
       streamer: TdlibMediaStreamer(gateway.request),
     ),
     thumbnails: TdlibThumbnailService(gateway.request),
+    sharing: ShareService(
+      files: files,
+      folders: folders,
+      gateway: TdlibShareGateway(gateway.request, remote.storedChatId),
+    ),
     transfers: manager,
     downloadDirectory: _downloadDirectory,
     onDispose: () async {

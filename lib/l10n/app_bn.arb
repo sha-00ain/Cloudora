@@ -325,5 +325,21 @@
   "infoType": "ধরন",
   "infoAdded": "যোগ হয়েছে",
   "previousLabel": "আগেরটি",
-  "nextLabel": "পরেরটি"
+  "nextLabel": "পরেরটি",
+  "shareLabel": "শেয়ার করুন",
+  "shareTitle": "যাকে পাঠাবেন…",
+  "shareSearchHint": "চ্যাট খুঁজুন",
+  "shareSend": "পাঠান ({count})",
+  "@shareSend": {"placeholders": {"count": {"type": "int"}}},
+  "shareSending": "পাঠানো হচ্ছে…",
+  "shareDone": "{chats}টি চ্যাটে {files}টি ফাইল পাঠানো হয়েছে।",
+  "@shareDone": {"placeholders": {"files": {"type": "int"}, "chats": {"type": "int"}}},
+  "shareNothing": "পাঠানোর মতো কিছু নেই: নির্বাচনে কোনো উপলব্ধ ফাইল নেই।",
+  "shareFailed": "পাঠানো যায়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+  "sharePartial": "{delivered}টি চ্যাটে পাঠানো হয়েছে। এগুলোতে যায়নি: {failed}",
+  "@sharePartial": {"placeholders": {"delivered": {"type": "int"}, "failed": {"type": "String"}}},
+  "shareNoChats": "কোনো চ্যাট পাওয়া যায়নি।",
+  "shareLoadFailed": "আপনার চ্যাট লোড করা যায়নি।",
+  "shareSavedMessages": "সংরক্ষিত বার্তা",
+  "shareHint": "ফাইল আপনার নিজের অ্যাকাউন্ট থেকে কপি হিসেবে যায়। ড্রাইভ বদলায় না।"
 }

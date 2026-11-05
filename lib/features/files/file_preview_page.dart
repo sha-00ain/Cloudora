@@ -11,6 +11,7 @@ import '../../domain/preview/file_preview_service.dart';
 import '../../l10n/app_localizations.dart';
 import 'files_controller.dart';
 import 'media_viewers.dart';
+import 'share_dialog.dart';
 
 /// Full-screen preview. Images and small text files are fetched into
 /// Telegram's cache, shown, and released again on close.
@@ -196,14 +197,8 @@ class _FilePreviewPageState extends State<FilePreviewPage> {
             style: const TextStyle(fontFamily: 'monospace'),
           ),
         ),
-        PreviewKind.video => MediaViewer(
-          source: p.streamUrl ?? p.path!,
-          audio: false,
-        ),
-        PreviewKind.audio => MediaViewer(
-          source: p.streamUrl ?? p.path!,
-          audio: true,
-        ),
+        PreviewKind.video => MediaViewer(source: p.streamUrl ?? p.path!, audio: false),
+        PreviewKind.audio => MediaViewer(source: p.streamUrl ?? p.path!, audio: true),
         PreviewKind.pdf => PdfPane(path: p.path!),
         PreviewKind.external => _ExternalView(
           file: f,
@@ -232,6 +227,14 @@ class _FilePreviewPageState extends State<FilePreviewPage> {
               onPressed: () => _step(1),
             ),
           ],
+          if (widget.controller.canShare && f.state == FileState.present)
+            IconButton(
+              key: const Key('preview-share'),
+              tooltip: l.shareLabel,
+              icon: const Icon(Icons.share_outlined),
+              onPressed: () =>
+                  shareFlow(context, widget.controller, fileIds: [f.id]),
+            ),
           IconButton(
             tooltip: l.infoTitle,
             icon: const Icon(Icons.info_outline),

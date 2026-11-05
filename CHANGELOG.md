@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Phase 10 (sharing)
+
+### Added
+- Share / forward files and whole folders from the drive to people, groups or Saved Messages, from
+  a file, a folder, a batch selection or the viewer. Sent as caption-less copies (docs/FILE_MANAGEMENT.md).
+
 ## 0.8.0 - Phase 8 and 9 (Drive viewer, editions, licence)
 
 ### Added (Phase 9)

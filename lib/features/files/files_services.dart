@@ -6,6 +6,7 @@ import '../../domain/index/index_snapshot.dart';
 import '../../domain/index/trash_service.dart';
 import '../../domain/preview/file_preview_service.dart';
 import '../../domain/preview/thumbnail_service.dart';
+import '../../domain/sharing/share_service.dart';
 import '../../domain/transfers/transfer_manager.dart';
 
 /// Everything the Files screen needs, built once per signed-in session.
@@ -26,6 +27,7 @@ class FilesServices {
     required Future<void> Function() onDispose,
     this.indexRecovered = false,
     this.thumbnails,
+    this.sharing,
   }) : _onDispose = onDispose;
 
   final FolderRepository folders;
@@ -33,7 +35,6 @@ class FilesServices {
   final RemoteStorage remote;
   final IndexReconciler reconciler;
   final IndexSnapshotService snapshots;
-
   /// The local index was damaged or belonged to another account and has been
   /// reset; it is rebuilt from Telegram (stars and tags are lost).
   final bool indexRecovered;
@@ -45,6 +46,9 @@ class FilesServices {
 
   /// Optional: list/grid thumbnails.
   final ThumbnailService? thumbnails;
+
+  /// Optional: send files and folders to other Telegram chats.
+  final ShareService? sharing;
   final TransferManager transfers;
 
   /// Where downloaded files are written.

@@ -27,3 +27,15 @@ download button. Opening a preview updates "Recent".
 
 ## Layout
 >= 840 px: collections/tags side panel; otherwise a chip row.
+
+## Sharing (Phase 10)
+* **Share** is in a file's menu, a folder's menu, the batch-selection menu and the viewer.
+* Pick one or more recipients: people, groups, or Saved Messages (search by name). Broadcast
+  channels are not offered (only admins could post there).
+* A folder sends every file inside it, all levels deep. Trashed files and files missing on Telegram
+  are skipped.
+* Files are **forwarded as copies without their caption**: recipients do not see the private
+  storage channel, and the folder path stored in the caption is not leaked. They arrive as sent by
+  you. Telegram limits one forward call to 100 messages; larger selections are sent in batches.
+* Sharing never changes your drive. Recipients get ordinary Telegram files (they can open them in
+  any Telegram app); Cloudora does not give them access to your channel.

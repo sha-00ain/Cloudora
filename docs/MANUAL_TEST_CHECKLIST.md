@@ -131,3 +131,13 @@ starred (*) items once in Bangla.
 3. After signing in, "Find an existing channel" lists your old Cloudora channel; adopting it shows your files.
 4. About / LICENSE in the repository shows Apache-2.0.
 
+## Phase 10 - Sharing
+1. Open a file's menu, choose Share, search a friend by name, tick them, press Send: the friend receives the file in Telegram (as a normal file, no caption, no channel name).
+2. Select three files (long-press), menu, Share, tick two chats (one person, one group): both chats get all three.
+3. Share a folder that contains sub-folders: the recipient gets every file inside; files in the trash or marked missing are not sent.
+4. Share to Saved Messages: it appears under the label "Saved Messages".
+5. Share from the viewer (share icon).
+6. Turn off the network and try: you get a clear "could not send" message and nothing changes in your drive.
+7. Confirm your drive is unchanged afterwards and the storage channel is not listed as a recipient.
+8. Share 150 files to one chat: all arrive (sent in batches).
+

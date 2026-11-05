@@ -342,5 +342,21 @@
   "infoType": "Type",
   "infoAdded": "Added",
   "previousLabel": "Previous",
-  "nextLabel": "Next"
+  "nextLabel": "Next",
+  "shareLabel": "Share",
+  "shareTitle": "Send to…",
+  "shareSearchHint": "Search chats",
+  "shareSend": "Send ({count})",
+  "@shareSend": {"placeholders": {"count": {"type": "int"}}},
+  "shareSending": "Sending…",
+  "shareDone": "Sent {files} file(s) to {chats} chat(s).",
+  "@shareDone": {"placeholders": {"files": {"type": "int"}, "chats": {"type": "int"}}},
+  "shareNothing": "Nothing to send: the selection has no available files.",
+  "shareFailed": "Could not send. Check your connection and try again.",
+  "sharePartial": "Sent to {delivered} chat(s). Could not send to: {failed}",
+  "@sharePartial": {"placeholders": {"delivered": {"type": "int"}, "failed": {"type": "String"}}},
+  "shareNoChats": "No chats found.",
+  "shareLoadFailed": "Could not load your chats.",
+  "shareSavedMessages": "Saved Messages",
+  "shareHint": "Files are sent from your own account as copies. Your drive does not change."
 }
