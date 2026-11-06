@@ -6,7 +6,7 @@ Cloudora is built in two editions from one code base, so people install only wha
 | Edition | Contents | Android id | Windows data folder | Status |
 |---|---|---|---|---|
 | **Cloudora Drive** | File storage on your own Telegram account | `com.cloudora.drive` | `Cloudora Drive` | Built by CI |
-| **Cloudora** | Drive + a Telegram chat section | `com.cloudora.app` | `Cloudora` | Not built yet (the chat section does not exist) |
+| **Cloudora** | Drive + a Telegram chat section | `com.cloudora.app` | `Cloudora` | Built by CI (run the Android / Windows workflow with `edition: full`) |
 
 * Chosen at build time: `CLOUDORA_EDITION=drive|full` for `scripts/ci/generate_platforms.sh`
   and `--dart-define=CLOUDORA_EDITION=...` for Flutter. The default is `drive`.

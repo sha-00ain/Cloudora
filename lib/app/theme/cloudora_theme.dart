@@ -69,9 +69,7 @@ abstract final class CloudoraTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
       ),
-      snackBarTheme: const SnackBarThemeData(
-        behavior: SnackBarBehavior.floating,
-      ),
+      snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
       listTileTheme: ListTileThemeData(
         selectedTileColor: scheme.secondaryContainer.withValues(alpha: 0.5),
         minVerticalPadding: 4,

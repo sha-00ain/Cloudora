@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../domain/chat/chat_gateway.dart';
 import '../features/auth/auth_controller.dart';
 import '../features/files/file_picker_port.dart';
 import '../features/files/files_services.dart';
@@ -14,6 +15,7 @@ class AppScope extends InheritedWidget {
     required this.settings,
     required super.child,
     this.filesFactory,
+    this.chatFactory,
     this.filePicker = const PlatformFilePicker(),
     this.shareIntake,
     super.key,
@@ -24,6 +26,8 @@ class AppScope extends InheritedWidget {
 
   /// Builds the file services after sign-in. `null` -> Files tab placeholder.
   final FilesServicesFactory? filesFactory;
+  /// Builds the chat client (full edition only); `null` -> no Chats tab.
+  final ChatGatewayFactory? chatFactory;
   final FilePickerPort filePicker;
 
   /// Android share sheet; `null` elsewhere.

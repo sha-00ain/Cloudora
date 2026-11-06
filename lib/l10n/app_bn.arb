@@ -330,16 +330,68 @@
   "shareTitle": "যাকে পাঠাবেন…",
   "shareSearchHint": "চ্যাট খুঁজুন",
   "shareSend": "পাঠান ({count})",
-  "@shareSend": {"placeholders": {"count": {"type": "int"}}},
+  "@shareSend": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "shareSending": "পাঠানো হচ্ছে…",
   "shareDone": "{chats}টি চ্যাটে {files}টি ফাইল পাঠানো হয়েছে।",
-  "@shareDone": {"placeholders": {"files": {"type": "int"}, "chats": {"type": "int"}}},
+  "@shareDone": {
+    "placeholders": {
+      "files": {
+        "type": "int"
+      },
+      "chats": {
+        "type": "int"
+      }
+    }
+  },
   "shareNothing": "পাঠানোর মতো কিছু নেই: নির্বাচনে কোনো উপলব্ধ ফাইল নেই।",
   "shareFailed": "পাঠানো যায়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
   "sharePartial": "{delivered}টি চ্যাটে পাঠানো হয়েছে। এগুলোতে যায়নি: {failed}",
-  "@sharePartial": {"placeholders": {"delivered": {"type": "int"}, "failed": {"type": "String"}}},
+  "@sharePartial": {
+    "placeholders": {
+      "delivered": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "String"
+      }
+    }
+  },
   "shareNoChats": "কোনো চ্যাট পাওয়া যায়নি।",
   "shareLoadFailed": "আপনার চ্যাট লোড করা যায়নি।",
   "shareSavedMessages": "সংরক্ষিত বার্তা",
-  "shareHint": "ফাইল আপনার নিজের অ্যাকাউন্ট থেকে কপি হিসেবে যায়। ড্রাইভ বদলায় না।"
+  "shareHint": "ফাইল আপনার নিজের অ্যাকাউন্ট থেকে কপি হিসেবে যায়। ড্রাইভ বদলায় না।",
+  "navChats": "চ্যাট",
+  "chatPick": "একটি চ্যাট বেছে নিন",
+  "chatSearch": "চ্যাট খুঁজুন",
+  "chatEmpty": "কোনো চ্যাট পাওয়া যায়নি।",
+  "chatLoadFailed": "লোড করা যায়নি।",
+  "chatPhoto": "ছবি",
+  "chatVideo": "ভিডিও",
+  "chatAudio": "অডিও",
+  "chatVoice": "ভয়েস বার্তা",
+  "chatFile": "ফাইল",
+  "chatSticker": "স্টিকার",
+  "chatUnsupported": "এই ধরনের বার্তা সমর্থিত নয়",
+  "chatSaved": "সংরক্ষিত বার্তা",
+  "chatDownloading": "ডাউনলোড হচ্ছে…",
+  "chatToday": "আজ",
+  "chatYesterday": "গতকাল",
+  "chatReply": "উত্তর দিন",
+  "chatCopy": "কপি",
+  "chatDelete": "মুছুন",
+  "chatDeleteTitle": "বার্তাটি মুছবেন?",
+  "chatDeleteBody": "এই চ্যাটে সবার জন্য মুছে যাবে।",
+  "chatSendFailed": "বার্তা পাঠানো যায়নি।",
+  "chatDeleteFailed": "বার্তা মোছা যায়নি।",
+  "chatAttach": "ফাইল সংযুক্ত করুন",
+  "chatMessageHint": "বার্তা",
+  "chatSend": "পাঠান",
+  "chatSending": "পাঠানো হচ্ছে…",
+  "chatReadOnly": "এই চ্যানেলে শুধু অ্যাডমিন পোস্ট করতে পারেন।"
 }

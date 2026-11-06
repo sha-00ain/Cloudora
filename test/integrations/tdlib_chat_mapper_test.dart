@@ -1,0 +1,144 @@
+import 'package:cloudora/domain/chat/chat_models.dart';
+import 'package:cloudora/integrations/telegram/tdlib_chat_mapper.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Map<String, dynamic> chat(Map<String, dynamic> type, {String order = '55'}) => {
+  'id': 7,
+  'title': 'Ann',
+  'type': type,
+  'unread_count': 3,
+  'positions': [
+    {
+      'list': {'@type': 'chatListMain'},
+      'order': order,
+      'is_pinned': true,
+    },
+  ],
+  'notification_settings': {'mute_for': 0},
+  'last_message': {
+    'date': 1700000000,
+    'content': {
+      'text': {'text': 'hello'},
+      '@type': 'messageText',
+    },
+  },
+};
+
+void main() {
+  group('mapChat', () {
+    test('maps a private chat', () {
+      final c = mapChat(
+        chat({'@type': 'chatTypePrivate', 'user_id': 5}),
+        meId: 1,
+      )!;
+      expect(c.kind, ChatKind.person);
+      expect(c.order, 55);
+      expect(c.pinned, isTrue);
+      expect(c.unread, 3);
+      expect(c.lastText, 'hello');
+      expect(c.canSend, isTrue);
+    });
+
+    test('recognises Saved Messages', () {
+      final c = mapChat(
+        chat({'@type': 'chatTypePrivate', 'user_id': 1}),
+        meId: 1,
+      )!;
+      expect(c.kind, ChatKind.savedMessages);
+    });
+
+    test('channels are read-only, supergroups are groups', () {
+      final channel = mapChat(
+        chat({'@type': 'chatTypeSupergroup', 'is_channel': true}),
+        meId: 1,
+      )!;
+      expect(channel.kind, ChatKind.channel);
+      expect(channel.canSend, isFalse);
+      final group = mapChat(
+        chat({'@type': 'chatTypeSupergroup', 'is_channel': false}),
+        meId: 1,
+      )!;
+      expect(group.kind, ChatKind.group);
+    });
+
+    test('skips secret chats and chats outside the main list', () {
+      expect(mapChat(chat({'@type': 'chatTypeSecret'}), meId: 1), isNull);
+      expect(
+        mapChat(
+          chat({'@type': 'chatTypePrivate', 'user_id': 5}, order: '0'),
+          meId: 1,
+        ),
+        isNull,
+      );
+    });
+  });
+
+  group('mapContent', () {
+    test('photo uses a mid-size preview and the largest as the file', () {
+      final r = mapContent({
+        '@type': 'messagePhoto',
+        'caption': {'text': 'cap'},
+        'photo': {
+          'sizes': [
+            {
+              'width': 90,
+              'height': 60,
+              'photo': {'id': 1, 'size': 10},
+            },
+            {
+              'width': 400,
+              'height': 300,
+              'photo': {'id': 2, 'size': 100},
+            },
+            {
+              'width': 1280,
+              'height': 960,
+              'photo': {'id': 3, 'size': 1000},
+            },
+          ],
+        },
+      });
+      expect(r.kind, MessageKind.photo);
+      expect(r.text, 'cap');
+      expect(r.attachment!.fileId, 3);
+      expect(r.attachment!.previewFileId, 2);
+    });
+
+    test('document, sticker and unknown content', () {
+      final doc = mapContent({
+        '@type': 'messageDocument',
+        'caption': {'text': ''},
+        'document': {
+          'file_name': 'a.pdf',
+          'mime_type': 'application/pdf',
+          'document': {'id': 9, 'size': 5},
+        },
+      });
+      expect(doc.kind, MessageKind.document);
+      expect(doc.attachment!.name, 'a.pdf');
+      expect(mapContent({'@type': 'messagePoll'}).kind, MessageKind.other);
+      expect(mapContent(null).kind, MessageKind.other);
+    });
+  });
+
+  group('mapMessage', () {
+    test('maps direction, reply and sending state', () {
+      final m = mapMessage({
+        'id': 10,
+        'chat_id': 7,
+        'date': 1700000000,
+        'is_outgoing': true,
+        'reply_to': {'@type': 'messageReplyToMessage', 'message_id': 4},
+        'sending_state': {'@type': 'messageSendingStatePending'},
+        'content': {
+          '@type': 'messageText',
+          'text': {'text': 'yo'},
+        },
+      }, senderName: 'Me')!;
+      expect(m.outgoing, isTrue);
+      expect(m.replyToId, 4);
+      expect(m.state, SendState.sending);
+      expect(m.text, 'yo');
+    });
+  });
+}

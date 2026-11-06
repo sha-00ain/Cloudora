@@ -21,13 +21,13 @@ cd "$ROOT"
 
 fail() { echo "::error::$*" >&2; exit 1; }
 
-# Edition (docs/EDITIONS.md). Only "drive" can be built until the chat
-# section exists; "full" gets its own id/name so both can be installed together.
+# Edition (docs/EDITIONS.md). Each edition gets its own id/name so both can be
+# installed together.
 EDITION="${CLOUDORA_EDITION:-drive}"
 case "$EDITION" in
   drive) APPLICATION_ID="com.cloudora.drive"; LABEL="Cloudora Drive" ;;
-  full) fail "The 'full' edition (Drive + chat) is not available yet." ;;
-  *) fail "Unknown CLOUDORA_EDITION '$EDITION' (use drive)." ;;
+  full) APPLICATION_ID="com.cloudora.app"; LABEL="Cloudora" ;;
+  *) fail "Unknown CLOUDORA_EDITION '$EDITION' (use drive or full)." ;;
 esac
 
 # Code package / namespace (the Kotlin sources live here). It stays the same

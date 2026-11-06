@@ -141,3 +141,20 @@ starred (*) items once in Bangla.
 7. Confirm your drive is unchanged afterwards and the storage channel is not listed as a recipient.
 8. Share 150 files to one chat: all arrive (sent in batches).
 
+
+## Phase 11 + 12 - Chat (full edition only; run the workflow with `edition: full`)
+1. The app is called "Cloudora" (id `com.cloudora.app`) and installs next to Cloudora Drive.
+2. After sign-in a Chats tab appears; your chats load, sorted like Telegram (pinned first). Saved Messages shows as "Saved Messages".
+3. The "Cloudora" storage channel is NOT in the list. Archived and secret chats are not listed.
+4. Search filters by title. Unread badges match Telegram; muted chats show a speaker-off icon and do not count in the tab badge.
+5. Open a chat: latest messages at the bottom, scrolling up loads older ones, day headings (Today / Yesterday / date).
+6. Send a text message from the app: it appears in the official Telegram app; reply to a message works and shows the quoted text.
+7. Send a message from another device: it appears live and the chat is marked read.
+8. Long-press (Android) / right-click (Windows) a message: Copy works; Delete shows only on your own messages, asks for confirmation and removes it for everyone.
+9. Attach a photo, a video and a document: all arrive in Telegram.
+10. Received photos show a preview; tap opens it full screen (pinch to zoom). A video opens in the player, an audio file plays, a .pdf/.docx opens in the system app.
+11. In a channel the composer is replaced by a read-only note.
+12. Wide window (Windows): list left, conversation right. Narrow: tap opens a page with a back arrow.
+13. Offline: the list / conversation show "Could not load." with Try again; sending shows "Message not sent."
+14. Bangla: switch language in Settings; the new labels read naturally (report any that do not).
+15. In the Drive-only build there is no Chats tab.

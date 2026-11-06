@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../app/app_edition.dart';
+import '../../app/app_scope.dart';
 import '../../l10n/app_localizations.dart';
+import '../chat/chats_tab.dart';
 import '../settings/settings_page.dart';
 import 'account_page.dart';
 import '../files/files_tab.dart';
@@ -17,8 +20,14 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   static const double _wideBreakpoint = 840;
   var _index = 0;
+  var _unread = 0;
 
   static const _filesIndex = 1;
+
+  bool get _hasChat =>
+      AppEdition.current.hasChat && AppScope.of(context).chatFactory != null;
+  int get _chatsIndex => 2;
+  int get _settingsIndex => _hasChat ? 3 : 2;
 
   /// The Files tab stays mounted (just hidden) so running transfers keep
   /// being tracked while the user looks at another tab.
@@ -26,10 +35,22 @@ class _HomeShellState extends State<HomeShell> {
     fit: StackFit.expand,
     children: [
       Offstage(offstage: _index != _filesIndex, child: const FilesTab()),
+      if (_hasChat)
+        Offstage(
+          key: const ValueKey('chats'),
+          offstage: _index != _chatsIndex,
+          child: ChatsTab(onUnread: (n) => setState(() => _unread = n)),
+        ),
       if (_index == 0) const AccountPage(),
-      if (_index == 2) const SettingsPage(),
+      if (_index == _settingsIndex) const SettingsPage(),
     ],
   );
+
+  Widget _icon(IconData icon, String label, AppLocalizations l) {
+    final w = Icon(icon);
+    if (label != l.navChats || _unread == 0) return w;
+    return Badge(label: Text(_unread > 99 ? '99+' : '$_unread'), child: w);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +61,17 @@ class _HomeShellState extends State<HomeShell> {
         selected: Icons.account_circle,
         label: l.navAccount,
       ),
-      (icon: Icons.folder_outlined, selected: Icons.folder, label: l.navFiles),
+      (
+        icon: Icons.folder_outlined,
+        selected: Icons.folder,
+        label: l.navFiles,
+      ),
+      if (_hasChat)
+        (
+          icon: Icons.chat_bubble_outline,
+          selected: Icons.chat_bubble,
+          label: l.navChats,
+        ),
       (
         icon: Icons.settings_outlined,
         selected: Icons.settings,
@@ -63,8 +94,8 @@ class _HomeShellState extends State<HomeShell> {
                   destinations: [
                     for (final d in destinations)
                       NavigationRailDestination(
-                        icon: Icon(d.icon),
-                        selectedIcon: Icon(d.selected),
+                        icon: _icon(d.icon, d.label, l),
+                        selectedIcon: _icon(d.selected, d.label, l),
                         label: Text(d.label),
                       ),
                   ],
@@ -83,8 +114,8 @@ class _HomeShellState extends State<HomeShell> {
             destinations: [
               for (final d in destinations)
                 NavigationDestination(
-                  icon: Icon(d.icon),
-                  selectedIcon: Icon(d.selected),
+                  icon: _icon(d.icon, d.label, l),
+                  selectedIcon: _icon(d.selected, d.label, l),
                   label: d.label,
                 ),
             ],

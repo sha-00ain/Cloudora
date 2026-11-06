@@ -50,8 +50,9 @@ class SettingsPage extends StatelessWidget {
               ],
               emptySelectionAllowed: true,
               selected: {?language},
-              onSelectionChanged: (s) =>
-                  settings.setLocale(s.isEmpty ? null : Locale(s.first)),
+              onSelectionChanged: (s) => settings.setLocale(
+                s.isEmpty ? null : Locale(s.first),
+              ),
             ),
             const SizedBox(height: Gaps.xl),
             Text(l.privacyTitle, style: theme.textTheme.titleSmall),

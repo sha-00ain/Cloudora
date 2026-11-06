@@ -1,6 +1,21 @@
 # Changelog
 
-## Unreleased - Phase 10 (sharing)
+## Unreleased - Phase 11 + 12 (chat client, `full` edition only)
+
+### Added
+- Chats tab in the `full` edition (Cloudora, `com.cloudora.app`): chat list with search, unread badges
+  and mute icons; conversation view with date headings, replies, copy, delete-own-message (for everyone,
+  with confirmation), text and file sending, read-only channels, load-older on scroll.
+- Photos and videos show Telegram's small previews; tapping opens a photo viewer, the in-app video/audio
+  player or the system app (files are downloaded first; streaming stays a Drive feature).
+- Chat avatars, Saved Messages, wide-screen list + conversation layout.
+- The Cloudora storage channel is never listed, so the drive cannot be edited or deleted from chat.
+- CI: `edition` input (drive/full) for the Android and Windows workflows; `full` artifacts are named
+  `cloudora-full-*`. The Drive build is unchanged.
+- Not built on purpose: ghost mode, deleted-message retention and protected-content bypass
+  (see docs/CHAT.md).
+
+## Phase 10 (sharing)
 
 ### Added
 - Share / forward files and whole folders from the drive to people, groups or Saved Messages, from

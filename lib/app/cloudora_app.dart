@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../domain/auth/auth_gateway.dart';
+import '../domain/chat/chat_gateway.dart';
 import '../features/auth/auth_controller.dart';
 import '../features/auth/auth_flow.dart';
 import '../features/files/file_picker_port.dart';
@@ -21,6 +22,7 @@ class CloudoraApp extends StatefulWidget {
   const CloudoraApp({
     required this.gateway,
     this.filesFactory,
+    this.chatFactory,
     this.filePicker = const PlatformFilePicker(),
     this.shareIntake,
     this.settingsStore,
@@ -29,6 +31,7 @@ class CloudoraApp extends StatefulWidget {
 
   final AuthGateway gateway;
   final FilesServicesFactory? filesFactory;
+  final ChatGatewayFactory? chatFactory;
   final FilePickerPort filePicker;
   final ShareIntake? shareIntake;
   final SettingsStore? settingsStore;
@@ -64,6 +67,7 @@ class _CloudoraAppState extends State<CloudoraApp> {
       auth: _auth,
       settings: _settings,
       filesFactory: widget.filesFactory,
+      chatFactory: widget.chatFactory,
       filePicker: widget.filePicker,
       shareIntake: widget.shareIntake,
       child: ListenableBuilder(

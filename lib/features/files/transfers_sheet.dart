@@ -74,10 +74,8 @@ class TransfersSheet extends StatelessWidget {
                       shrinkWrap: true,
                       itemCount: items.length,
                       separatorBuilder: (_, _) => const Divider(height: 1),
-                      itemBuilder: (context, i) => _TransferTile(
-                        transfer: items[i],
-                        controller: controller,
-                      ),
+                      itemBuilder: (context, i) =>
+                          _TransferTile(transfer: items[i], controller: controller),
                     ),
                   ),
               ],

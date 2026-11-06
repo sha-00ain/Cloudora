@@ -8,8 +8,16 @@ on:
       embed_credentials:
         type: boolean
         default: false
+      edition:
+        type: string
+        default: drive
   workflow_dispatch:
     inputs:
+      edition:
+        description: 'drive = Cloudora Drive, full = Cloudora (Drive + Chat)'
+        type: choice
+        options: [drive, full]
+        default: drive
       embed_credentials:
         description: >-
           Embed the APP_API_ID / APP_API_HASH repository secrets so
@@ -22,7 +30,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-${{ github.ref }}
+  group: android-${{ github.ref }}-${{ inputs.edition || 'drive' }}
   cancel-in-progress: true
 
 jobs:
@@ -80,16 +88,19 @@ jobs:
           flutter gen-l10n
 
       - name: Generate Android project and apply overlay
+        env:
+          CLOUDORA_EDITION: ${{ inputs.edition || 'drive' }}
         run: bash scripts/ci/generate_platforms.sh android
 
       - name: Build release APK
         env:
           EMBED: ${{ inputs.embed_credentials }}
+          EDITION: ${{ inputs.edition || 'drive' }}
           TG_ID: ${{ secrets.APP_API_ID }}
           TG_HASH: ${{ secrets.APP_API_HASH }}
         run: |
           set -euo pipefail
-          DEFINES=()
+          DEFINES=("--dart-define=CLOUDORA_EDITION=$EDITION")
           if [ "$EMBED" = "true" ]; then
             [ -n "$TG_ID" ] && [ -n "$TG_HASH" ] || { echo "::error::APP_API_ID / APP_API_HASH secrets are not set."; exit 1; }
             DEFINES+=("--dart-define=CLOUDORA_API_ID=$TG_ID" "--dart-define=CLOUDORA_API_HASH=$TG_HASH")
@@ -109,7 +120,9 @@ jobs:
           AAPT2="$(ls -d "$ANDROID_SDK_ROOT"/build-tools/*/aapt2 | sort -V | tail -n 1)"
           "$AAPT2" dump badging "$APK" > badging.txt
           grep -E "^package:" badging.txt
-          grep -q "name='com.cloudora.drive'" badging.txt || { echo "::error::Unexpected application id"; exit 1; }
+          EXPECTED_ID=com.cloudora.drive
+          [ "${{ inputs.edition }}" = "full" ] && EXPECTED_ID=com.cloudora.app
+          grep -q "name='$EXPECTED_ID'" badging.txt || { echo "::error::Unexpected application id (wanted $EXPECTED_ID)"; exit 1; }
           grep -q "uses-permission: name='android.permission.INTERNET'" badging.txt || { echo "::error::INTERNET permission missing"; exit 1; }
           # Release hygiene: right version, not debuggable.
           PUBSPEC_VERSION="$(sed -n 's/^version: *\([0-9]*\.[0-9]*\.[0-9]*\)+\([0-9]*\).*/\1 \2/p' pubspec.yaml)"
@@ -127,7 +140,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: cloudora-android-apk
+          name: ${{ inputs.edition == 'full' && 'cloudora-full-android-apk' || 'cloudora-android-apk' }}
           path: dist/cloudora-android-arm64-release.apk
           if-no-files-found: error
           retention-days: 14

@@ -23,7 +23,9 @@ import '../domain/index/index_reconciler.dart';
 import '../domain/index/index_snapshot.dart';
 import '../domain/sharing/share_service.dart';
 import '../domain/transfers/transfer_manager.dart';
+import '../domain/chat/chat_gateway.dart';
 import '../features/files/files_services.dart';
+import '../integrations/telegram/tdlib_chat_gateway.dart';
 import '../features/settings/settings_store.dart';
 import '../integrations/telegram/tdlib_remote_index_source.dart';
 import '../integrations/telegram/tdlib_transfer_backend.dart';
@@ -43,6 +45,28 @@ Future<({CloudoraDatabase db, bool recovered})> openIndexDatabase() async {
   final dir = Directory(p.join(support.path, _indexDirName));
   await dir.create(recursive: true);
   return CloudoraDatabase.openRecovering(p.join(dir.path, 'cloudora_index.db'));
+}
+
+/// The chat client (full edition). It only needs the id of the Cloudora
+/// storage channel, to keep that channel out of the chat list; it reads the
+/// id from the index without writing anything.
+ChatGateway createChatGateway(TdlibAuthGateway gateway) {
+  CloudoraDatabase? db;
+  Future<int?> storageChatId() async {
+    try {
+      db ??= (await openIndexDatabase()).db;
+      final raw = await db!.read(TdlibRemoteIndexSource.storageChatKey);
+      return raw == null ? null : int.tryParse(raw);
+    } on Object {
+      return null;
+    }
+  }
+
+  return TdlibChatGateway(
+    request: gateway.request,
+    updates: gateway.tdUpdates,
+    storageChatId: storageChatId,
+  );
 }
 
 /// Wires the production Telegram gateway. TDLib data lives under the
