@@ -61,11 +61,7 @@ class _HomeShellState extends State<HomeShell> {
         selected: Icons.account_circle,
         label: l.navAccount,
       ),
-      (
-        icon: Icons.folder_outlined,
-        selected: Icons.folder,
-        label: l.navFiles,
-      ),
+      (icon: Icons.folder_outlined, selected: Icons.folder, label: l.navFiles),
       if (_hasChat)
         (
           icon: Icons.chat_bubble_outline,

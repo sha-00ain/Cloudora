@@ -160,7 +160,10 @@ class ChatListView extends StatelessWidget {
               children: [
                 Text(l.chatLoadFailed),
                 const SizedBox(height: 8),
-                FilledButton(onPressed: controller.load, child: Text(l.tryAgain)),
+                FilledButton(
+                  onPressed: controller.load,
+                  child: Text(l.tryAgain),
+                ),
               ],
             ),
           );

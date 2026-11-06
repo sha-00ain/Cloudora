@@ -56,7 +56,12 @@ abstract interface class ChatGateway {
   });
 
   Future<ChatMessage> sendText(int chatId, String text, {int? replyTo});
-  Future<ChatMessage> sendFile(int chatId, String path, {String caption = '', int? replyTo});
+  Future<ChatMessage> sendFile(
+    int chatId,
+    String path, {
+    String caption = '',
+    int? replyTo,
+  });
 
   Future<void> markRead(int chatId, List<int> messageIds);
 

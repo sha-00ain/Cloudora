@@ -82,11 +82,7 @@ class FakeChatGateway implements ChatGateway {
   }
 
   @override
-  Future<ChatMessage> sendText(
-    int chatId,
-    String text, {
-    int? replyTo,
-  }) async {
+  Future<ChatMessage> sendText(int chatId, String text, {int? replyTo}) async {
     if (failSend) throw StateError('no');
     sent.add(text);
     return message(nextId++, chatId: chatId, outgoing: true, text: text);

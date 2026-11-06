@@ -292,10 +292,7 @@ class _ConversationViewState extends State<ConversationView> {
 
   Widget _readOnly(AppLocalizations l) => Padding(
     padding: const EdgeInsets.all(12),
-    child: Text(
-      l.chatReadOnly,
-      style: Theme.of(context).textTheme.bodySmall,
-    ),
+    child: Text(l.chatReadOnly, style: Theme.of(context).textTheme.bodySmall),
   );
 }
 
@@ -364,7 +361,8 @@ class _Bubble extends StatelessWidget {
     final m = message;
     final mine = m.outgoing;
     final a = m.attachment;
-    final media = a != null &&
+    final media =
+        a != null &&
         (m.kind == MessageKind.photo || m.kind == MessageKind.video);
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
@@ -463,14 +461,11 @@ class _Bubble extends StatelessWidget {
                     SelectableText(m.text),
                   Align(
                     alignment: Alignment.centerRight,
-                    child: Text(
-                      switch (m.state) {
-                        SendState.sending => l.chatSending,
-                        SendState.failed => l.chatSendFailed,
-                        SendState.sent => formatClock(m.date),
-                      },
-                      style: Theme.of(context).textTheme.labelSmall,
-                    ),
+                    child: Text(switch (m.state) {
+                      SendState.sending => l.chatSending,
+                      SendState.failed => l.chatSendFailed,
+                      SendState.sent => formatClock(m.date),
+                    }, style: Theme.of(context).textTheme.labelSmall),
                   ),
                 ],
               ),

@@ -167,7 +167,8 @@ class ConversationController extends ChangeNotifier {
     switch (e) {
       case MessageAdded(:final message) when message.chatId == chat.id:
         _insert(message);
-        if (!message.outgoing) unawaited(gateway.markRead(chat.id, [message.id]));
+        if (!message.outgoing)
+          unawaited(gateway.markRead(chat.id, [message.id]));
         _changed();
       case MessageChanged(:final message) when message.chatId == chat.id:
         final i = messages.indexWhere((x) => x.id == message.id);
