@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../domain/auth/auth_gateway.dart';
+import '../domain/backup/backup_models.dart';
+import '../domain/backup/backup_platform.dart';
 import '../domain/chat/chat_gateway.dart';
+import '../features/files/drive_inbox.dart';
 import '../features/auth/auth_controller.dart';
 import '../features/auth/auth_flow.dart';
 import '../features/files/file_picker_port.dart';
@@ -23,6 +26,9 @@ class CloudoraApp extends StatefulWidget {
     required this.gateway,
     this.filesFactory,
     this.chatFactory,
+    this.backupStore,
+    this.backupPlatform,
+    this.driveInbox,
     this.filePicker = const PlatformFilePicker(),
     this.shareIntake,
     this.settingsStore,
@@ -32,6 +38,9 @@ class CloudoraApp extends StatefulWidget {
   final AuthGateway gateway;
   final FilesServicesFactory? filesFactory;
   final ChatGatewayFactory? chatFactory;
+  final BackupStore? backupStore;
+  final BackupPlatform? backupPlatform;
+  final DriveInbox? driveInbox;
   final FilePickerPort filePicker;
   final ShareIntake? shareIntake;
   final SettingsStore? settingsStore;
@@ -68,6 +77,9 @@ class _CloudoraAppState extends State<CloudoraApp> {
       settings: _settings,
       filesFactory: widget.filesFactory,
       chatFactory: widget.chatFactory,
+      backupStore: widget.backupStore,
+      backupPlatform: widget.backupPlatform,
+      driveInbox: widget.driveInbox,
       filePicker: widget.filePicker,
       shareIntake: widget.shareIntake,
       child: ListenableBuilder(

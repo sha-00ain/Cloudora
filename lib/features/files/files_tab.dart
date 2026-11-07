@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../app/app_scope.dart';
+import '../../domain/backup/backup_service.dart';
+import '../backup/backup_page.dart';
+import '../backup/backup_runner.dart';
 import '../home/files_planned_page.dart';
 import 'files_controller.dart';
 import 'files_page.dart';
@@ -25,6 +28,8 @@ class _FilesTabState extends State<FilesTab> {
   var _started = false;
   var _disposed = false;
   StreamSubscription<List<String>>? _shareSub;
+  BackupRunner? _backup;
+  StreamSubscription<List<String>>? _inboxSub;
 
   @override
   void didChangeDependencies() {
@@ -50,6 +55,7 @@ class _FilesTabState extends State<FilesTab> {
       final controller = FilesController(
         services: services,
         picker: AppScope.of(context).filePicker,
+        homeEnabled: true,
       );
       setState(() {
         _services = services;
@@ -64,8 +70,15 @@ class _FilesTabState extends State<FilesTab> {
   /// Starts the controller, then sends files shared from other Android apps
   /// into the current folder (at most one initial batch plus later ones).
   Future<void> _listenForShares(FilesController controller) async {
-    final intake = AppScope.of(context).shareIntake;
+    final scope = AppScope.of(context);
+    final intake = scope.shareIntake;
     await controller.start();
+    if (_disposed) return;
+    _inboxSub = scope.driveInbox?.incoming.listen(
+      (paths) =>
+          unawaited(controller.uploadPathsToFolder(paths, const ['From chat'])),
+    );
+    await _startBackup(scope);
     if (intake == null || _disposed) return;
     _shareSub = intake.incoming.listen(controller.uploadPaths);
     final initial = await intake.takeInitial();
@@ -74,9 +87,35 @@ class _FilesTabState extends State<FilesTab> {
     }
   }
 
+  Future<void> _startBackup(AppScope scope) async {
+    final store = scope.backupStore;
+    final platform = scope.backupPlatform;
+    final services = _services;
+    if (store == null || platform == null || services == null) return;
+    final runner = BackupRunner(
+      store: store,
+      platform: platform,
+      service: BackupService(
+        store: store,
+        ensureFolder: services.folders.ensurePath,
+        enqueue: (path, folderId) async {
+          await services.transfers.enqueueUpload(path, folderId: folderId);
+        },
+      ),
+    );
+    await runner.start();
+    if (_disposed) {
+      runner.dispose();
+      return;
+    }
+    setState(() => _backup = runner);
+  }
+
   @override
   void dispose() {
     _disposed = true;
+    _backup?.dispose();
+    unawaited(_inboxSub?.cancel());
     unawaited(_shareSub?.cancel());
     _controller?.dispose();
     unawaited(_services?.dispose());
@@ -92,6 +131,16 @@ class _FilesTabState extends State<FilesTab> {
     if (controller == null) {
       return const Center(child: CircularProgressIndicator());
     }
-    return FilesPage(controller: controller);
+    final backup = _backup;
+    return FilesPage(
+      controller: controller,
+      onBackup: backup == null
+          ? null
+          : () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => BackupPage(runner: backup),
+              ),
+            ),
+    );
   }
 }

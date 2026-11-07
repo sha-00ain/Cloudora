@@ -410,5 +410,71 @@
   "chatMessageHint": "Message",
   "chatSend": "Send",
   "chatSending": "Sending…",
-  "chatReadOnly": "Only admins can post in this channel."
+  "chatReadOnly": "Only admins can post in this channel.",
+  "navHome": "Home",
+  "homeStorageTitle": "Your Telegram drive",
+  "homeStorageSummary": "{count} files · {size}",
+  "@homeStorageSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCategories": "Categories",
+  "homeRecent": "Recent",
+  "homeSeeAll": "See all",
+  "homeFolders": "Folders",
+  "homeNoFolders": "No folders yet.",
+  "backupTitle": "Auto backup",
+  "backupHomeHint": "Back up photos and folders to your drive",
+  "backupEnable": "Back up automatically",
+  "backupExplain": "New files in the chosen folders are uploaded to Backups in your drive. Nothing is ever deleted.",
+  "backupPermissionDenied": "Photo access was not allowed, so the camera folders cannot be read. You can allow it in the phone's app settings.",
+  "backupFolders": "Folders to back up",
+  "backupNoFolders": "No folders chosen yet.",
+  "backupRemoveFolder": "Stop backing up this folder",
+  "backupCamera": "Camera photos and videos",
+  "backupPictures": "Pictures and screenshots",
+  "backupAddFolder": "Choose a folder",
+  "backupRunning": "Checking for new files…",
+  "backupStatus": "Status",
+  "backupNeverRun": "Not run yet.",
+  "backupLastResult": "Last check: {queued} queued, {done} already backed up, {failed} failed.",
+  "@backupLastResult": {
+    "placeholders": {
+      "queued": {
+        "type": "int"
+      },
+      "done": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
+  "backupMissingFolders": "{count} chosen folder(s) cannot be read.",
+  "@backupMissingFolders": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupNow": "Back up now",
+  "backupForget": "Back up everything again",
+  "backupLimits": "Backup runs while Cloudora is open (and when you return to it). Android does not let apps watch folders in the background. Files you delete on the phone stay in your drive.",
+  "chatEdit": "Edit",
+  "chatSave": "Save",
+  "chatEditFailed": "Could not edit the message.",
+  "chatSaveToDrive": "Save to Drive",
+  "chatSavedToDrive": "Saving to the Drive folder “From chat”…",
+  "chatSaveFailed": "Could not save the file to the Drive.",
+  "chatSearchInChat": "Search in this chat",
+  "chatSearchNone": "No messages found.",
+  "chatYou": "You"
 }

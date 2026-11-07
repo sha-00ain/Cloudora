@@ -42,11 +42,19 @@ class CollectionsPanel extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.symmetric(vertical: Gaps.sm),
         children: [
+          if (c.homeEnabled)
+            ListTile(
+              dense: true,
+              leading: const Icon(Icons.home_outlined),
+              title: Text(l.navHome),
+              selected: c.showingHome,
+              onTap: c.goHome,
+            ),
           ListTile(
             dense: true,
             leading: const Icon(Icons.folder_outlined),
             title: Text(l.collAll),
-            selected: c.inFolderView,
+            selected: c.inFolderView && !c.showingHome,
             onTap: () => c.openFolder(null),
           ),
           for (final s in SmartCollection.values)
@@ -67,11 +75,7 @@ class CollectionsPanel extends StatelessWidget {
               ListTile(
                 dense: true,
                 leading: const Icon(Icons.sell_outlined),
-                title: Text(
-                  t.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                title: Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                 trailing: Text('${t.fileCount}'),
                 selected: c.tagId == t.id,
                 onTap: () => c.showTag(t.id),
@@ -105,10 +109,12 @@ class CollectionsChips extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: Gaps.sm, vertical: 6),
         children: [
+          if (c.homeEnabled)
+            _chip(l.navHome, Icons.home_outlined, c.showingHome, c.goHome),
           _chip(
             l.collAll,
             Icons.folder_outlined,
-            c.inFolderView,
+            c.inFolderView && !c.showingHome,
             () => c.openFolder(null),
           ),
           for (final s in SmartCollection.values)

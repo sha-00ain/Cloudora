@@ -393,5 +393,71 @@
   "chatMessageHint": "বার্তা",
   "chatSend": "পাঠান",
   "chatSending": "পাঠানো হচ্ছে…",
-  "chatReadOnly": "এই চ্যানেলে শুধু অ্যাডমিন পোস্ট করতে পারেন।"
+  "chatReadOnly": "এই চ্যানেলে শুধু অ্যাডমিন পোস্ট করতে পারেন।",
+  "navHome": "হোম",
+  "homeStorageTitle": "আপনার টেলিগ্রাম ড্রাইভ",
+  "homeStorageSummary": "{count}টি ফাইল · {size}",
+  "@homeStorageSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCategories": "ক্যাটাগরি",
+  "homeRecent": "সাম্প্রতিক",
+  "homeSeeAll": "সব দেখুন",
+  "homeFolders": "ফোল্ডার",
+  "homeNoFolders": "এখনও কোনো ফোল্ডার নেই।",
+  "backupTitle": "অটো ব্যাকআপ",
+  "backupHomeHint": "ছবি ও ফোল্ডার আপনার ড্রাইভে ব্যাকআপ করুন",
+  "backupEnable": "স্বয়ংক্রিয়ভাবে ব্যাকআপ",
+  "backupExplain": "বেছে নেওয়া ফোল্ডারের নতুন ফাইল ড্রাইভের Backups-এ আপলোড হবে। কিছুই মুছে ফেলা হয় না।",
+  "backupPermissionDenied": "ছবি দেখার অনুমতি দেওয়া হয়নি, তাই ক্যামেরা ফোল্ডার পড়া যাচ্ছে না। ফোনের অ্যাপ সেটিংসে অনুমতি দিতে পারেন।",
+  "backupFolders": "ব্যাকআপের ফোল্ডার",
+  "backupNoFolders": "এখনও কোনো ফোল্ডার বাছা হয়নি।",
+  "backupRemoveFolder": "এই ফোল্ডারের ব্যাকআপ বন্ধ করুন",
+  "backupCamera": "ক্যামেরার ছবি ও ভিডিও",
+  "backupPictures": "পিকচার্স ও স্ক্রিনশট",
+  "backupAddFolder": "ফোল্ডার বেছে নিন",
+  "backupRunning": "নতুন ফাইল খোঁজা হচ্ছে…",
+  "backupStatus": "অবস্থা",
+  "backupNeverRun": "এখনও চালানো হয়নি।",
+  "backupLastResult": "শেষ পরীক্ষা: {queued}টি সারিতে, {done}টি আগেই ব্যাকআপ হয়েছে, {failed}টি ব্যর্থ।",
+  "@backupLastResult": {
+    "placeholders": {
+      "queued": {
+        "type": "int"
+      },
+      "done": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
+  "backupMissingFolders": "বাছা {count}টি ফোল্ডার পড়া যাচ্ছে না।",
+  "@backupMissingFolders": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupNow": "এখনই ব্যাকআপ",
+  "backupForget": "সবকিছু আবার ব্যাকআপ করুন",
+  "backupLimits": "Cloudora খোলা থাকলে (এবং ফিরে এলে) ব্যাকআপ চলে। অ্যান্ড্রয়েড অ্যাপকে ব্যাকগ্রাউন্ডে ফোল্ডার দেখতে দেয় না। ফোনে মুছে ফেলা ফাইল আপনার ড্রাইভে থেকে যায়।",
+  "chatEdit": "সম্পাদনা",
+  "chatSave": "সংরক্ষণ",
+  "chatEditFailed": "বার্তা সম্পাদনা করা যায়নি।",
+  "chatSaveToDrive": "ড্রাইভে সংরক্ষণ",
+  "chatSavedToDrive": "ড্রাইভের “From chat” ফোল্ডারে সংরক্ষণ হচ্ছে…",
+  "chatSaveFailed": "ফাইলটি ড্রাইভে সংরক্ষণ করা যায়নি।",
+  "chatSearchInChat": "এই চ্যাটে খুঁজুন",
+  "chatSearchNone": "কোনো বার্তা পাওয়া যায়নি।",
+  "chatYou": "আপনি"
 }

@@ -7,7 +7,7 @@ import '../../domain/chat/chat_models.dart';
 
 enum ConversationStatus { loading, ready, error }
 
-enum ConversationNotice { sendFailed, deleteFailed, olderFailed }
+enum ConversationNotice { sendFailed, deleteFailed, olderFailed, editFailed }
 
 /// State of one open chat. Pure Dart: tested without widgets.
 class ConversationController extends ChangeNotifier {
@@ -127,6 +127,21 @@ class ConversationController extends ChangeNotifier {
       messages.removeWhere((x) => x.id == m.id);
     } on Object {
       notice = ConversationNotice.deleteFailed;
+    }
+    _changed();
+  }
+
+  /// Changes the text of one of the user's own text messages.
+  Future<void> editText(ChatMessage m, String text) async {
+    final clean = text.trim();
+    if (!m.outgoing || m.kind != MessageKind.text || clean.isEmpty) return;
+    if (clean == m.text) return;
+    try {
+      final updated = await gateway.editText(chat.id, m.id, clean);
+      final i = messages.indexWhere((x) => x.id == m.id);
+      if (i >= 0) messages[i] = updated;
+    } on Object {
+      notice = ConversationNotice.editFailed;
     }
     _changed();
   }

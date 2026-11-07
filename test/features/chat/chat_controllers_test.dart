@@ -122,6 +122,23 @@ void main() {
       c.dispose();
     });
 
+    test('edits only own text messages and reports a failure', () async {
+      final g = FakeChatGateway()
+        ..pages = [message(2, outgoing: true, text: 'old'), message(1)];
+      final c = ConversationController(g, summary(1));
+      await c.start();
+      await c.editText(c.byId(1)!, 'x'); // not mine
+      expect(g.edited, isEmpty);
+      await c.editText(c.byId(2)!, '  new  ');
+      expect(g.edited, ['new']);
+      expect(c.byId(2)!.text, 'new');
+      g.failEdit = true;
+      await c.editText(c.byId(2)!, 'again');
+      expect(c.takeNotice(), ConversationNotice.editFailed);
+      expect(c.byId(2)!.text, 'new');
+      c.dispose();
+    });
+
     test('applies live events', () async {
       final g = FakeChatGateway()..pages = [message(1)];
       final c = ConversationController(g, summary(1));

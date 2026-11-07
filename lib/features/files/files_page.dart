@@ -16,6 +16,7 @@ import '../../domain/preview/file_preview_service.dart';
 import '../../l10n/app_localizations.dart';
 import 'collection_labels.dart';
 import 'collections_panel.dart';
+import 'drive_home.dart';
 import 'file_preview_page.dart';
 import 'file_thumb.dart';
 import 'share_dialog.dart';
@@ -24,9 +25,12 @@ import 'transfers_sheet.dart';
 
 /// The Files tab: virtual folders, uploads and downloads.
 class FilesPage extends StatefulWidget {
-  const FilesPage({required this.controller, super.key});
+  const FilesPage({required this.controller, this.onBackup, super.key});
 
   final FilesController controller;
+
+  /// Opens the auto-backup screen (Drive home card); null hides the card.
+  final VoidCallback? onBackup;
 
   @override
   State<FilesPage> createState() => _FilesPageState();
@@ -335,6 +339,7 @@ class _FilesPageState extends State<FilesPage> {
   // ----------------------------------------------------------------- layout
 
   String _title(AppLocalizations l) {
+    if (c.showingHome) return l.navHome;
     if (c.searchText.trim().isNotEmpty) return l.searchHint;
     if (c.collection != null) return collectionLabel(l, c.collection!);
     if (c.tagId != null) {
@@ -599,7 +604,13 @@ class _FilesPageState extends State<FilesPage> {
           ),
         const Divider(height: 1),
         Expanded(
-          child: empty
+          child: c.showingHome
+              ? DriveHome(
+                  controller: c,
+                  onOpenFile: _open,
+                  onBackup: widget.onBackup,
+                )
+              : empty
               ? _emptyView(l, theme)
               : c.gridView
               ? _grid(l)

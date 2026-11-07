@@ -132,17 +132,37 @@ jobs:
 
   # Platform builds start only when every check above has passed.
   android:
-    name: Android
+    name: Android (Cloudora Drive)
     needs: [validate, workflow-lint]
     uses: ./.github/workflows/android.yml
     with:
       embed_credentials: ${{ inputs.embed_credentials || false }}
+      edition: drive
+    secrets: inherit
+
+  android-full:
+    name: Android (Cloudora, Drive + Chat)
+    needs: [validate, workflow-lint]
+    uses: ./.github/workflows/android.yml
+    with:
+      embed_credentials: ${{ inputs.embed_credentials || false }}
+      edition: full
     secrets: inherit
 
   windows:
-    name: Windows
+    name: Windows (Cloudora Drive)
     needs: [validate, workflow-lint]
     uses: ./.github/workflows/windows.yml
     with:
       embed_credentials: ${{ inputs.embed_credentials || false }}
+      edition: drive
+    secrets: inherit
+
+  windows-full:
+    name: Windows (Cloudora, Drive + Chat)
+    needs: [validate, workflow-lint]
+    uses: ./.github/workflows/windows.yml
+    with:
+      embed_credentials: ${{ inputs.embed_credentials || false }}
+      edition: full
     secrets: inherit

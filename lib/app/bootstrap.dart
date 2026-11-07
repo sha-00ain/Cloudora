@@ -23,6 +23,8 @@ import '../domain/index/index_reconciler.dart';
 import '../domain/index/index_snapshot.dart';
 import '../domain/sharing/share_service.dart';
 import '../domain/transfers/transfer_manager.dart';
+import '../data/io/file_backup_store.dart';
+import '../domain/backup/backup_models.dart';
 import '../domain/chat/chat_gateway.dart';
 import '../features/files/files_services.dart';
 import '../integrations/telegram/tdlib_chat_gateway.dart';
@@ -45,6 +47,13 @@ Future<({CloudoraDatabase db, bool recovered})> openIndexDatabase() async {
   final dir = Directory(p.join(support.path, _indexDirName));
   await dir.create(recursive: true);
   return CloudoraDatabase.openRecovering(p.join(dir.path, 'cloudora_index.db'));
+}
+
+/// Auto-backup settings and history. They live inside the index folder, so
+/// signing out removes them together with the rest of the account's data.
+Future<BackupStore> createBackupStore() async {
+  final support = await getApplicationSupportDirectory();
+  return FileBackupStore(Directory(p.join(support.path, _indexDirName, 'backup')));
 }
 
 /// The chat client (full edition). It only needs the id of the Cloudora

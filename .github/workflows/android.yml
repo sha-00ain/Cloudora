@@ -121,7 +121,7 @@ jobs:
           "$AAPT2" dump badging "$APK" > badging.txt
           grep -E "^package:" badging.txt
           EXPECTED_ID=com.cloudora.drive
-          [ "${{ inputs.edition }}" = "full" ] && EXPECTED_ID=com.cloudora.app
+          if [ "${{ inputs.edition }}" = "full" ]; then EXPECTED_ID=com.cloudora.app; fi
           grep -q "name='$EXPECTED_ID'" badging.txt || { echo "::error::Unexpected application id (wanted $EXPECTED_ID)"; exit 1; }
           grep -q "uses-permission: name='android.permission.INTERNET'" badging.txt || { echo "::error::INTERNET permission missing"; exit 1; }
           # Release hygiene: right version, not debuggable.
@@ -140,7 +140,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: ${{ inputs.edition == 'full' && 'cloudora-full-android-apk' || 'cloudora-android-apk' }}
+          name: cloudora-${{ inputs.edition || 'drive' }}-android-apk
           path: dist/cloudora-android-arm64-release.apk
           if-no-files-found: error
           retention-days: 14

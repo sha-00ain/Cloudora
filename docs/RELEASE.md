@@ -5,8 +5,8 @@
 | Name | Trigger | Does | Artifacts |
 |---|---|---|---|
 | **CI** | push to `main`, PRs, manual | pub get, `gen-l10n`, format check, `flutter analyze --no-fatal-infos`, tests, secret scan, licence report, script lint | `pubspec-lock`, `test-report`, `license-report`, `format-patch` (only on format failure) |
-| **Android** | called by CI **only after** `validate` and `workflow-lint` pass; also manual (+ `embed_credentials`) | builds TDLib (cached), generates `android/`, builds arm64 release APK, verifies lib/app id/permission | `cloudora-android-apk` |
-| **Windows** | called by CI **only after** `validate` and `workflow-lint` pass; also manual (+ `embed_credentials`) | builds TDLib (cached), generates `windows/`, builds release, loads `tdjson.dll`, bundles VC++ runtime, zips, verifies | `cloudora-windows-x64` (contains `cloudora-windows-x64.zip`) |
+| **Android** | called by CI **only after** `validate` and `workflow-lint` pass; also manual (+ `embed_credentials`) | builds TDLib (cached), generates `android/`, builds arm64 release APK, verifies lib/app id/permission | `cloudora-drive-android-apk` and `cloudora-full-android-apk` |
+| **Windows** | called by CI **only after** `validate` and `workflow-lint` pass; also manual (+ `embed_credentials`) | builds TDLib (cached), generates `windows/`, builds release, loads `tdjson.dll`, bundles VC++ runtime, zips, verifies | `cloudora-drive-windows-x64` and `cloudora-full-windows-x64` (each contains `cloudora-windows-x64.zip`) |
 
 The first Android/Windows run compiles TDLib (and OpenSSL) from source and can
 take 30-60+ minutes; later runs reuse the cache while `native/pins.env` and the

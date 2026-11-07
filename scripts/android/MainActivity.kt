@@ -1,7 +1,9 @@
 package com.cloudora.app
 
 import android.content.ClipData
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.OpenableColumns
@@ -23,6 +25,30 @@ class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
     private var dartReady = false
     private val pending = mutableListOf<String>()
+    private var mediaResult: MethodChannel.Result? = null
+    private val mediaRequestCode = 4711
+
+    private fun mediaPermissions(): Array<String> =
+        if (Build.VERSION.SDK_INT >= 33) {
+            arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
+        } else {
+            arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+        }
+
+    private fun hasMediaAccess(): Boolean =
+        mediaPermissions().all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == mediaRequestCode) {
+            mediaResult?.success(grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED })
+            mediaResult = null
+        }
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -39,6 +65,23 @@ class MainActivity : FlutterActivity() {
             }
         }
         channel = ch
+        // Auto-backup: permission to read photos and videos (lib/data/io/platform_backup.dart).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "cloudora/backup")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "requestMediaAccess" -> {
+                        if (hasMediaAccess()) {
+                            result.success(true)
+                        } else if (mediaResult != null) {
+                            result.success(false)
+                        } else {
+                            mediaResult = result
+                            requestPermissions(mediaPermissions(), mediaRequestCode)
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         handleShare(intent)
     }
 

@@ -158,3 +158,14 @@ starred (*) items once in Bangla.
 13. Offline: the list / conversation show "Could not load." with Try again; sending shows "Message not sent."
 14. Bangla: switch language in Settings; the new labels read naturally (report any that do not).
 15. In the Drive-only build there is no Chats tab.
+
+## Phase 13 - two apps, Drive home, backup, chat extras
+1. Run CI: both artifacts exist for Android and Windows (`cloudora-drive-*`, `cloudora-full-*`). Install both APKs on one phone: "Cloudora Drive" and "Cloudora" side by side.
+2. Drive tab opens on **Home**: storage summary, category cards with counts, recent files, folders. Tap Images/Videos/... opens that category; "All files" shows the folder tree; Home returns.
+3. Narrow and wide windows: Home entry in the chip row (phone) / side panel (Windows). No overflow errors.
+4. Auto backup: Home -> Auto backup -> switch on (Android asks for photo access). Add the camera folder. Take a photo, wait up to a minute or tap "Back up now": it appears in Drive -> All files -> Backups -> DCIM... Switching off stops it. Deleting the photo on the phone does not delete it from the Drive.
+5. Backup on Windows: choose a folder with a few files; they upload under Backups/<name>. Re-run: nothing is uploaded twice. "Back up everything again" re-queues.
+6. Drive build has no Chats tab; Cloudora (full) has Drive + Chats.
+7. Chat: long-press a received photo/file -> "Save to Drive" -> a file appears in Drive folder "From chat".
+8. Chat: long-press your own text message -> Edit -> the edited text shows in the official Telegram app too.
+9. Chat header magnifier: search finds messages; tapping a file result opens it.

@@ -1,6 +1,27 @@
 # Changelog
 
-## Unreleased - Phase 11 + 12 (chat client, `full` edition only)
+## Unreleased - Phase 13 (two apps, Drive home, auto backup, chat extras)
+
+### Fixed
+- CI now builds BOTH apps on every run and in the release workflow: Cloudora Drive
+  (`com.cloudora.drive`, artifacts `cloudora-drive-*`) and Cloudora = Drive + Chat
+  (`com.cloudora.app`, artifacts `cloudora-full-*`). Before, only Drive was built unless the
+  `edition` input was chosen by hand. Release assets are `Cloudora-Drive-<v>-...` and `Cloudora-<v>-...`.
+
+### Added
+- Drive home screen: storage summary, category cards (Images, Videos, Audio, Documents, Archives,
+  Starred, Recent, Large, Downloads, Trash) with counts, recent files and folders. "Home" and
+  "All files" are separate entries.
+- Auto backup (both apps): choose folders (camera/pictures presets on Android, any folder on
+  Windows); new or changed files are queued into `Backups/<folder>/...`. Runs while the app is
+  open, when it returns to the foreground and every 10 minutes. Never deletes anything. Android
+  asks for photo/video access when you switch it on.
+- Cloudora (Drive + Chat): Save to Drive from a chat file (goes to `From chat`), edit your own
+  text messages, search inside a chat.
+- Not built, on purpose: ghost mode, hiding typing/online status and keeping self-destructing
+  content are forbidden by Telegram's API Terms (section 1.4); see docs/CHAT.md.
+
+## Phase 11 + 12 (chat client, `full` edition only)
 
 ### Added
 - Chats tab in the `full` edition (Cloudora, `com.cloudora.app`): chat list with search, unread badges

@@ -6,9 +6,11 @@ import 'package:flutter/services.dart';
 import '../../domain/chat/chat_gateway.dart';
 import '../../domain/chat/chat_models.dart';
 import '../../l10n/app_localizations.dart';
+import '../../app/app_scope.dart';
 import '../files/file_picker_port.dart';
 import 'chat_labels.dart';
 import 'chat_media.dart';
+import 'chat_search_page.dart';
 import 'conversation_controller.dart';
 
 /// One open chat: header, messages and the composer.
@@ -71,6 +73,7 @@ class _ConversationViewState extends State<ConversationView> {
       ConversationNotice.sendFailed => l.chatSendFailed,
       ConversationNotice.deleteFailed => l.chatDeleteFailed,
       ConversationNotice.olderFailed => l.chatLoadFailed,
+      ConversationNotice.editFailed => l.chatEditFailed,
     };
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
@@ -85,6 +88,23 @@ class _ConversationViewState extends State<ConversationView> {
   Future<void> _attach() async {
     final paths = await widget.picker.pickFiles();
     if (paths.isNotEmpty) await _c.sendFiles(paths);
+  }
+
+  Future<void> _saveToDrive(ChatMessage m) async {
+    final a = m.attachment;
+    final inbox = AppScope.of(context).driveInbox;
+    if (a == null || inbox == null) return;
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(SnackBar(content: Text(l.chatDownloading)));
+    final path = await widget.gateway.localPath(a.fileId);
+    messenger.hideCurrentSnackBar();
+    if (path == null || !inbox.hasListener) {
+      messenger.showSnackBar(SnackBar(content: Text(l.chatSaveFailed)));
+      return;
+    }
+    inbox.add([path]);
+    messenger.showSnackBar(SnackBar(content: Text(l.chatSavedToDrive)));
   }
 
   Future<void> _menu(ChatMessage m) async {
@@ -107,6 +127,18 @@ class _ConversationViewState extends State<ConversationView> {
                 title: Text(l.chatCopy),
                 onTap: () => Navigator.pop(context, 'copy'),
               ),
+            if (m.outgoing && m.kind == MessageKind.text)
+              ListTile(
+                leading: const Icon(Icons.edit_outlined),
+                title: Text(l.chatEdit),
+                onTap: () => Navigator.pop(context, 'edit'),
+              ),
+            if (m.attachment != null && AppScope.of(context).driveInbox != null)
+              ListTile(
+                leading: const Icon(Icons.cloud_upload_outlined),
+                title: Text(l.chatSaveToDrive),
+                onTap: () => Navigator.pop(context, 'drive'),
+              ),
             if (m.outgoing)
               ListTile(
                 leading: const Icon(Icons.delete_outline),
@@ -123,6 +155,34 @@ class _ConversationViewState extends State<ConversationView> {
         _c.setReply(m);
       case 'copy':
         await Clipboard.setData(ClipboardData(text: m.text));
+      case 'edit':
+        final controller = TextEditingController(text: m.text);
+        final edited = await showDialog<String>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(l.chatEdit),
+            content: TextField(
+              controller: controller,
+              autofocus: true,
+              minLines: 1,
+              maxLines: 6,
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(l.cancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, controller.text),
+                child: Text(l.chatSave),
+              ),
+            ],
+          ),
+        );
+        controller.dispose();
+        if (edited != null) await _c.editText(m, edited);
+      case 'drive':
+        await _saveToDrive(m);
       case 'delete':
         final ok = await showDialog<bool>(
           context: context,
@@ -157,6 +217,18 @@ class _ConversationViewState extends State<ConversationView> {
               chat: widget.chat,
               gateway: widget.gateway,
               onBack: widget.onBack,
+              onSearch: () => unawaited(
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => ChatSearchPage(
+                      gateway: widget.gateway,
+                      chat: widget.chat,
+                      onOpen: (m) =>
+                          unawaited(openAttachment(context, widget.gateway, m)),
+                    ),
+                  ),
+                ),
+              ),
             ),
             const Divider(height: 1),
             Expanded(child: _messages(l)),
@@ -297,11 +369,17 @@ class _ConversationViewState extends State<ConversationView> {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.chat, required this.gateway, this.onBack});
+  const _Header({
+    required this.chat,
+    required this.gateway,
+    this.onBack,
+    this.onSearch,
+  });
 
   final ChatSummary chat;
   final ChatGateway gateway;
   final VoidCallback? onBack;
+  final VoidCallback? onSearch;
 
   @override
   Widget build(BuildContext context) {
@@ -332,6 +410,11 @@ class _Header extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
+          ),
+          IconButton(
+            tooltip: l.chatSearchInChat,
+            icon: const Icon(Icons.search),
+            onPressed: onSearch,
           ),
         ],
       ),

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../domain/cache/cache_manager.dart';
 import '../../domain/connectivity/connection_monitor.dart';
+import '../../domain/index/drive_overview.dart';
 import '../../domain/index/file_categories.dart';
 import '../../domain/index/file_query.dart';
 import '../../domain/index/index_exceptions.dart';
@@ -51,12 +52,21 @@ class FilesController extends ChangeNotifier {
     required this.services,
     required this.picker,
     DateTime Function()? clock,
+    this.homeEnabled = false,
   }) : _clock = clock ?? DateTime.now;
 
   final DateTime Function() _clock;
 
   final FilesServices services;
   final FilePickerPort picker;
+
+  /// Shows the category home screen at the root (Drive app only).
+  final bool homeEnabled;
+  bool homeView = false;
+  DriveOverview overview = DriveOverview.empty;
+
+  bool get showingHome =>
+      homeEnabled && homeView && inFolderView && folderId == null;
 
   FilesStatus status = FilesStatus.loading;
   String? folderId;
@@ -148,6 +158,7 @@ class FilesController extends ChangeNotifier {
         return;
       }
       status = FilesStatus.ready;
+      homeView = homeEnabled;
       await _loadFolder();
       if (services.indexRecovered) _notify(FilesNotice.indexRecovered);
       unawaited(refresh(quiet: true));
@@ -238,7 +249,40 @@ class FilesController extends ChangeNotifier {
 
   // ------------------------------------------------------------ navigation
 
+  /// Back to the category home screen.
+  Future<void> goHome() async {
+    homeView = homeEnabled;
+    folderId = null;
+    collection = null;
+    tagId = null;
+    searchText = '';
+    selection.clear();
+    await _loadFolder();
+  }
+
+  Future<DriveOverview> _computeOverview() async {
+    final now = _clock();
+    final all = await services.files.query(
+      const FileQuery(anyFolder: true, limit: 1000000),
+    );
+    final counts = <SmartCollection, int>{};
+    for (final s in SmartCollection.values) {
+      if (s == SmartCollection.missing) continue;
+      counts[s] = await services.files.count(s.toQuery(now));
+    }
+    final recent = await services.files.query(
+      SmartCollection.recent.toQuery(now).copyWith(limit: 6),
+    );
+    return DriveOverview(
+      totalFiles: all.length,
+      totalBytes: all.fold(0, (sum, f) => sum + f.size),
+      counts: counts,
+      recent: recent,
+    );
+  }
+
   Future<void> openFolder(String? id) async {
+    homeView = false;
     folderId = id;
     collection = null;
     tagId = null;
@@ -273,6 +317,7 @@ class FilesController extends ChangeNotifier {
       folders = folderView ? await services.folders.children(id) : const [];
       files = await services.files.query(_currentQuery());
       tags = await services.tags.all();
+      if (showingHome) overview = await _computeOverview();
       fileTags = await services.tags.tagsOfFiles([for (final f in files) f.id]);
       final present = {for (final f in files) f.id};
       selection.removeWhere((x) => !present.contains(x));
@@ -320,6 +365,7 @@ class FilesController extends ChangeNotifier {
   // ------------------------------------------------- views, search, sort
 
   Future<void> showCollection(SmartCollection? c) async {
+    homeView = false;
     collection = c;
     tagId = null;
     searchText = '';
@@ -328,6 +374,7 @@ class FilesController extends ChangeNotifier {
   }
 
   Future<void> showTag(String? id) async {
+    homeView = false;
     tagId = id;
     collection = null;
     searchText = '';
@@ -670,10 +717,30 @@ class FilesController extends ChangeNotifier {
 
   /// Queues uploads for local files: from the picker, a drag-and-drop onto the
   /// window, or the Android share sheet. Goes into the folder being shown.
-  Future<void> uploadPaths(List<String> paths) async {
+  Future<void> uploadPaths(List<String> paths) =>
+      _enqueueAll(paths, () async => inFolderView ? folderId : null);
+
+  /// Uploads local files into a named Drive folder (created when missing),
+  /// e.g. "From chat" for files saved from a conversation.
+  Future<void> uploadPathsToFolder(
+    List<String> paths,
+    List<String> segments,
+  ) => _enqueueAll(paths, () => services.folders.ensurePath(segments));
+
+  Future<void> _enqueueAll(
+    List<String> paths,
+    Future<String?> Function() target,
+  ) async {
     if (paths.isEmpty) return;
     if (status != FilesStatus.ready) {
       _notify(FilesNotice.storageNotReady);
+      return;
+    }
+    final String? targetId;
+    try {
+      targetId = await target();
+    } on Object {
+      _notify(FilesNotice.actionFailed);
       return;
     }
     var started = 0;
@@ -684,7 +751,7 @@ class FilesController extends ChangeNotifier {
           path,
           // Uploads from a collection, tag or search view go to the top level,
           // not to a folder that is not on screen.
-          folderId: inFolderView ? folderId : null,
+          folderId: targetId,
         );
         started++;
       } on TransferRejected catch (e) {

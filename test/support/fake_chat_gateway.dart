@@ -100,6 +100,26 @@ class FakeChatGateway implements ChatGateway {
     return message(nextId++, chatId: chatId, outgoing: true, text: path);
   }
 
+  var failEdit = false;
+  final edited = <String>[];
+
+  @override
+  Future<ChatMessage> editText(int chatId, int messageId, String text) async {
+    if (failEdit) throw StateError('no');
+    edited.add(text);
+    return message(messageId, chatId: chatId, outgoing: true, text: text);
+  }
+
+  @override
+  Future<List<ChatMessage>> search(
+    int chatId,
+    String query, {
+    int limit = 50,
+  }) async => [
+    for (final m in pages)
+      if (m.text.contains(query)) m,
+  ];
+
   @override
   Future<void> markRead(int chatId, List<int> ids) async => read.addAll(ids);
 

@@ -12,10 +12,19 @@ The `full` edition adds a **Chats** tab to the Drive. The Drive-only build conta
 * The Cloudora storage channel is hidden everywhere in the chat, so files in the drive cannot be
   changed or deleted from here.
 
+## Also in the chat
+* **Save to Drive**: long-press (or right-click) a file, photo or video and choose it; the file is
+  uploaded into the Drive folder `From chat`.
+* **Edit** your own text messages, and **search** inside a chat (magnifier in the chat header).
+
 ## Not built (deliberately)
-* **Ghost mode** (hiding read receipts / online status) and **keeping deleted messages locally**:
-  these work against what other people expect from Telegram and may conflict with Telegram's API
-  terms. They will not be added until the current terms have been checked and allow it.
+Telegram's API Terms of Service (https://core.telegram.org/api/terms, section 1.4) forbid, for
+third-party apps: tampering with message read status ("ghost mode"), preventing typing status from
+being sent, preventing last-seen/online status from showing correctly, and preventing
+self-destructing content from disappearing. Therefore Cloudora has **no ghost mode, no hidden
+typing/online status and no retention of self-destructing messages**, and will not get them.
+* **Keeping ordinary deleted messages locally**: the Terms do not mention it, but it works against
+  what the other person expects when they delete a message, so it is not built either.
 * **Saving protected content** (channels that forbid saving or forwarding): never.
 * Secret chats, calls, stories, stickers sending, polls: out of scope for the lightweight client.
 

@@ -83,6 +83,12 @@ if [ "$PLATFORM" = "android" ]; then
   fi
   sed -i "s#android:label=\"cloudora\"#android:label=\"$LABEL\"#" "$MANIFEST"
 
+  # Auto-backup reads photos and videos (runtime permission, asked on demand).
+  if ! grep -q 'android.permission.READ_MEDIA_IMAGES' "$MANIFEST"; then
+    sed -i 's#<application#<uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />\n    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />\n    <application#' "$MANIFEST"
+  fi
+  grep -q 'android.permission.READ_MEDIA_IMAGES' "$MANIFEST" || fail "Media read permission was not added."
+
   # Installed application id of this edition (the namespace stays $APP_ID).
   GRADLE_FILE=""
   for candidate in android/app/build.gradle.kts android/app/build.gradle; do

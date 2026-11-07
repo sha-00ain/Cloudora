@@ -73,24 +73,44 @@ jobs:
           fi
 
   android:
-    name: Android
+    name: Android (Cloudora Drive)
     needs: gate
     uses: ./.github/workflows/android.yml
     with:
       embed_credentials: ${{ inputs.embed_credentials }}
+      edition: drive
+    secrets: inherit
+
+  android-full:
+    name: Android (Cloudora)
+    needs: gate
+    uses: ./.github/workflows/android.yml
+    with:
+      embed_credentials: ${{ inputs.embed_credentials }}
+      edition: full
     secrets: inherit
 
   windows:
-    name: Windows
+    name: Windows (Cloudora Drive)
     needs: gate
     uses: ./.github/workflows/windows.yml
     with:
       embed_credentials: ${{ inputs.embed_credentials }}
+      edition: drive
+    secrets: inherit
+
+  windows-full:
+    name: Windows (Cloudora)
+    needs: gate
+    uses: ./.github/workflows/windows.yml
+    with:
+      embed_credentials: ${{ inputs.embed_credentials }}
+      edition: full
     secrets: inherit
 
   package:
     name: Sign, checksum, draft release
-    needs: [android, windows]
+    needs: [android, windows, android-full, windows-full]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -106,8 +126,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p in out
-          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" -n cloudora-android-apk -D in/android
-          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" -n cloudora-windows-x64 -D in/windows
+          for ed in drive full; do
+            gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" -n "cloudora-$ed-android-apk" -D "in/$ed/android"
+            gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" -n "cloudora-$ed-windows-x64" -D "in/$ed/windows"
+          done
           find in -type f | sort
 
       - name: Sign the Android APK (when signing secrets exist)
@@ -118,32 +140,39 @@ jobs:
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          SRC="in/android/cloudora-android-arm64-release.apk"
-          DEST="out/Cloudora-$VERSION-android-arm64.apk"
-          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASS" ]; then
-            echo "::warning::Android signing secrets are not set. The APK keeps Flutter's DEBUG signature: fine for testing, NOT for distribution. See docs/SIGNING.md."
-            cp "$SRC" "${DEST%.apk}-DEBUG-SIGNED.apk"
-            echo "signed=false" >> "$GITHUB_ENV"
-          else
-            BT="$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -n 1)"
-            KS="$RUNNER_TEMP/release.jks"
-            umask 077
-            printf '%s' "$KS_B64" | base64 -d > "$KS"
-            "$BT/zipalign" -p -f 4 "$SRC" "$RUNNER_TEMP/aligned.apk"
-            export KS_PASS KEY_PASS
-            "$BT/apksigner" sign --ks "$KS" --ks-key-alias "$KEY_ALIAS" \
-              --ks-pass env:KS_PASS --key-pass env:KEY_PASS \
-              --out "$DEST" "$RUNNER_TEMP/aligned.apk"
-            "$BT/apksigner" verify --verbose --print-certs "$DEST" | grep -E "Verifies|Signer #1 certificate (DN|SHA-256)"
-            rm -f "$KS"
-            echo "signed=true" >> "$GITHUB_ENV"
-          fi
+          signed_all=true
+          for ed in drive full; do
+            SRC="in/$ed/android/cloudora-android-arm64-release.apk"
+            NAME=Cloudora; [ "$ed" = "drive" ] && NAME=Cloudora-Drive
+            DEST="out/$NAME-$VERSION-android-arm64.apk"
+            if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASS" ]; then
+              echo "::warning::Android signing secrets are not set. The APK keeps Flutter's DEBUG signature: fine for testing, NOT for distribution. See docs/SIGNING.md."
+              cp "$SRC" "${DEST%.apk}-DEBUG-SIGNED.apk"
+              signed_all=false
+            else
+              BT="$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -n 1)"
+              KS="$RUNNER_TEMP/release.jks"
+              umask 077
+              printf '%s' "$KS_B64" | base64 -d > "$KS"
+              "$BT/zipalign" -p -f 4 "$SRC" "$RUNNER_TEMP/aligned.apk"
+              export KS_PASS KEY_PASS
+              "$BT/apksigner" sign --ks "$KS" --ks-key-alias "$KEY_ALIAS" \
+                --ks-pass env:KS_PASS --key-pass env:KEY_PASS \
+                --out "$DEST" "$RUNNER_TEMP/aligned.apk"
+              "$BT/apksigner" verify --verbose --print-certs "$DEST" | grep -E "Verifies|Signer #1 certificate (DN|SHA-256)"
+              rm -f "$KS"
+            fi
+          done
+          echo "signed=$signed_all" >> "$GITHUB_ENV"
 
       - name: Windows ZIP
         run: |
           set -euo pipefail
-          unzip -p in/windows/cloudora-windows-x64.zip cloudora.exe > /dev/null  # integrity probe
-          cp in/windows/cloudora-windows-x64.zip "out/Cloudora-$VERSION-windows-x64.zip"
+          for ed in drive full; do
+            unzip -p "in/$ed/windows/cloudora-windows-x64.zip" cloudora.exe > /dev/null  # integrity probe
+            NAME=Cloudora; [ "$ed" = "drive" ] && NAME=Cloudora-Drive
+            cp "in/$ed/windows/cloudora-windows-x64.zip" "out/$NAME-$VERSION-windows-x64.zip"
+          done
 
       - name: Notices, notes and checksums
         run: |

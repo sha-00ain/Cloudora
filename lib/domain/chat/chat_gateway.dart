@@ -63,6 +63,12 @@ abstract interface class ChatGateway {
     int? replyTo,
   });
 
+  /// Changes the text of a message the user sent. Returns the new version.
+  Future<ChatMessage> editText(int chatId, int messageId, String text);
+
+  /// Messages of one chat that contain [query], newest first.
+  Future<List<ChatMessage>> search(int chatId, String query, {int limit = 50});
+
   Future<void> markRead(int chatId, List<int> messageIds);
 
   /// Deletes messages the user sent, for everyone.

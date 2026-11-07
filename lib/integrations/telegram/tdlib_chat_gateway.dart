@@ -366,6 +366,48 @@ class TdlibChatGateway implements ChatGateway {
   }
 
   @override
+  Future<ChatMessage> editText(int chatId, int messageId, String text) async {
+    final m = await _request(<String, dynamic>{
+      '@type': 'editMessageText',
+      'chat_id': chatId,
+      'message_id': messageId,
+      'input_message_content': <String, dynamic>{
+        '@type': 'inputMessageText',
+        'text': <String, dynamic>{'@type': 'formattedText', 'text': text},
+      },
+    });
+    return _sent(m);
+  }
+
+  @override
+  Future<List<ChatMessage>> search(
+    int chatId,
+    String query, {
+    int limit = 50,
+  }) async {
+    if (query.trim().isEmpty) return const [];
+    final r = await _request(<String, dynamic>{
+      '@type': 'searchChatMessages',
+      'chat_id': chatId,
+      'query': query,
+      'from_message_id': 0,
+      'offset': 0,
+      'limit': limit,
+      'filter': <String, dynamic>{'@type': 'searchMessagesFilterEmpty'},
+    });
+    final list = r['messages'];
+    final out = <ChatMessage>[];
+    if (list is List) {
+      for (final m in list) {
+        if (m is! Map) continue;
+        final msg = await _map(m.cast<String, dynamic>());
+        if (msg != null) out.add(msg);
+      }
+    }
+    return out;
+  }
+
+  @override
   Future<void> markRead(int chatId, List<int> messageIds) async {
     if (messageIds.isEmpty) return;
     try {
