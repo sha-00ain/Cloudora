@@ -23,14 +23,15 @@ const _tiles = <(SmartCollection, IconData, Color)>[
   (SmartCollection.trash, Icons.delete_outline, Color(0xFF616161)),
 ];
 
-IconData iconForRecord(FileRecord f) => switch (categoryOf(f.name, f.mimeType)) {
-  FileCategory.image => Icons.image_outlined,
-  FileCategory.video => Icons.movie_outlined,
-  FileCategory.audio => Icons.audiotrack_outlined,
-  FileCategory.document => Icons.description_outlined,
-  FileCategory.archive => Icons.archive_outlined,
-  FileCategory.other => Icons.insert_drive_file_outlined,
-};
+IconData iconForRecord(FileRecord f) =>
+    switch (categoryOf(f.name, f.mimeType)) {
+      FileCategory.image => Icons.image_outlined,
+      FileCategory.video => Icons.movie_outlined,
+      FileCategory.audio => Icons.audiotrack_outlined,
+      FileCategory.document => Icons.description_outlined,
+      FileCategory.archive => Icons.archive_outlined,
+      FileCategory.other => Icons.insert_drive_file_outlined,
+    };
 
 /// The Drive landing screen: storage summary, category cards, recent files
 /// and folders, all one tap away.

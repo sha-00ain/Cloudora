@@ -722,10 +722,8 @@ class FilesController extends ChangeNotifier {
 
   /// Uploads local files into a named Drive folder (created when missing),
   /// e.g. "From chat" for files saved from a conversation.
-  Future<void> uploadPathsToFolder(
-    List<String> paths,
-    List<String> segments,
-  ) => _enqueueAll(paths, () => services.folders.ensurePath(segments));
+  Future<void> uploadPathsToFolder(List<String> paths, List<String> segments) =>
+      _enqueueAll(paths, () => services.folders.ensurePath(segments));
 
   Future<void> _enqueueAll(
     List<String> paths,

@@ -53,7 +53,9 @@ Future<({CloudoraDatabase db, bool recovered})> openIndexDatabase() async {
 /// signing out removes them together with the rest of the account's data.
 Future<BackupStore> createBackupStore() async {
   final support = await getApplicationSupportDirectory();
-  return FileBackupStore(Directory(p.join(support.path, _indexDirName, 'backup')));
+  return FileBackupStore(
+    Directory(p.join(support.path, _indexDirName, 'backup')),
+  );
 }
 
 /// The chat client (full edition). It only needs the id of the Cloudora
