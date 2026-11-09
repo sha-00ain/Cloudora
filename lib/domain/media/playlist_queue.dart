@@ -1,6 +1,6 @@
 import 'dart:math';
 
-enum RepeatMode { off, all, one }
+enum PlaylistRepeat { off, all, one }
 
 /// Order of play for the music player: next / previous, shuffle and repeat.
 /// Pure logic; it only knows ids.
@@ -19,7 +19,7 @@ final class PlaylistQueue {
   late int _pos;
 
   bool _shuffle = false;
-  RepeatMode repeat = RepeatMode.off;
+  PlaylistRepeat repeat = PlaylistRepeat.off;
 
   List<String> get ids => _ids;
   bool get shuffle => _shuffle;
@@ -58,12 +58,12 @@ final class PlaylistQueue {
   /// (a track just finished) repeat-one plays the same track again; a tap on
   /// "next" always moves on.
   String? next({bool auto = false}) {
-    if (auto && repeat == RepeatMode.one) return current;
+    if (auto && repeat == PlaylistRepeat.one) return current;
     if (_pos + 1 < _order.length) {
       _pos++;
       return current;
     }
-    if (repeat == RepeatMode.all) {
+    if (repeat == PlaylistRepeat.all) {
       _pos = 0;
       return current;
     }
@@ -75,7 +75,7 @@ final class PlaylistQueue {
   String previous() {
     if (_pos > 0) {
       _pos--;
-    } else if (repeat == RepeatMode.all) {
+    } else if (repeat == PlaylistRepeat.all) {
       _pos = _order.length - 1;
     }
     return current;

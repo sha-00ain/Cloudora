@@ -763,9 +763,15 @@ class _FilesPageState extends State<FilesPage> {
               if (v == 'view') c.toggleGrid();
               if (v == 'cache') _showCache();
               if (v == 'keys') _showShortcuts();
-              if (v == 'storage') _openTool(StorageAnalyticsPage(controller: c));
-              if (v == 'duplicates') _openTool(DuplicatesPage(controller: c));
-              if (v == 'music') _openMusic();
+              if (v == 'storage') {
+                _openTool(StorageAnalyticsPage(controller: c));
+              }
+              if (v == 'duplicates') {
+                _openTool(DuplicatesPage(controller: c));
+              }
+              if (v == 'music') {
+                _openMusic();
+              }
             },
             itemBuilder: (context) => [
               if (c.inFolderView)

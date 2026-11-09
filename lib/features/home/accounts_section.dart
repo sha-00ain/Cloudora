@@ -27,6 +27,7 @@ class _AccountsSectionState extends State<AccountsSection> {
   void _sync(AuthState state) {
     if (state is! AuthAuthorized) return;
     final a = state.account;
+    if (a == null) return;
     widget.accounts.rememberActive(label: a.displayName, phone: a.phoneNumber);
   }
 

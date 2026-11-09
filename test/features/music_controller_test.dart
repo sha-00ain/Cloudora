@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/files_fixture.dart';
 import '../support/index_harness.dart';
-import '../support/transfer_fakes.dart';
 
 void main() {
   late FilesFixture fx;
@@ -98,10 +97,10 @@ void main() {
     m.toggleShuffle();
     expect(m.queue.shuffle, isTrue);
     m.cycleRepeat();
-    expect(m.queue.repeat, RepeatMode.all);
+    expect(m.queue.repeat, PlaylistRepeat.all);
     m.cycleRepeat();
     m.cycleRepeat();
-    expect(m.queue.repeat, RepeatMode.off);
+    expect(m.queue.repeat, PlaylistRepeat.off);
     m.dispose();
   });
 }

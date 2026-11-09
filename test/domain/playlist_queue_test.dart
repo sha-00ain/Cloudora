@@ -19,14 +19,14 @@ void main() {
   test('previous stays on the first track unless repeat-all', () {
     final p = q();
     expect(p.previous(), 'a');
-    p.repeat = RepeatMode.all;
+    p.repeat = PlaylistRepeat.all;
     expect(p.previous(), 'c');
   });
 
   test('repeat all wraps; repeat one repeats only when a track ends', () {
-    final p = q(start: 2)..repeat = RepeatMode.all;
+    final p = q(start: 2)..repeat = PlaylistRepeat.all;
     expect(p.next(), 'a');
-    p.repeat = RepeatMode.one;
+    p.repeat = PlaylistRepeat.one;
     expect(p.next(auto: true), 'a');
     expect(p.next(), 'b', reason: 'a tap on next still moves on');
   });

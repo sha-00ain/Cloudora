@@ -99,7 +99,9 @@ class _ChatsTabState extends State<ChatsTab> {
           gateway: _gateway,
           onOpen: _open,
         );
-        if (box.maxWidth < _wide) return list;
+        if (box.maxWidth < _wide) {
+          return list;
+        }
         return Row(
           children: [
             SizedBox(width: 340, child: list),

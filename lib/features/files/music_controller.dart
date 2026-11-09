@@ -66,7 +66,7 @@ class MusicController extends ChangeNotifier {
   }
 
   void cycleRepeat() {
-    queue.repeat = RepeatMode.values[(queue.repeat.index + 1) % 3];
+    queue.repeat = PlaylistRepeat.values[(queue.repeat.index + 1) % 3];
     _notify();
   }
 

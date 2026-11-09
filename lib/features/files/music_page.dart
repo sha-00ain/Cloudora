@@ -108,9 +108,9 @@ class _MusicPageState extends State<MusicPage> {
                   IconButton(
                     key: const Key('music-repeat'),
                     tooltip: l.musicRepeat,
-                    isSelected: c.queue.repeat != RepeatMode.off,
+                    isSelected: c.queue.repeat != PlaylistRepeat.off,
                     icon: Icon(
-                      c.queue.repeat == RepeatMode.one
+                      c.queue.repeat == PlaylistRepeat.one
                           ? Icons.repeat_one
                           : Icons.repeat,
                     ),

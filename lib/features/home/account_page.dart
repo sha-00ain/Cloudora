@@ -96,7 +96,7 @@ class _AccountPageState extends State<AccountPage> {
     final auth = AppScope.of(context).auth;
 
     return ListenableBuilder(
-      listenable: Listenable.merge([auth, if (_profile != null) _profile!]),
+      listenable: Listenable.merge([auth, ?_profile]),
       builder: (context, _) {
         final state = auth.state;
         final account = state is AuthAuthorized ? state.account : null;

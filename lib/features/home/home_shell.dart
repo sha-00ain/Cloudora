@@ -66,11 +66,10 @@ class _HomeShellState extends State<HomeShell> {
     final accounts = scope.accounts;
     final state = scope.auth.state;
     if (accounts == null || state is! AuthAuthorized) return;
+    final info = state.account;
+    if (info == null) return;
     unawaited(
-      accounts.rememberActive(
-        label: state.account.displayName,
-        phone: state.account.phoneNumber,
-      ),
+      accounts.rememberActive(label: info.displayName, phone: info.phoneNumber),
     );
   }
 
