@@ -87,8 +87,7 @@ class PasscodeService extends ChangeNotifier {
     return left.isNegative || left == Duration.zero ? null : left;
   }
 
-  static bool isValidFormat(String pin) =>
-      RegExp(r'^\d{4,8}$').hasMatch(pin);
+  static bool isValidFormat(String pin) => RegExp(r'^\d{4,8}$').hasMatch(pin);
 
   /// Reads the saved passcode; the app starts locked when there is one.
   Future<void> load() async {

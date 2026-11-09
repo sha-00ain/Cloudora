@@ -37,10 +37,11 @@ DateTime _date(Object? seconds) =>
       );
     case 'messagePhoto':
       final photo = _map(content['photo']);
-      final sizes = (photo?['sizes'] is List ? photo!['sizes'] as List : const [])
-          .map(_map)
-          .whereType<Map<String, dynamic>>()
-          .toList();
+      final sizes =
+          (photo?['sizes'] is List ? photo!['sizes'] as List : const [])
+              .map(_map)
+              .whereType<Map<String, dynamic>>()
+              .toList();
       if (sizes.isEmpty) {
         return (kind: MessageKind.photo, text: caption(), attachment: null);
       }
@@ -85,7 +86,9 @@ DateTime _date(Object? seconds) =>
         text: caption(),
         attachment: ChatAttachment(
           fileId: id,
-          name: _str(v['file_name']).isEmpty ? 'video.mp4' : _str(v['file_name']),
+          name: _str(v['file_name']).isEmpty
+              ? 'video.mp4'
+              : _str(v['file_name']),
           size: _int(f?['size']) ?? 0,
           mime: _str(v['mime_type']),
           previewFileId: _int(_map(_map(v['thumbnail'])?['file'])?['id']),
@@ -152,7 +155,11 @@ DateTime _date(Object? seconds) =>
       );
     case 'messageSticker':
       final s = _map(content['sticker']);
-      return (kind: MessageKind.sticker, text: _str(s?['emoji']), attachment: null);
+      return (
+        kind: MessageKind.sticker,
+        text: _str(s?['emoji']),
+        attachment: null,
+      );
   }
   return (kind: MessageKind.other, text: '', attachment: null);
 }
@@ -187,7 +194,9 @@ ChatSummary? mapChat(
   var canSend = true;
   switch (type['@type']) {
     case 'chatTypePrivate':
-      kind = _int(type['user_id']) == meId ? ChatKind.savedMessages : ChatKind.person;
+      kind = _int(type['user_id']) == meId
+          ? ChatKind.savedMessages
+          : ChatKind.person;
     case 'chatTypeBasicGroup':
       kind = ChatKind.group;
     case 'chatTypeSupergroup':
@@ -238,7 +247,9 @@ ChatMessage? mapMessage(Map<String, dynamic> m, {required String senderName}) {
     kind: content.kind,
     text: content.text,
     attachment: content.attachment,
-    replyToId: reply?['@type'] == 'messageReplyToMessage' ? _int(reply?['message_id']) : null,
+    replyToId: reply?['@type'] == 'messageReplyToMessage'
+        ? _int(reply?['message_id'])
+        : null,
     state: sending == 'messageSendingStateFailed'
         ? SendState.failed
         : sending == 'messageSendingStatePending'

@@ -96,18 +96,19 @@ final class ChatMessage {
   final int? replyToId;
   final SendState state;
 
-  ChatMessage copyWith({int? id, SendState? state, String? text}) => ChatMessage(
-    id: id ?? this.id,
-    chatId: chatId,
-    senderName: senderName,
-    outgoing: outgoing,
-    date: date,
-    kind: kind,
-    text: text ?? this.text,
-    attachment: attachment,
-    replyToId: replyToId,
-    state: state ?? this.state,
-  );
+  ChatMessage copyWith({int? id, SendState? state, String? text}) =>
+      ChatMessage(
+        id: id ?? this.id,
+        chatId: chatId,
+        senderName: senderName,
+        outgoing: outgoing,
+        date: date,
+        kind: kind,
+        text: text ?? this.text,
+        attachment: attachment,
+        replyToId: replyToId,
+        state: state ?? this.state,
+      );
 }
 
 /// A person from the user's Telegram contacts.

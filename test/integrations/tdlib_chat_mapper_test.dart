@@ -154,10 +154,14 @@ void main() {
     };
 
     test('reads the send time from scheduling_state', () {
-      final m = mapScheduled(msg(state: {
-        '@type': 'messageSchedulingStateSendAtDate',
-        'send_date': 1800000000,
-      }))!;
+      final m = mapScheduled(
+        msg(
+          state: {
+            '@type': 'messageSchedulingStateSendAtDate',
+            'send_date': 1800000000,
+          },
+        ),
+      )!;
       expect(m.id, 77);
       expect(m.chatId, 5);
       expect(m.text, 'later');
@@ -172,7 +176,9 @@ void main() {
 
     test('"send when online" messages are not supported', () {
       expect(
-        mapScheduled(msg(state: {'@type': 'messageSchedulingStateSendWhenOnline'})),
+        mapScheduled(
+          msg(state: {'@type': 'messageSchedulingStateSendWhenOnline'}),
+        ),
         isNull,
       );
     });
@@ -182,4 +188,3 @@ void main() {
     });
   });
 }
-

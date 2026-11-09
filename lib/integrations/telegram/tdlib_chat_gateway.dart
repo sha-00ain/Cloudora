@@ -59,7 +59,10 @@ class TdlibChatGateway implements ChatGateway {
     final cached = _userNames[id];
     if (cached != null) return cached;
     try {
-      final u = await _request(<String, dynamic>{'@type': 'getUser', 'user_id': id});
+      final u = await _request(<String, dynamic>{
+        '@type': 'getUser',
+        'user_id': id,
+      });
       final name = '${u['first_name'] ?? ''} ${u['last_name'] ?? ''}'.trim();
       return _userNames[id] = name;
     } on Object {
@@ -114,10 +117,14 @@ class TdlibChatGateway implements ChatGateway {
           final pos = u['position'];
           if (chat != null && pos is Map) {
             final list = <dynamic>[
-              ...(chat['positions'] is List ? chat['positions'] as List : const []),
+              ...(chat['positions'] is List
+                  ? chat['positions'] as List
+                  : const []),
             ];
             final type = (pos['list'] as Map?)?['@type'];
-            list.removeWhere((p) => p is Map && (p['list'] as Map?)?['@type'] == type);
+            list.removeWhere(
+              (p) => p is Map && (p['list'] as Map?)?['@type'] == type,
+            );
             list.add(pos);
             chat['positions'] = list;
             await _emitChat(id as int);
@@ -154,7 +161,8 @@ class TdlibChatGateway implements ChatGateway {
           final m = u['message'];
           if (m is Map) {
             final msg = await _map(m.cast<String, dynamic>());
-            if (msg != null && !_events.isClosed) _events.add(MessageAdded(msg));
+            if (msg != null && !_events.isClosed)
+              _events.add(MessageAdded(msg));
           }
         case 'updateMessageContent':
           final chatId = u['chat_id'];
@@ -166,7 +174,8 @@ class TdlibChatGateway implements ChatGateway {
               'message_id': messageId,
             });
             final msg = await _map(m);
-            if (msg != null && !_events.isClosed) _events.add(MessageChanged(msg));
+            if (msg != null && !_events.isClosed)
+              _events.add(MessageChanged(msg));
           }
         case 'updateMessageSendSucceeded':
         case 'updateMessageSendFailed':
@@ -177,14 +186,20 @@ class TdlibChatGateway implements ChatGateway {
             if (msg != null && !_events.isClosed) {
               final failed = u['@type'] == 'updateMessageSendFailed';
               _events.add(
-                MessageSettled(old, failed ? msg.copyWith(state: SendState.failed) : msg),
+                MessageSettled(
+                  old,
+                  failed ? msg.copyWith(state: SendState.failed) : msg,
+                ),
               );
             }
           }
         case 'updateDeleteMessages':
           final chatId = u['chat_id'];
           final ids = u['message_ids'];
-          if (chatId is int && ids is List && u['is_permanent'] == true && !_events.isClosed) {
+          if (chatId is int &&
+              ids is List &&
+              u['is_permanent'] == true &&
+              !_events.isClosed) {
             _events.add(MessagesDeleted(chatId, ids.whereType<int>().toList()));
           }
       }
@@ -227,7 +242,10 @@ class TdlibChatGateway implements ChatGateway {
         var chat = _chats[id];
         if (chat == null) {
           try {
-            chat = await _request(<String, dynamic>{'@type': 'getChat', 'chat_id': id});
+            chat = await _request(<String, dynamic>{
+              '@type': 'getChat',
+              'chat_id': id,
+            });
             _chats[id] = chat;
           } on TdError {
             continue;
@@ -268,7 +286,10 @@ class TdlibChatGateway implements ChatGateway {
         var chat = _chats[id];
         if (chat == null) {
           try {
-            chat = await _request(<String, dynamic>{'@type': 'getChat', 'chat_id': id});
+            chat = await _request(<String, dynamic>{
+              '@type': 'getChat',
+              'chat_id': id,
+            });
             _chats[id] = chat;
           } on TdError {
             continue;
@@ -319,8 +340,7 @@ class TdlibChatGateway implements ChatGateway {
         if (u == null) continue;
         final userId = (u['id'] as num?)?.toInt();
         if (userId == null) continue;
-        final name =
-            '${u['first_name'] ?? ''} ${u['last_name'] ?? ''}'.trim();
+        final name = '${u['first_name'] ?? ''} ${u['last_name'] ?? ''}'.trim();
         final names = (u['usernames'] as Map?)?['active_usernames'];
         final phone = u['phone_number'];
         out.add(
@@ -365,7 +385,10 @@ class TdlibChatGateway implements ChatGateway {
   @override
   Future<void> close(int chatId) async {
     try {
-      await _request(<String, dynamic>{'@type': 'closeChat', 'chat_id': chatId});
+      await _request(<String, dynamic>{
+        '@type': 'closeChat',
+        'chat_id': chatId,
+      });
     } on TdError {
       // ignore
     }
@@ -391,7 +414,8 @@ class TdlibChatGateway implements ChatGateway {
       final got = <Map<String, dynamic>>[
         if (list is List)
           for (final m in list)
-            if (m is Map && m['id'] != beforeMessageId) m.cast<String, dynamic>(),
+            if (m is Map && m['id'] != beforeMessageId)
+              m.cast<String, dynamic>(),
       ];
       if (got.length > best.length) best = got;
       // TDLib may answer from its local cache first; ask again for more.
@@ -414,7 +438,10 @@ class TdlibChatGateway implements ChatGateway {
 
   Map<String, dynamic>? _reply(int? id) => id == null
       ? null
-      : <String, dynamic>{'@type': 'inputMessageReplyToMessage', 'message_id': id};
+      : <String, dynamic>{
+          '@type': 'inputMessageReplyToMessage',
+          'message_id': id,
+        };
 
   @override
   Future<ChatMessage> sendText(int chatId, String text, {int? replyTo}) async {
@@ -638,7 +665,9 @@ class TdlibChatGateway implements ChatGateway {
       }, timeout: const Duration(minutes: 10));
       final local = r['local'];
       final done = local is Map && local['is_downloading_completed'] == true;
-      final path = local is Map && local['path'] is String ? local['path'] as String : '';
+      final path = local is Map && local['path'] is String
+          ? local['path'] as String
+          : '';
       if (done && path.isNotEmpty) return path;
       if (!wait) {
         // Start fetching in the background; the caller can ask again later.

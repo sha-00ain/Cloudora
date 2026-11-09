@@ -21,13 +21,17 @@ class PasscodePage extends StatelessWidget {
 
   Future<void> _enterNew(BuildContext context) async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => _PinEntryPage(service: service, mode: _Mode.create)),
+      MaterialPageRoute<void>(
+        builder: (_) => _PinEntryPage(service: service, mode: _Mode.create),
+      ),
     );
   }
 
   Future<void> _verifyThen(BuildContext context, _Mode mode) async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => _PinEntryPage(service: service, mode: mode)),
+      MaterialPageRoute<void>(
+        builder: (_) => _PinEntryPage(service: service, mode: mode),
+      ),
     );
   }
 
@@ -76,7 +80,9 @@ class PasscodePage extends StatelessWidget {
                   ListTile(
                     key: Key('autolock-${a.name}'),
                     title: Text(_label(l, a)),
-                    trailing: a == service.autoLock ? const Icon(Icons.check) : null,
+                    trailing: a == service.autoLock
+                        ? const Icon(Icons.check)
+                        : null,
                     onTap: () => service.setAutoLock(a),
                   ),
               ],
@@ -117,7 +123,9 @@ class _PinEntryPageState extends State<_PinEntryPage> {
         if (!ok) {
           final wait = widget.service.waitRemaining;
           setState(() {
-            _error = wait != null ? l.passcodeWait(wait.inSeconds + 1) : l.passcodeWrong;
+            _error = wait != null
+                ? l.passcodeWait(wait.inSeconds + 1)
+                : l.passcodeWrong;
             _pin = '';
           });
           return;
@@ -179,7 +187,11 @@ class _PinEntryPageState extends State<_PinEntryPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(prompt, key: const Key('pin-prompt'), style: theme.textTheme.titleMedium),
+                Text(
+                  prompt,
+                  key: const Key('pin-prompt'),
+                  style: theme.textTheme.titleMedium,
+                ),
                 SizedBox(
                   height: 32,
                   child: _error == null

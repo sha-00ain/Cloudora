@@ -29,10 +29,7 @@ void main() {
 
     test('counts unread of unmuted chats and reacts to updates', () async {
       final g = FakeChatGateway()
-        ..chats = [
-          summary(1, unread: 2),
-          summary(2, unread: 5, muted: true),
-        ];
+        ..chats = [summary(1, unread: 2), summary(2, unread: 5, muted: true)];
       final c = ChatListController(g);
       await c.start();
       expect(c.totalUnread, 2);
@@ -44,22 +41,20 @@ void main() {
   });
 
   group('ConversationController', () {
-    test('loads oldest first, marks incoming read, closes on dispose',
-        () async {
-      final g = FakeChatGateway()
-        ..pages = [
-          message(3, outgoing: true),
-          message(2),
-          message(1),
-        ];
-      final c = ConversationController(g, summary(1));
-      await c.start();
-      expect(c.messages.map((m) => m.id).toList(), [1, 2, 3]);
-      expect(g.read, [2, 1]);
-      c.dispose();
-      await pump();
-      expect(g.closed, 1);
-    });
+    test(
+      'loads oldest first, marks incoming read, closes on dispose',
+      () async {
+        final g = FakeChatGateway()
+          ..pages = [message(3, outgoing: true), message(2), message(1)];
+        final c = ConversationController(g, summary(1));
+        await c.start();
+        expect(c.messages.map((m) => m.id).toList(), [1, 2, 3]);
+        expect(g.read, [2, 1]);
+        c.dispose();
+        await pump();
+        expect(g.closed, 1);
+      },
+    );
 
     test('shows an error state and can retry', () async {
       final g = FakeChatGateway()..failHistory = true;
@@ -86,8 +81,7 @@ void main() {
       c.dispose();
     });
 
-    test('sends text, ignores blanks, and does not send to channels',
-        () async {
+    test('sends text, ignores blanks, and does not send to channels', () async {
       final g = FakeChatGateway();
       final c = ConversationController(g, summary(1));
       await c.start();

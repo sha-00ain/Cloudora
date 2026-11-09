@@ -154,7 +154,9 @@ class ChatListView extends StatelessWidget {
           children: [
             ListTile(
               key: const Key('chat-action-pin'),
-              leading: Icon(chat.pinned ? Icons.push_pin : Icons.push_pin_outlined),
+              leading: Icon(
+                chat.pinned ? Icons.push_pin : Icons.push_pin_outlined,
+              ),
               title: Text(chat.pinned ? l.chatUnpin : l.chatPin),
               onTap: () => Navigator.pop(context, 'pin'),
             ),
@@ -211,7 +213,8 @@ class ChatListView extends StatelessWidget {
       default:
         ok = await controller.setMuted(chat, muteForever);
     }
-    if (!ok) messenger.showSnackBar(SnackBar(content: Text(l.chatActionFailed)));
+    if (!ok)
+      messenger.showSnackBar(SnackBar(content: Text(l.chatActionFailed)));
   }
 
   @override
@@ -253,7 +256,9 @@ class ChatListView extends StatelessWidget {
         } else if (chats.isEmpty) {
           body = Center(
             child: Text(
-              controller.selectedFolderId == null ? l.chatEmpty : l.chatFolderEmpty,
+              controller.selectedFolderId == null
+                  ? l.chatEmpty
+                  : l.chatFolderEmpty,
             ),
           );
         } else {

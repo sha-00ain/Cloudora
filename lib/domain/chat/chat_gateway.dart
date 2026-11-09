@@ -79,7 +79,12 @@ abstract interface class ChatGateway {
   });
 
   Future<ChatMessage> sendText(int chatId, String text, {int? replyTo});
-  Future<ChatMessage> sendFile(int chatId, String path, {String caption = '', int? replyTo});
+  Future<ChatMessage> sendFile(
+    int chatId,
+    String path, {
+    String caption = '',
+    int? replyTo,
+  });
 
   /// Changes the text of a message the user sent. Returns the new version.
   Future<ChatMessage> editText(int chatId, int messageId, String text);

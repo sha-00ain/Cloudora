@@ -35,6 +35,7 @@ class FilesServices {
   final RemoteStorage remote;
   final IndexReconciler reconciler;
   final IndexSnapshotService snapshots;
+
   /// The local index was damaged or belonged to another account and has been
   /// reset; it is rebuilt from Telegram (stars and tags are lost).
   final bool indexRecovered;

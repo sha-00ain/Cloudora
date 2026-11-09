@@ -97,7 +97,11 @@ class _LockScreenState extends State<LockScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.lock_outline, size: 48, color: theme.colorScheme.primary),
+                Icon(
+                  Icons.lock_outline,
+                  size: 48,
+                  color: theme.colorScheme.primary,
+                ),
                 const SizedBox(height: Gaps.md),
                 Text(l.passcodeEnter, style: theme.textTheme.titleMedium),
                 const SizedBox(height: Gaps.sm),

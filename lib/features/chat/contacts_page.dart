@@ -125,10 +125,7 @@ class _ContactsPageState extends State<ContactsPage> {
             ),
             title: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis),
             subtitle: Text(
-              [
-                if (c.username != null) '@${c.username}',
-                ?c.phone,
-              ].join(' · '),
+              [if (c.username != null) '@${c.username}', ?c.phone].join(' · '),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
