@@ -96,17 +96,60 @@ final class ChatMessage {
   final int? replyToId;
   final SendState state;
 
-  ChatMessage copyWith({int? id, SendState? state, String? text}) =>
-      ChatMessage(
-        id: id ?? this.id,
-        chatId: chatId,
-        senderName: senderName,
-        outgoing: outgoing,
-        date: date,
-        kind: kind,
-        text: text ?? this.text,
-        attachment: attachment,
-        replyToId: replyToId,
-        state: state ?? this.state,
-      );
+  ChatMessage copyWith({int? id, SendState? state, String? text}) => ChatMessage(
+    id: id ?? this.id,
+    chatId: chatId,
+    senderName: senderName,
+    outgoing: outgoing,
+    date: date,
+    kind: kind,
+    text: text ?? this.text,
+    attachment: attachment,
+    replyToId: replyToId,
+    state: state ?? this.state,
+  );
+}
+
+/// A person from the user's Telegram contacts.
+final class ContactSummary {
+  const ContactSummary({
+    required this.userId,
+    required this.name,
+    this.username,
+    this.phone,
+    this.avatarFileId,
+  });
+
+  final int userId;
+  final String name;
+  final String? username;
+  final String? phone;
+  final int? avatarFileId;
+}
+
+/// One of the user's Telegram chat folders ("Work", "Family"...).
+final class ChatFolder {
+  const ChatFolder({required this.id, required this.title});
+
+  final int id;
+  final String title;
+}
+
+/// A message waiting to be sent at a later time (Telegram "scheduled message").
+final class ScheduledMessage {
+  const ScheduledMessage({
+    required this.id,
+    required this.chatId,
+    required this.kind,
+    required this.text,
+    required this.sendAt,
+  });
+
+  final int id;
+  final int chatId;
+  final MessageKind kind;
+
+  /// Text or caption; empty for media without a caption.
+  final String text;
+  final DateTime sendAt;
 }

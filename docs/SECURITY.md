@@ -45,6 +45,22 @@ this phase (revisit in Phase 6).
 | Network loss | Handled as a status, not an error; logout reports unconfirmed remote revocation. |
 | End-to-end encryption | Not claimed. Ordinary Telegram cloud chats are not end-to-end encrypted. |
 
+## App passcode lock (Phase 17)
+
+* 4-8 digits; stored only as a salted HMAC-SHA256 (20,000 rounds) in the platform secure storage
+  (`cloudora.passcode.v1`). The digits themselves are never stored or logged.
+* Lock-out: after every 5 wrong tries the app waits 30 s x n.
+* It hides the app screen on this device. It does **not** protect the Telegram account, the files
+  Telegram stores on the device, or app-switcher snapshots, and there is no biometric unlock.
+* If secure storage cannot be read the lock fails open (the app opens) instead of locking the user
+  out of their own data; a forgotten passcode is removed by signing out / clearing app data.
+
+## Per-account keys (Phase 17 fix)
+
+Each account has its own database key (`cloudora.tdlib.db_key.v1[.<account id>]`). Signing out of an
+account deletes only that key. An earlier draft of the multi-account code (never released) used one shared entry, which would have made a sign-out remove
+the key of every account.
+
 ## Secrets handling for contributors
 
 `.gitignore` blocks `.env*`, keystores, `*.session`, `td.binlog`, DLL/SO files.

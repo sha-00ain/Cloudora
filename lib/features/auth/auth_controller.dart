@@ -50,12 +50,28 @@ class AuthController extends ChangeNotifier {
   Future<void> submitPhone(String e164) =>
       _run(() => _gateway.submitPhoneNumber(e164));
 
-  Future<void> submitCode(String code) => _run(() => _gateway.submitCode(code));
+  Future<void> submitCode(String code) =>
+      _run(() => _gateway.submitCode(code));
 
   Future<void> submitPassword(String password) =>
       _run(() => _gateway.submitPassword(password));
 
   Future<void> resendCode() => _run(_gateway.resendCode);
+
+  Future<void> requestQrLogin() => _run(_gateway.requestQrLogin);
+
+  Future<void> submitEmailAddress(String email) =>
+      _run(() => _gateway.submitEmailAddress(email));
+
+  Future<void> submitEmailCode(String code) =>
+      _run(() => _gateway.submitEmailCode(code));
+
+  Future<void> registerAccount(String first, String last) =>
+      _run(() => _gateway.registerAccount(first, last));
+
+  Future<String?> profilePhotoPath() => _gateway.profilePhotoPath();
+
+  Future<void> refreshAccount() => _gateway.refreshAccount();
 
   Future<void> cancelLogin() => _run(_gateway.cancelLogin);
 

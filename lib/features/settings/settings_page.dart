@@ -1,68 +1,153 @@
 import 'package:flutter/material.dart';
 
-import '../../app/app_config.dart';
 import '../../app/app_scope.dart';
 import '../../app/theme/cloudora_theme.dart';
+import '../../domain/auth/auth_state.dart';
 import '../../l10n/app_localizations.dart';
+import '../backup/backup_page.dart';
+import '../home/accounts_section.dart';
+import '../profile/profile_avatar.dart';
+import '../security/devices_page.dart';
+import '../security/privacy_security_page.dart';
+import 'about_page.dart';
+import 'account_settings_page.dart';
+import 'appearance_page.dart';
+import 'data_storage_page.dart';
+import 'language_page.dart';
+import 'settings_widgets.dart';
 
+/// Settings, laid out like Telegram's: your photo, name and number on top,
+/// the accounts, then one coloured row per area.
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
+
+  void _push(BuildContext context, Widget page) => Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => page));
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final settings = AppScope.of(context).settings;
+    final scope = AppScope.of(context);
+    final auth = scope.auth;
 
     return ListenableBuilder(
-      listenable: settings,
+      listenable: Listenable.merge([scope.settings, auth]),
       builder: (context, _) {
-        final language = settings.locale?.languageCode;
+        final state = auth.state;
+        final account = state is AuthAuthorized ? state.account : null;
+        final name = account?.displayName ?? l.accountUnknown;
+        final initial = name.trim().isEmpty
+            ? '?'
+            : String.fromCharCode(name.trim().runes.first).toUpperCase();
         return ListView(
-          padding: const EdgeInsets.all(Gaps.lg),
+          padding: const EdgeInsets.fromLTRB(Gaps.md, Gaps.md, Gaps.md, Gaps.xl),
           children: [
-            Text(l.settingsTitle, style: theme.textTheme.headlineSmall),
-            const SizedBox(height: Gaps.lg),
-            Text(l.themeLabel, style: theme.textTheme.titleSmall),
-            const SizedBox(height: Gaps.sm),
-            SegmentedButton<ThemeMode>(
-              segments: [
-                ButtonSegment(
-                  value: ThemeMode.system,
-                  label: Text(l.themeSystem),
+            Column(
+              children: [
+                ProfileAvatar(
+                  key: ValueKey('settings-avatar-${account?.photoFileId}'),
+                  initial: initial,
+                  hasPhoto: account?.photoFileId != null,
+                  radius: 40,
                 ),
-                ButtonSegment(
-                  value: ThemeMode.light,
-                  label: Text(l.themeLight),
+                const SizedBox(height: Gaps.sm),
+                Text(
+                  name,
+                  key: const Key('settings-name'),
+                  style: theme.textTheme.titleLarge,
                 ),
-                ButtonSegment(value: ThemeMode.dark, label: Text(l.themeDark)),
+                if (account?.phoneNumber != null)
+                  Text(
+                    account!.phoneNumber!,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.outline,
+                    ),
+                  ),
               ],
-              selected: {settings.themeMode},
-              onSelectionChanged: (s) => settings.setThemeMode(s.first),
             ),
             const SizedBox(height: Gaps.lg),
-            Text(l.languageLabel, style: theme.textTheme.titleSmall),
-            const SizedBox(height: Gaps.sm),
-            SegmentedButton<String>(
-              segments: [
-                ButtonSegment(value: 'en', label: Text(l.languageEnglish)),
-                ButtonSegment(value: 'bn', label: Text(l.languageBangla)),
+            if (scope.accounts != null) AccountsSection(accounts: scope.accounts!),
+            SettingsGroup(
+              children: [
+                SettingsRow(
+                  key: const Key('settings-account'),
+                  icon: Icons.person,
+                  color: SettingsColors.blue,
+                  title: l.settingsMenuAccount,
+                  subtitle: l.settingsMenuAccountHint,
+                  onTap: () => _push(context, const AccountSettingsPage()),
+                ),
+                SettingsRow(
+                  key: const Key('settings-appearance'),
+                  icon: Icons.palette,
+                  color: SettingsColors.orange,
+                  title: l.settingsMenuAppearance,
+                  subtitle: l.settingsMenuAppearanceHint,
+                  onTap: () => _push(context, const AppearancePage()),
+                ),
+                SettingsRow(
+                  key: const Key('settings-privacy'),
+                  icon: Icons.vpn_key,
+                  color: SettingsColors.green,
+                  title: l.settingsMenuPrivacy,
+                  subtitle: l.settingsMenuPrivacyHint,
+                  onTap: () => _push(context, const PrivacySecurityPage()),
+                ),
+                if (scope.securityFactory != null)
+                  SettingsRow(
+                    key: const Key('settings-devices'),
+                    icon: Icons.laptop,
+                    color: SettingsColors.teal,
+                    title: l.settingsMenuDevices,
+                    subtitle: l.settingsMenuDevicesHint,
+                    onTap: () => _push(
+                      context,
+                      DevicesPage(gateway: scope.securityFactory!()),
+                    ),
+                  ),
+                SettingsRow(
+                  key: const Key('settings-data'),
+                  icon: Icons.donut_large,
+                  color: SettingsColors.indigo,
+                  title: l.settingsMenuData,
+                  subtitle: l.settingsMenuDataHint,
+                  onTap: () => _push(context, const DataStoragePage()),
+                ),
+                if (scope.backupHub != null)
+                  ValueListenableBuilder(
+                    valueListenable: scope.backupHub!,
+                    builder: (context, runner, _) => SettingsRow(
+                      key: const Key('settings-backup'),
+                      icon: Icons.cloud_upload,
+                      color: SettingsColors.teal,
+                      title: l.settingsMenuBackup,
+                      subtitle: runner == null
+                          ? l.settingsBackupWait
+                          : l.settingsMenuBackupHint,
+                      onTap: runner == null
+                          ? null
+                          : () => _push(context, BackupPage(runner: runner)),
+                    ),
+                  ),
+                SettingsRow(
+                  key: const Key('settings-language'),
+                  icon: Icons.language,
+                  color: SettingsColors.purple,
+                  title: l.settingsMenuLanguage,
+                  subtitle: languageName(l, scope.settings.locale?.languageCode),
+                  onTap: () => _push(context, const LanguagePage()),
+                ),
+                SettingsRow(
+                  key: const Key('settings-about'),
+                  icon: Icons.info,
+                  color: SettingsColors.grey,
+                  title: l.settingsMenuAbout,
+                  subtitle: l.settingsMenuAboutHint,
+                  onTap: () => _push(context, const AboutPage()),
+                ),
               ],
-              emptySelectionAllowed: true,
-              selected: {?language},
-              onSelectionChanged: (s) =>
-                  settings.setLocale(s.isEmpty ? null : Locale(s.first)),
             ),
-            const SizedBox(height: Gaps.xl),
-            Text(l.privacyTitle, style: theme.textTheme.titleSmall),
-            const SizedBox(height: Gaps.sm),
-            Text(l.privacyBody),
-            const SizedBox(height: Gaps.xl),
-            Text(l.aboutTitle, style: theme.textTheme.titleSmall),
-            const SizedBox(height: Gaps.sm),
-            Text('${l.appName} · ${l.versionLabel(AppConfig.appVersion)}'),
-            const SizedBox(height: Gaps.xs),
-            Text(l.disclosureBody, style: theme.textTheme.bodySmall),
           ],
         );
       },

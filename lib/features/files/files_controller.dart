@@ -13,6 +13,7 @@ import '../../domain/index/tags.dart';
 import '../../domain/index/trash_service.dart';
 import '../../domain/preview/file_preview_service.dart';
 import '../../domain/transfers/transfer_models.dart';
+import '../../domain/transfers/transfer_summary.dart';
 import '../../domain/sharing/share_models.dart';
 import 'file_picker_port.dart';
 import 'files_services.dart';
@@ -116,6 +117,8 @@ class FilesController extends ChangeNotifier {
   FilesNotice? _notice;
   StreamSubscription<Transfer>? _subscription;
   var _disposed = false;
+
+  TransferSummary get transferSummary => TransferSummary.of(transfers);
 
   int get activeTransfers => transfers.where((t) => t.state.isActive).length;
 
@@ -392,8 +395,7 @@ class FilesController extends ChangeNotifier {
       descending = !descending;
     } else {
       sort = value;
-      descending =
-          desc ?? (value == FileSort.recent || value == FileSort.added);
+      descending = desc ?? (value == FileSort.recent || value == FileSort.added);
     }
     await _loadFolder();
   }
@@ -513,9 +515,7 @@ class FilesController extends ChangeNotifier {
     try {
       final r = await services.trash.emptyTrash();
       await _loadFolder();
-      _notify(
-        r.hasFailures ? FilesNotice.partialFailure : FilesNotice.deletedForever,
-      );
+      _notify(r.hasFailures ? FilesNotice.partialFailure : FilesNotice.deletedForever);
     } on Object {
       _notify(FilesNotice.actionFailed);
     }
@@ -544,6 +544,42 @@ class FilesController extends ChangeNotifier {
   }
 
   Future<List<Folder>> allFolders() => services.folders.all();
+
+  /// Every file record, for the analytics and duplicate pages.
+  Future<List<FileRecord>> allRecords() => services.files.all();
+
+  /// Moves [ids] to the local trash (Telegram messages are not touched).
+  Future<BatchResult> trashIds(List<String> ids) async {
+    try {
+      final r = await services.trash.trash(ids);
+      selection.removeAll(r.done);
+      await _loadFolder();
+      _notify(r.hasFailures ? FilesNotice.partialFailure : FilesNotice.movedToTrash);
+      return r;
+    } on Object {
+      _notify(FilesNotice.actionFailed);
+      return const BatchResult();
+    }
+  }
+
+  /// Renames each `id -> newName`; failures are reported, not thrown.
+  Future<BatchResult> renameMany(Map<String, String> names) async {
+    final done = <String>[];
+    final failed = <String, Object>{};
+    for (final e in names.entries) {
+      try {
+        await services.files.rename(e.key, e.value);
+        done.add(e.key);
+      } on Object catch (err) {
+        failed[e.key] = err;
+      }
+    }
+    selection.clear();
+    await _loadFolder();
+    // The rename page reports the result itself; only failures need a notice.
+    _notify(failed.isEmpty ? null : FilesNotice.partialFailure);
+    return BatchResult(done: done, failed: failed);
+  }
 
   Future<void> downloadSelected() async {
     final list = selectedFiles;
@@ -599,11 +635,7 @@ class FilesController extends ChangeNotifier {
     final s = services.sharing;
     if (s == null) return null;
     try {
-      return await s.share(
-        fileIds: fileIds,
-        folderIds: folderIds,
-        targets: targets,
-      );
+      return await s.share(fileIds: fileIds, folderIds: folderIds, targets: targets);
     } on Object {
       return null;
     }
@@ -684,8 +716,9 @@ class FilesController extends ChangeNotifier {
     await _loadFolder();
   }
 
-  Future<void> createFolder(String name) =>
-      _guard(() => services.folders.create(parentId: folderId, name: name));
+  Future<void> createFolder(String name) => _guard(
+    () => services.folders.create(parentId: folderId, name: name),
+  );
 
   Future<void> renameFolder(String id, String name) =>
       _guard(() => services.folders.rename(id, name));
@@ -698,8 +731,7 @@ class FilesController extends ChangeNotifier {
 
   Future<void> trashFile(String id) => _guard(() => services.files.trash(id));
 
-  Future<void> restoreFile(String id) =>
-      _guard(() => services.files.restore(id));
+  Future<void> restoreFile(String id) => _guard(() => services.files.restore(id));
 
   // -------------------------------------------------------------- transfers
 
@@ -806,6 +838,41 @@ class FilesController extends ChangeNotifier {
       _notify(FilesNotice.duplicateTransfer);
     } on Object {
       _notify(FilesNotice.actionFailed);
+    }
+  }
+
+  /// Queues every failed or interrupted transfer again (not the ones the user
+  /// cancelled).
+  Future<void> retryFailedTransfers() async {
+    final ids = [
+      for (final t in transfers)
+        if (t.state == TransferState.failed ||
+            t.state == TransferState.interrupted)
+          t.id,
+    ];
+    for (final id in ids) {
+      try {
+        await services.transfers.retry(id);
+      } on DuplicateTransferException {
+        // Already queued again by another route; nothing to do.
+      } on Object {
+        _notify(FilesNotice.actionFailed);
+      }
+    }
+  }
+
+  /// Cancels every queued and running transfer.
+  Future<void> cancelActiveTransfers() async {
+    final ids = [
+      for (final t in transfers)
+        if (t.state.isActive) t.id,
+    ];
+    for (final id in ids) {
+      try {
+        await services.transfers.cancel(id);
+      } on Object {
+        _notify(FilesNotice.actionFailed);
+      }
     }
   }
 

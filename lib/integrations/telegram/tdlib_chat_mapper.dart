@@ -37,11 +37,10 @@ DateTime _date(Object? seconds) =>
       );
     case 'messagePhoto':
       final photo = _map(content['photo']);
-      final sizes =
-          (photo?['sizes'] is List ? photo!['sizes'] as List : const [])
-              .map(_map)
-              .whereType<Map<String, dynamic>>()
-              .toList();
+      final sizes = (photo?['sizes'] is List ? photo!['sizes'] as List : const [])
+          .map(_map)
+          .whereType<Map<String, dynamic>>()
+          .toList();
       if (sizes.isEmpty) {
         return (kind: MessageKind.photo, text: caption(), attachment: null);
       }
@@ -86,9 +85,7 @@ DateTime _date(Object? seconds) =>
         text: caption(),
         attachment: ChatAttachment(
           fileId: id,
-          name: _str(v['file_name']).isEmpty
-              ? 'video.mp4'
-              : _str(v['file_name']),
+          name: _str(v['file_name']).isEmpty ? 'video.mp4' : _str(v['file_name']),
           size: _int(f?['size']) ?? 0,
           mime: _str(v['mime_type']),
           previewFileId: _int(_map(_map(v['thumbnail'])?['file'])?['id']),
@@ -155,11 +152,7 @@ DateTime _date(Object? seconds) =>
       );
     case 'messageSticker':
       final s = _map(content['sticker']);
-      return (
-        kind: MessageKind.sticker,
-        text: _str(s?['emoji']),
-        attachment: null,
-      );
+      return (kind: MessageKind.sticker, text: _str(s?['emoji']), attachment: null);
   }
   return (kind: MessageKind.other, text: '', attachment: null);
 }
@@ -182,7 +175,11 @@ DateTime _date(Object? seconds) =>
 
 /// Maps a TDLib `chat`. Returns null for chats that must not be listed:
 /// secret chats and chats outside the main list.
-ChatSummary? mapChat(Map<String, dynamic> chat, {required int? meId}) {
+ChatSummary? mapChat(
+  Map<String, dynamic> chat, {
+  required int? meId,
+  bool requireMainList = true,
+}) {
   final type = _map(chat['type']);
   final id = _int(chat['id']);
   if (type == null || id == null) return null;
@@ -190,9 +187,7 @@ ChatSummary? mapChat(Map<String, dynamic> chat, {required int? meId}) {
   var canSend = true;
   switch (type['@type']) {
     case 'chatTypePrivate':
-      kind = _int(type['user_id']) == meId
-          ? ChatKind.savedMessages
-          : ChatKind.person;
+      kind = _int(type['user_id']) == meId ? ChatKind.savedMessages : ChatKind.person;
     case 'chatTypeBasicGroup':
       kind = ChatKind.group;
     case 'chatTypeSupergroup':
@@ -206,7 +201,7 @@ ChatSummary? mapChat(Map<String, dynamic> chat, {required int? meId}) {
       return null; // secret chats are not supported
   }
   final position = mainPosition(chat['positions']);
-  if (position == null) return null;
+  if (position == null && requireMainList) return null;
   final last = _map(chat['last_message']);
   final content = last == null ? null : mapContent(last['content']);
   final mute = _int(_map(chat['notification_settings'])?['mute_for']) ?? 0;
@@ -219,8 +214,8 @@ ChatSummary? mapChat(Map<String, dynamic> chat, {required int? meId}) {
     lastDate: last == null ? null : _date(last['date']),
     unread: _int(chat['unread_count']) ?? 0,
     muted: mute > 0,
-    pinned: position.pinned,
-    order: position.order,
+    pinned: position?.pinned ?? false,
+    order: position?.order ?? 0,
     avatarFileId: _int(_map(_map(chat['photo'])?['small'])?['id']),
     canSend: canSend,
   );
@@ -243,9 +238,7 @@ ChatMessage? mapMessage(Map<String, dynamic> m, {required String senderName}) {
     kind: content.kind,
     text: content.text,
     attachment: content.attachment,
-    replyToId: reply?['@type'] == 'messageReplyToMessage'
-        ? _int(reply?['message_id'])
-        : null,
+    replyToId: reply?['@type'] == 'messageReplyToMessage' ? _int(reply?['message_id']) : null,
     state: sending == 'messageSendingStateFailed'
         ? SendState.failed
         : sending == 'messageSendingStatePending'
@@ -264,4 +257,54 @@ ChatMessage? mapMessage(Map<String, dynamic> m, {required String senderName}) {
   }
   final id = _int(s['chat_id']);
   return id == null ? null : (id: id, isUser: false);
+}
+
+/// Parses `updateChatFolders.chat_folders`. The folder name is a
+/// `chatFolderName` (formatted text) in current TDLib and a plain `title` in
+/// older versions; both are accepted. Folders without a name are dropped.
+List<ChatFolder> mapChatFolders(Object? raw) {
+  if (raw is! List) return const [];
+  final out = <ChatFolder>[];
+  for (final f in raw) {
+    final m = _map(f);
+    final id = m == null ? null : _int(m['id']);
+    if (m == null || id == null) continue;
+    var title = '';
+    final name = _map(m['name']);
+    final text = name?['text'];
+    if (text is Map && text['text'] is String) {
+      title = text['text'] as String;
+    } else if (text is String) {
+      title = text;
+    } else if (m['title'] is String) {
+      title = m['title'] as String;
+    }
+    if (title.trim().isEmpty) continue;
+    out.add(ChatFolder(id: id, title: title.trim()));
+  }
+  return out;
+}
+
+/// Maps a scheduled `message`. The send time comes from `scheduling_state`;
+/// [fallback] is used when Telegram did not include one.
+ScheduledMessage? mapScheduled(Map<String, dynamic> m, {DateTime? fallback}) {
+  final id = _int(m['id']);
+  final chatId = _int(m['chat_id']);
+  if (id == null || chatId == null) return null;
+  final state = _map(m['scheduling_state']);
+  DateTime? at;
+  if (state?['@type'] == 'messageSchedulingStateSendAtDate') {
+    final secs = _int(state?['send_date']);
+    if (secs != null) at = _date(secs);
+  }
+  at ??= fallback;
+  if (at == null) return null; // "send when online" messages are not supported
+  final content = mapContent(m['content']);
+  return ScheduledMessage(
+    id: id,
+    chatId: chatId,
+    kind: content.kind,
+    text: content.text,
+    sendAt: at,
+  );
 }

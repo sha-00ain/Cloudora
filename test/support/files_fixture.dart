@@ -126,6 +126,9 @@ class FakePicker implements FilePickerPort {
     calls++;
     return next;
   }
+
+  @override
+  Future<String?> pickImage() async => next.isEmpty ? null : next.first;
 }
 
 /// A complete [FilesServices] over an in-memory database and fakes.

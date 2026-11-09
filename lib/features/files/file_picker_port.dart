@@ -4,6 +4,9 @@ import 'package:file_picker/file_picker.dart';
 abstract interface class FilePickerPort {
   /// Absolute paths of the chosen files; empty when the user cancels.
   Future<List<String>> pickFiles();
+
+  /// One image (profile photo); `null` when the user cancels.
+  Future<String?> pickImage();
 }
 
 /// Native picker (Android document picker, Windows file dialog).
@@ -22,5 +25,14 @@ class PlatformFilePicker implements FilePickerPort {
     );
     if (result == null) return const [];
     return result.paths.whereType<String>().toList(growable: false);
+  }
+
+  @override
+  Future<String?> pickImage() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.image,
+      withData: false,
+    );
+    return result?.paths.whereType<String>().firstOrNull;
   }
 }

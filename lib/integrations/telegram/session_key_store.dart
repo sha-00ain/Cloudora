@@ -8,6 +8,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 abstract interface class SecretStore {
   Future<String?> read(String key);
   Future<void> write(String key, String value);
+  Future<void> delete(String key);
   Future<void> deleteAll();
 }
 
@@ -29,6 +30,9 @@ final class PlatformSecretStore implements SecretStore {
       _storage.write(key: key, value: value);
 
   @override
+  Future<void> delete(String key) => _storage.delete(key: key);
+
+  @override
   Future<void> deleteAll() => _storage.deleteAll();
 }
 
@@ -48,10 +52,17 @@ final class DatabaseKey {
 /// login session itself lives inside that encrypted database; this key is
 /// the only secret Cloudora stores separately.
 final class SessionKeyStore {
-  SessionKeyStore(this._store, {Random? random})
-    : _random = random ?? Random.secure();
+  /// [accountId] gives every account its own key, so signing one out can
+  /// never make another account's database unreadable. The first account
+  /// (`main`) keeps the original key name, so nothing changes for it.
+  SessionKeyStore(this._store, {String accountId = 'main', Random? random})
+    : _keyName = accountId == 'main'
+          ? _baseName
+          : '$_baseName.$accountId',
+      _random = random ?? Random.secure();
 
-  static const _keyName = 'cloudora.tdlib.db_key.v1';
+  static const _baseName = 'cloudora.tdlib.db_key.v1';
+  final String _keyName;
 
   final SecretStore _store;
   final Random _random;
@@ -67,6 +78,7 @@ final class SessionKeyStore {
     return DatabaseKey(key, freshlyCreated: true);
   }
 
-  /// Removes the key so a deleted session can never be reopened.
-  Future<void> deleteAll() => _store.deleteAll();
+  /// Removes this account's key (only) so its deleted session can never be
+  /// reopened.
+  Future<void> deleteAll() => _store.delete(_keyName);
 }

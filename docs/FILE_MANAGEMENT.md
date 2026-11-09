@@ -39,3 +39,13 @@ download button. Opening a preview updates "Recent".
   you. Telegram limits one forward call to 100 messages; larger selections are sent in batches.
 * Sharing never changes your drive. Recipients get ordinary Telegram files (they can open them in
   any Telegram app); Cloudora does not give them access to your channel.
+
+## Tools added in Phases 18 and 19
+* **Duplicate finder**: same name (any case) and same size; contents are not compared. Extras go to
+  the local trash only after a confirmation; Telegram messages are untouched.
+* **Rename files**: find / replace, prefix / suffix, numbering; the preview blocks clashes with files
+  in the same folder, clashes inside the batch and invalid names.
+* **Storage analytics**: computed from the local index only.
+* **Music player**: audio files in name order; previous / next / shuffle / repeat; no background
+  playback.
+* **Transfer queue**: summary, retry failed, cancel all.

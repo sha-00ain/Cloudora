@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/app_scope.dart';
 import '../../domain/backup/backup_service.dart';
+import '../backup/backup_hub.dart';
 import '../backup/backup_page.dart';
 import '../backup/backup_runner.dart';
 import '../home/files_planned_page.dart';
@@ -29,6 +30,7 @@ class _FilesTabState extends State<FilesTab> {
   var _disposed = false;
   StreamSubscription<List<String>>? _shareSub;
   BackupRunner? _backup;
+  BackupHub? _hub;
   StreamSubscription<List<String>>? _inboxSub;
 
   @override
@@ -78,6 +80,8 @@ class _FilesTabState extends State<FilesTab> {
       (paths) =>
           unawaited(controller.uploadPathsToFolder(paths, const ['From chat'])),
     );
+    _hub = scope.backupHub;
+    scope.backupHub?.drive.value = controller;
     await _startBackup(scope);
     if (intake == null || _disposed) return;
     _shareSub = intake.incoming.listen(controller.uploadPaths);
@@ -108,13 +112,25 @@ class _FilesTabState extends State<FilesTab> {
       runner.dispose();
       return;
     }
+    _hub = scope.backupHub;
+    _hub?.value = runner;
     setState(() => _backup = runner);
   }
 
   @override
   void dispose() {
     _disposed = true;
-    _backup?.dispose();
+    final hub = _hub;
+    final runner = _backup;
+    final driveHub = hub?.drive;
+    final ctl = _controller;
+    if (driveHub != null && driveHub.value == ctl) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => driveHub.value = null);
+    }
+    if (hub != null && hub.value == runner) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => hub.value = null);
+    }
+    runner?.dispose();
     unawaited(_inboxSub?.cancel());
     unawaited(_shareSub?.cancel());
     _controller?.dispose();

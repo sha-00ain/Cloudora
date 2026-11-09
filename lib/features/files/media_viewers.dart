@@ -9,11 +9,19 @@ import '../../app/theme/cloudora_theme.dart';
 
 /// Plays a local video or audio file inside the app (libmpv via media_kit).
 class MediaViewer extends StatefulWidget {
-  const MediaViewer({required this.source, required this.audio, super.key});
+  const MediaViewer({
+    required this.source,
+    required this.audio,
+    this.onCompleted,
+    super.key,
+  });
 
   /// A local file path or a `http://127.0.0.1` streaming URL.
   final String source;
   final bool audio;
+
+  /// Called once when playback reaches the end.
+  final VoidCallback? onCompleted;
 
   @override
   State<MediaViewer> createState() => _MediaViewerState();
@@ -37,6 +45,11 @@ class _MediaViewerState extends State<MediaViewer> {
     _subs.add(
       _player.stream.buffering.listen((b) {
         if (mounted) setState(() => _buffering = b);
+      }),
+    );
+    _subs.add(
+      _player.stream.completed.listen((done) {
+        if (done) widget.onCompleted?.call();
       }),
     );
     _player.open(Media(widget.source));

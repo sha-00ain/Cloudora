@@ -3,10 +3,18 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import '../domain/accounts/accounts_controller.dart';
 import '../domain/auth/auth_gateway.dart';
 import '../domain/backup/backup_models.dart';
 import '../domain/backup/backup_platform.dart';
 import '../domain/chat/chat_gateway.dart';
+import '../domain/gallery/media_scanner.dart';
+import '../domain/privacy/privacy_gateway.dart';
+import '../domain/profile/profile_gateway.dart';
+import '../domain/security/passcode_service.dart';
+import '../domain/security/security_gateway.dart';
+import '../features/security/app_lock_gate.dart';
+import '../features/backup/backup_hub.dart';
 import '../features/files/drive_inbox.dart';
 import '../features/auth/auth_controller.dart';
 import '../features/auth/auth_flow.dart';
@@ -26,9 +34,18 @@ class CloudoraApp extends StatefulWidget {
     required this.gateway,
     this.filesFactory,
     this.chatFactory,
+    this.privacyFactory,
+    this.accounts,
+    this.profileFactory,
+    this.securityFactory,
+    this.passcode,
+    this.mediaScanner,
+    this.galleryPrefs,
+    this.disposeGateway = true,
     this.backupStore,
     this.backupPlatform,
     this.driveInbox,
+    this.backupHub,
     this.filePicker = const PlatformFilePicker(),
     this.shareIntake,
     this.settingsStore,
@@ -38,9 +55,20 @@ class CloudoraApp extends StatefulWidget {
   final AuthGateway gateway;
   final FilesServicesFactory? filesFactory;
   final ChatGatewayFactory? chatFactory;
+  final PrivacyGatewayFactory? privacyFactory;
+  final AccountsController? accounts;
+  final ProfileGatewayFactory? profileFactory;
+  final SecurityGatewayFactory? securityFactory;
+  final PasscodeService? passcode;
+  final MediaScanner? mediaScanner;
+  final GalleryPrefs? galleryPrefs;
+
+  /// False when an [AccountHost] closes the client itself.
+  final bool disposeGateway;
   final BackupStore? backupStore;
   final BackupPlatform? backupPlatform;
   final DriveInbox? driveInbox;
+  final BackupHub? backupHub;
   final FilePickerPort filePicker;
   final ShareIntake? shareIntake;
   final SettingsStore? settingsStore;
@@ -66,7 +94,7 @@ class _CloudoraAppState extends State<CloudoraApp> {
   void dispose() {
     _auth.dispose();
     _settings.dispose();
-    unawaited(widget.gateway.dispose());
+    if (widget.disposeGateway) unawaited(widget.gateway.dispose());
     super.dispose();
   }
 
@@ -77,9 +105,17 @@ class _CloudoraAppState extends State<CloudoraApp> {
       settings: _settings,
       filesFactory: widget.filesFactory,
       chatFactory: widget.chatFactory,
+      privacyFactory: widget.privacyFactory,
+      accounts: widget.accounts,
+      profileFactory: widget.profileFactory,
+      securityFactory: widget.securityFactory,
+      passcode: widget.passcode,
+      mediaScanner: widget.mediaScanner,
+      galleryPrefs: widget.galleryPrefs,
       backupStore: widget.backupStore,
       backupPlatform: widget.backupPlatform,
       driveInbox: widget.driveInbox,
+      backupHub: widget.backupHub,
       filePicker: widget.filePicker,
       shareIntake: widget.shareIntake,
       child: ListenableBuilder(
@@ -88,9 +124,30 @@ class _CloudoraAppState extends State<CloudoraApp> {
           onGenerateTitle: (context) => AppEdition.current.title,
           debugShowCheckedModeBanner: false,
           theme: CloudoraTheme.light(),
-          darkTheme: CloudoraTheme.dark(),
+          darkTheme: CloudoraTheme.dark(amoled: _settings.amoled),
           highContrastTheme: CloudoraTheme.light(highContrast: true),
-          highContrastDarkTheme: CloudoraTheme.dark(highContrast: true),
+          highContrastDarkTheme: CloudoraTheme.dark(
+            highContrast: true,
+            amoled: _settings.amoled,
+          ),
+          builder: (context, child) {
+            var content = child ?? const SizedBox.shrink();
+            final lock = widget.passcode;
+            if (lock != null) {
+              content = AppLockGate(service: lock, child: content);
+            }
+            if (_settings.textScale == 1) return content;
+            // On top of the system setting, never instead of it.
+            final mq = MediaQuery.of(context);
+            return MediaQuery(
+              data: mq.copyWith(
+                textScaler: TextScaler.linear(
+                  mq.textScaler.scale(1) * _settings.textScale,
+                ),
+              ),
+              child: content,
+            );
+          },
           themeMode: _settings.themeMode,
           locale: _settings.locale,
           supportedLocales: AppLocalizations.supportedLocales,

@@ -141,4 +141,45 @@ void main() {
       expect(m.text, 'yo');
     });
   });
+
+  group('mapScheduled', () {
+    Map<String, dynamic> msg({Object? state, String text = 'later'}) => {
+      'id': 77,
+      'chat_id': 5,
+      'scheduling_state': state,
+      'content': {
+        '@type': 'messageText',
+        'text': {'@type': 'formattedText', 'text': text},
+      },
+    };
+
+    test('reads the send time from scheduling_state', () {
+      final m = mapScheduled(msg(state: {
+        '@type': 'messageSchedulingStateSendAtDate',
+        'send_date': 1800000000,
+      }))!;
+      expect(m.id, 77);
+      expect(m.chatId, 5);
+      expect(m.text, 'later');
+      expect(m.kind, MessageKind.text);
+      expect(m.sendAt, DateTime.fromMillisecondsSinceEpoch(1800000000 * 1000));
+    });
+
+    test('falls back to the requested time when the state is missing', () {
+      final at = DateTime(2027);
+      expect(mapScheduled(msg(), fallback: at)!.sendAt, at);
+    });
+
+    test('"send when online" messages are not supported', () {
+      expect(
+        mapScheduled(msg(state: {'@type': 'messageSchedulingStateSendWhenOnline'})),
+        isNull,
+      );
+    });
+
+    test('a message without ids is dropped', () {
+      expect(mapScheduled({'content': {}}), isNull);
+    });
+  });
 }
+

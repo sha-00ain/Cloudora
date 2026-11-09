@@ -5,6 +5,7 @@ import '../../domain/auth/auth_state.dart';
 import '../../l10n/app_localizations.dart';
 import '../home/home_shell.dart';
 import 'code_screen.dart';
+import 'extra_screens.dart';
 import 'password_screen.dart';
 import 'phone_screen.dart';
 import 'welcome_screen.dart';
@@ -23,6 +24,7 @@ class _AuthFlowState extends State<AuthFlow> {
   // The welcome screen is a local, purely presentational step in front of
   // the phone-number state.
   var _showPhone = false;
+  var _signUp = false;
 
   @override
   Widget build(BuildContext context) {
@@ -54,14 +56,28 @@ class _AuthFlowState extends State<AuthFlow> {
           ),
           AuthWaitingForPhone() =>
             _showPhone
-                ? const PhoneScreen()
+                ? PhoneScreen(signUp: _signUp)
                 : WelcomeScreen(
-                    onConnect: () => setState(() => _showPhone = true),
+                    onCancel: AppScope.of(context).accounts?.isAddingNew == true
+                        ? AppScope.of(context).accounts!.cancelAdd
+                        : null,
+                    onConnect: () => setState(() {
+                      _signUp = false;
+                      _showPhone = true;
+                    }),
+                    onSignUp: () => setState(() {
+                      _signUp = true;
+                      _showPhone = true;
+                    }),
                   ),
           AuthWaitingForCode() => CodeScreen(info: state),
           AuthWaitingForPassword() => PasswordScreen(info: state),
+          AuthWaitingForEmail() => const EmailScreen(),
+          AuthWaitingForEmailCode() => EmailCodeScreen(info: state),
+          AuthWaitingForQr() => QrScreen(info: state),
+          AuthWaitingForRegistration() => const RegistrationScreen(),
           AuthUnsupportedStep() => MessagePage(
-            icon: Icons.mark_email_unread_outlined,
+            icon: Icons.info_outline,
             title: l.unsupportedTitle,
             body: l.unsupportedBody,
             actionLabel: l.tryAgain,

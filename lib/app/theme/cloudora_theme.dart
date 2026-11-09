@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../app_edition.dart';
+import 'platform_metrics.dart';
+
 /// Spacing scale (logical pixels).
 abstract final class Gaps {
   static const double xs = 4;
@@ -18,29 +21,41 @@ abstract final class Radii {
 /// Cloudora design tokens. Restrained deep-teal palette with a warm amber
 /// accent; no custom fonts or images, to keep the app light.
 abstract final class CloudoraTheme {
-  static const Color seed = Color(0xFF0B7A75);
+  /// Cloudora Drive keeps the deep teal; Cloudora (Drive + Chat) is indigo,
+  /// so the two apps are told apart at a glance.
+  static const Color driveSeed = Color(0xFF0B7A75);
+  static const Color fullSeed = Color(0xFF4F46E5);
+
+  static Color get seed =>
+      AppEdition.current.hasChat ? fullSeed : driveSeed;
 
   /// [highContrast] is used when the OS asks for higher contrast.
   static ThemeData light({bool highContrast = false}) =>
-      _build(Brightness.light, highContrast);
-  static ThemeData dark({bool highContrast = false}) =>
-      _build(Brightness.dark, highContrast);
+      _build(Brightness.light, highContrast, false);
 
-  static ThemeData _build(Brightness brightness, bool highContrast) {
+  /// [amoled] uses a pure black background (saves power on OLED screens).
+  static ThemeData dark({bool highContrast = false, bool amoled = false}) =>
+      _build(Brightness.dark, highContrast, amoled);
+
+  static ThemeData _build(Brightness brightness, bool highContrast, bool amoled) {
     final scheme = ColorScheme.fromSeed(
       seedColor: seed,
       brightness: brightness,
-      tertiary: const Color(0xFFC77D1A),
+      tertiary: AppEdition.current.hasChat
+          ? const Color(0xFFE11D74)
+          : const Color(0xFFC77D1A),
       contrastLevel: highContrast ? 1.0 : 0.0,
     );
+    final metrics = PlatformMetrics.current;
+    final buttonSize = Size(metrics.buttonHeight, metrics.buttonHeight);
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(Radii.control),
     );
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      visualDensity: VisualDensity.adaptivePlatformDensity,
-      scaffoldBackgroundColor: scheme.surface,
+      visualDensity: metrics.visualDensity,
+      scaffoldBackgroundColor: amoled ? Colors.black : scheme.surface,
       cardTheme: CardThemeData(
         elevation: 0,
         color: scheme.surfaceContainerLow,
@@ -56,25 +71,23 @@ abstract final class CloudoraTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size(48, 48),
+          minimumSize: buttonSize,
           shape: shape,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size(48, 48),
+          minimumSize: buttonSize,
           shape: shape,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+        style: TextButton.styleFrom(minimumSize: buttonSize),
       ),
-      snackBarTheme: const SnackBarThemeData(
-        behavior: SnackBarBehavior.floating,
-      ),
+      snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
       listTileTheme: ListTileThemeData(
         selectedTileColor: scheme.secondaryContainer.withValues(alpha: 0.5),
-        minVerticalPadding: 4,
+        minVerticalPadding: metrics.listTilePadding,
       ),
       focusColor: scheme.primary.withValues(alpha: 0.16),
     );

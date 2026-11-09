@@ -9,7 +9,10 @@ import 'countries.dart';
 import 'widgets/auth_widgets.dart';
 
 class PhoneScreen extends StatefulWidget {
-  const PhoneScreen({super.key});
+  const PhoneScreen({this.signUp = false, super.key});
+
+  /// Opened from "Sign up": same steps, different wording.
+  final bool signUp;
 
   @override
   State<PhoneScreen> createState() => _PhoneScreenState();
@@ -112,9 +115,12 @@ class _PhoneScreenState extends State<PhoneScreen> {
           children: [
             const Align(child: CloudoraMark()),
             const SizedBox(height: Gaps.lg),
-            Text(l.phoneTitle, style: theme.textTheme.headlineSmall),
+            Text(
+              widget.signUp ? l.signUpTitle : l.phoneTitle,
+              style: theme.textTheme.headlineSmall,
+            ),
             const SizedBox(height: Gaps.sm),
-            Text(l.phoneInstructions),
+            Text(widget.signUp ? l.signUpInstructions : l.phoneInstructions),
             const SizedBox(height: Gaps.lg),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -181,6 +187,13 @@ class _PhoneScreenState extends State<PhoneScreen> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : Text(l.sendCode),
+            ),
+            const SizedBox(height: Gaps.sm),
+            OutlinedButton.icon(
+              key: const Key('login-qr'),
+              onPressed: auth.busy ? null : auth.requestQrLogin,
+              icon: const Icon(Icons.qr_code_2),
+              label: Text(l.loginWithQr),
             ),
           ],
         );

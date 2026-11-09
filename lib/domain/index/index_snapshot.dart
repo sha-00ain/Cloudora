@@ -78,8 +78,7 @@ final class IndexSnapshot {
     }
     final files = <SnapshotFile>[];
     for (final f in rawFiles) {
-      if (f is! Map)
-        throw const IndexFormatException('A file entry is invalid.');
+      if (f is! Map) throw const IndexFormatException('A file entry is invalid.');
       files.add(SnapshotFile.fromJson(f));
     }
     return IndexSnapshot(createdAt: created, folders: folders, files: files);
@@ -180,9 +179,7 @@ class IndexSnapshotService {
     final files = <SnapshotFile>[];
     for (final f in await _files.all()) {
       final folderId = f.isTrashed ? null : f.folderId;
-      final path = folderId == null
-          ? <String>[]
-          : await _folders.pathOf(folderId);
+      final path = folderId == null ? <String>[] : await _folders.pathOf(folderId);
       files.add(
         SnapshotFile(
           chatId: f.remote.chatId,

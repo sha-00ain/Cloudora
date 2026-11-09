@@ -88,6 +88,7 @@ void main() {
       ),
     );
     expect(find.text('Categories'), findsOneWidget);
+    expect(find.text('Recent'), findsOneWidget);
     expect(find.text('Images'), findsOneWidget);
     await tester.tap(find.text('Images'));
     await tester.runAsync(

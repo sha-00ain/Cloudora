@@ -4,10 +4,18 @@ import 'package:flutter/foundation.dart';
 
 import '../../domain/chat/chat_gateway.dart';
 import '../../domain/chat/chat_models.dart';
+import '../../domain/chat/schedule_rules.dart';
 
 enum ConversationStatus { loading, ready, error }
 
-enum ConversationNotice { sendFailed, deleteFailed, olderFailed, editFailed }
+enum ConversationNotice {
+  sendFailed,
+  deleteFailed,
+  olderFailed,
+  editFailed,
+  scheduleFailed,
+  scheduleTooSoon,
+}
 
 /// State of one open chat. Pure Dart: tested without widgets.
 class ConversationController extends ChangeNotifier {
@@ -118,6 +126,63 @@ class ConversationController extends ChangeNotifier {
     _changed();
   }
 
+  // --------------------------------------------------------------- scheduled
+
+  /// Messages waiting to be sent, soonest first. Filled by [loadScheduled].
+  List<ScheduledMessage> scheduledMessages = const [];
+  var scheduledLoading = false;
+  var scheduledFailed = false;
+
+  /// Schedules [text] for [at]. Returns true when Telegram accepted it.
+  Future<bool> schedule(String text, DateTime at, {DateTime? now}) async {
+    final t = text.trim();
+    if (t.isEmpty || !chat.canSend) return false;
+    if (!ScheduleRules.isValid(at, now ?? DateTime.now())) {
+      notice = ConversationNotice.scheduleTooSoon;
+      _changed();
+      return false;
+    }
+    final reply = replyTo?.id;
+    try {
+      final m = await gateway.scheduleText(chat.id, t, at, replyTo: reply);
+      replyTo = null;
+      scheduledMessages = [...scheduledMessages, m]
+        ..sort((a, b) => a.sendAt.compareTo(b.sendAt));
+      _changed();
+      return true;
+    } on Object {
+      notice = ConversationNotice.scheduleFailed;
+      _changed();
+      return false;
+    }
+  }
+
+  Future<void> loadScheduled() async {
+    scheduledLoading = true;
+    scheduledFailed = false;
+    _changed();
+    try {
+      scheduledMessages = await gateway.scheduled(chat.id);
+    } on Object {
+      scheduledFailed = true;
+    }
+    scheduledLoading = false;
+    _changed();
+  }
+
+  Future<void> deleteScheduled(ScheduledMessage m) async {
+    try {
+      await gateway.deleteScheduled(chat.id, [m.id]);
+      scheduledMessages = [
+        for (final x in scheduledMessages)
+          if (x.id != m.id) x,
+      ];
+    } on Object {
+      notice = ConversationNotice.deleteFailed;
+    }
+    _changed();
+  }
+
   /// Deletes a message the user sent, for everyone. Others' messages cannot be
   /// deleted from here.
   Future<void> deleteOwn(ChatMessage m) async {
@@ -182,8 +247,7 @@ class ConversationController extends ChangeNotifier {
     switch (e) {
       case MessageAdded(:final message) when message.chatId == chat.id:
         _insert(message);
-        if (!message.outgoing)
-          unawaited(gateway.markRead(chat.id, [message.id]));
+        if (!message.outgoing) unawaited(gateway.markRead(chat.id, [message.id]));
         _changed();
       case MessageChanged(:final message) when message.chatId == chat.id:
         final i = messages.indexWhere((x) => x.id == message.id);

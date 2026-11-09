@@ -1,6 +1,119 @@
 # Changelog
 
-## Unreleased - Phase 13 (two apps, Drive home, auto backup, chat extras)
+## Unreleased - Phases 19 and 20 (transfer queue, music player, chat actions, scheduled messages)
+
+### Added
+- **Transfer queue controls** (Drive, transfers sheet): a summary line (running / waiting / failed),
+  **Retry failed** (failed and interrupted transfers; ones you cancelled are left alone) and
+  **Cancel all**.
+- **Music player** (Drive -> More menu): plays the Drive's audio files in name order with
+  previous / next, shuffle, repeat (off / all / one) and automatic move to the next track. Each
+  track is opened the same way as a normal preview (streamed or cached), the previous one is released.
+- **Chat actions** (Cloudora): long-press a chat to **mute** (1 hour, 8 hours, 2 days, until unmuted)
+  or **unmute**, and **pin / unpin**. The chat's other notification settings are kept. Telegram's own
+  limit on pinned chats applies and is explained when it refuses.
+- **Scheduled messages** (Cloudora): the clock button next to Send picks a date and time; the message
+  is scheduled in Telegram itself, so it is sent even when the app is closed. The "scheduled" button
+  in the chat header lists the pending messages and can delete them. Times from one minute to one
+  year ahead are accepted.
+
+### Not in this release
+- Playlists you build yourself and background playback (the player stops when you leave the page).
+- Scheduling files or photos, and "send when online" messages (text only).
+- Notification sounds and custom sound profiles per chat; no push notifications exist in this app.
+
+## Unreleased - Phases 17 and 18 (Telegram-style Profile and Settings, security, chat folders, Drive tools)
+
+### Added
+- **Profile** now looks like Telegram's: large avatar, name, status, **Set photo / Edit info /
+  Settings** buttons, and a card with phone, bio and username. Edit info changes name, bio and
+  username through the official API; the photo is picked from the device.
+- **Settings** page (Cloudora): grouped rows with coloured icons - Account, Appearance, Privacy and
+  security, Devices, Data and storage, Backup, Language, About. Bottom tabs of the full app follow
+  the screenshot order: Chats, Contacts, Drive, Settings, Profile. Cloudora Drive keeps Gallery,
+  Drive, Profile (Settings inside Profile).
+- **Privacy and security**: more of Telegram's own privacy options (phone number, find me by number,
+  last seen, profile photo, bio, birthday, forwarded-message link, calls, peer-to-peer, group
+  invites), **two-step verification** (set / change / remove the password), **Devices** (active
+  sessions, end one or all others), **Blocked users** (list, unblock) and an **app passcode lock**.
+- **App passcode lock** (4-8 digits, auto-lock timeouts, lock-out after repeated wrong tries). It
+  protects the app screen on this device only; it does not protect the Telegram account and is not
+  biometric.
+- **Chat folders** (Cloudora): your Telegram folders appear as chips above the chat list (read-only;
+  create and edit them in the official app).
+- **Drive tools** (Drive -> More menu and selection menu):
+  - *Duplicate finder*: groups files with the same name and size, keeps the oldest, moves the extras
+    to the local trash after a confirmation. Contents are not compared.
+  - *Rename files* (select files -> menu): find and replace, prefix / suffix, numbering, with a live
+    preview that blocks name clashes and invalid names.
+  - *Storage analytics*: totals, by type, biggest folders, largest files, trash size. Calculated
+    from the local index; nothing is downloaded.
+
+### Fixed
+- **Multi-account key isolation** (found in review before release): every account now has its own database-key entry in secure
+  storage and signing out deletes only that account's key. Before, accounts shared one entry and a
+  sign-out could have removed the key of all of them.
+
+### Not in this release
+- Several storage channels (still on docs/ROADMAP.md).
+- Notifications page (needs push / background service), editing chat folders, biometric unlock,
+  background backup on Android.
+- Hidden online status / typing / read receipts, ghost mode, self-destruct retention: not built
+  (Telegram API Terms).
+
+## Unreleased - Phases 15 and 16 (platform sizes, privacy, accounts, Gallery)
+
+### Added
+- **Cloudora Drive: Gallery tab** (a Google Photos-style view that uses your Telegram cloud).
+  Bottom tabs are now **Gallery, Drive, Profile**; **Settings is inside Profile**. The Gallery shows
+  the photos and videos of the phone (Android: DCIM, Pictures, Movies; Windows: Pictures, Videos)
+  grouped by day, with a cloud tick on items that are backed up, "On this day" memories, filters
+  (photos, videos, favorites, not backed up), search (name, folder, date), albums (device folders),
+  long-press to select and **Back up**, an **auto backup** switch, a full-screen viewer (swipe,
+  pinch to zoom, video playback, favorite, details) and a "Only in the cloud" section for backed-up
+  photos that are no longer on the device. See docs/GALLERY.md for what is not included.
+- **Privacy and security page** (Settings): Telegram's own settings for last seen and online,
+  profile photo, phone number, group invites and calls (Everybody / My contacts / Nobody). They are
+  saved in your Telegram account through the official API. Existing per-user exceptions are kept.
+- **Multiple accounts** (both apps): Profile lists the accounts, one tap to switch, "Add account"
+  (up to 5). Each account has its own Telegram data, index and backup settings. The first account
+  keeps its existing folders, so updating moves nothing. See docs/ACCOUNTS.md.
+
+### Changed
+- Buttons, list rows and Drive cards follow the platform: touch-sized on Android, compact on
+  Windows (decided by the platform, not by window width).
+- Signing out with several accounts continues in the next account.
+
+### Not in this release
+- Several storage channels (Drive). It changes how the index treats remote files, so it needs its
+  own careful phase; it is still on docs/ROADMAP.md.
+- Hiding online status / typing / read receipts as an app feature (against Telegram's API Terms).
+  The official Privacy page above is the supported way.
+
+## Phase 14 (own identity, modern home, navigation, easier login)
+
+### Added
+- **Cloudora has its own identity**: indigo/pink theme and a chat-cloud mark (Cloudora Drive keeps
+  teal and the cloud mark), its own welcome screen with **Log in** and **Sign up**, own tagline.
+- **Login without typing a code**: "Log in with QR code" (scan with Telegram on another device).
+  Also the e-mail steps Telegram may ask for (address, then the code e-mailed) and **sign-up** for
+  numbers that have no Telegram account (name step). See docs/LOGIN.md for what is not possible.
+- **Drive home** redesigned: a row of recent-file previews on top, then the categories as
+  equal-size cards (same size on phone and desktop; only the number of columns changes).
+- **Navigation**: Cloudora = Chats, Contacts, Drive, Profile, Settings (Drive opens first for
+  Cloudora Drive: Drive, Profile, Settings). Contacts tab opens private chats.
+- **Profile** shows your Telegram profile photo, name, username and number.
+- **Settings** is grouped (Appearance, Backup and storage, Privacy and about) and gained
+  true-black (AMOLED) dark theme, text size, and a shortcut to Auto backup.
+
+### Changed
+- The "Account" tab is now "Profile"; the "Files" tab is now "Drive".
+
+### Not in this phase (next)
+- Multiple accounts with quick switching; optional extra storage channels. Both change where
+  account data is stored, so they get their own phase (see docs/ROADMAP.md).
+
+## Phase 13 (two apps, Drive home, auto backup, chat extras)
 
 ### Fixed
 - CI now builds BOTH apps on every run and in the release workflow: Cloudora Drive

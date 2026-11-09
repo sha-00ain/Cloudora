@@ -87,10 +87,7 @@ void main() {
       await startReady();
       fx.remote.listing = RemoteListing(
         chatId: IndexHarness.chatId,
-        files: [
-          remoteFile(1),
-          remoteFile(2, name: 'b.txt'),
-        ],
+        files: [remoteFile(1), remoteFile(2, name: 'b.txt')],
         complete: true,
       );
       await c.refresh();
@@ -110,16 +107,13 @@ void main() {
       expect(c.files.single.state, FileState.present);
     });
 
-    test(
-      'a vanished channel returns to setup, nothing is auto-created',
-      () async {
-        await startReady();
-        fx.remote.listError = const StorageChatMissingException('gone');
-        await c.refresh();
-        expect(c.status, FilesStatus.needsSetup);
-        expect(fx.remote.createCalls, 0);
-      },
-    );
+    test('a vanished channel returns to setup, nothing is auto-created', () async {
+      await startReady();
+      fx.remote.listError = const StorageChatMissingException('gone');
+      await c.refresh();
+      expect(c.status, FilesStatus.needsSetup);
+      expect(fx.remote.createCalls, 0);
+    });
   });
 
   group('folders and files', () {
@@ -185,22 +179,19 @@ void main() {
   });
 
   group('transfers', () {
-    test(
-      'upload: picked files are queued; success shows the new file',
-      () async {
-        await startReady();
-        fx.fs.files['/in/a.bin'] = 10;
-        fx.picker.next = ['/in/a.bin'];
-        await c.pickAndUpload();
-        expect(c.takeNotice(), FilesNotice.uploadStarted);
-        await fx.backend.waitForUploads(1);
-        expect(c.transfers.single.kind, TransferKind.upload);
+    test('upload: picked files are queued; success shows the new file', () async {
+      await startReady();
+      fx.fs.files['/in/a.bin'] = 10;
+      fx.picker.next = ['/in/a.bin'];
+      await c.pickAndUpload();
+      expect(c.takeNotice(), FilesNotice.uploadStarted);
+      await fx.backend.waitForUploads(1);
+      expect(c.transfers.single.kind, TransferKind.upload);
 
-        fx.backend.uploads.single.succeed(remoteFile(5, name: 'a.bin'));
-        await eventually(() => c.files.any((f) => f.name == 'a.bin'));
-        expect(c.activeTransfers, 0);
-      },
-    );
+      fx.backend.uploads.single.succeed(remoteFile(5, name: 'a.bin'));
+      await eventually(() => c.files.any((f) => f.name == 'a.bin'));
+      expect(c.activeTransfers, 0);
+    });
 
     test('upload goes into the folder being viewed', () async {
       await startReady();
@@ -215,19 +206,16 @@ void main() {
       expect(c.files.single.folderId, c.folderId);
     });
 
-    test(
-      'a missing source is reported; a cancelled picker does nothing',
-      () async {
-        await startReady();
-        fx.picker.next = ['/in/nope.bin'];
-        await c.pickAndUpload();
-        expect(c.takeNotice(), FilesNotice.sourceMissing);
-        fx.picker.next = [];
-        await c.pickAndUpload();
-        expect(c.takeNotice(), isNull);
-        expect(c.transfers, isEmpty);
-      },
-    );
+    test('a missing source is reported; a cancelled picker does nothing', () async {
+      await startReady();
+      fx.picker.next = ['/in/nope.bin'];
+      await c.pickAndUpload();
+      expect(c.takeNotice(), FilesNotice.sourceMissing);
+      fx.picker.next = [];
+      await c.pickAndUpload();
+      expect(c.takeNotice(), isNull);
+      expect(c.transfers, isEmpty);
+    });
 
     test('the same file twice is a duplicate notice', () async {
       await startReady();
@@ -240,24 +228,21 @@ void main() {
       expect(c.transfers, hasLength(1));
     });
 
-    test(
-      'download goes to the download folder; missing files are refused',
-      () async {
-        await startReady();
-        final f = await fx.h.addFile('doc.pdf', message: 3);
-        await c.download(f);
-        expect(c.takeNotice(), FilesNotice.downloadStarted);
-        await fx.backend.waitForDownloads(1);
-        expect(c.transfers.single.localPath, endsWith('doc.pdf'));
-        expect(c.transfers.single.localPath, startsWith('/downloads'));
+    test('download goes to the download folder; missing files are refused', () async {
+      await startReady();
+      final f = await fx.h.addFile('doc.pdf', message: 3);
+      await c.download(f);
+      expect(c.takeNotice(), FilesNotice.downloadStarted);
+      await fx.backend.waitForDownloads(1);
+      expect(c.transfers.single.localPath, endsWith('doc.pdf'));
+      expect(c.transfers.single.localPath, startsWith('/downloads'));
 
-        final gone = await fx.h.files.setState(f.id, FileState.missing);
-        await c.cancelTransfer(c.transfers.single.id);
-        await eventually(() => c.activeTransfers == 0);
-        await c.download(gone);
-        expect(c.takeNotice(), FilesNotice.notDownloadable);
-      },
-    );
+      final gone = await fx.h.files.setState(f.id, FileState.missing);
+      await c.cancelTransfer(c.transfers.single.id);
+      await eventually(() => c.activeTransfers == 0);
+      await c.download(gone);
+      expect(c.takeNotice(), FilesNotice.notDownloadable);
+    });
 
     test('retry and clear finished', () async {
       await startReady();
@@ -279,6 +264,32 @@ void main() {
       expect(c.transfers, isEmpty);
     });
 
+    test('retry all failed and cancel all active', () async {
+      await startReady();
+      fx.fs.files['/in/a.bin'] = 10;
+      fx.fs.files['/in/b.bin'] = 10;
+      fx.picker.next = ['/in/a.bin', '/in/b.bin'];
+      await c.pickAndUpload();
+      await fx.backend.waitForUploads(2);
+      for (final u in fx.backend.uploads.take(2)) {
+        u.fail(const TransferFailure(TransferFailureKind.rejected, 'X'));
+      }
+      await eventually(
+        () => c.transfers.every((t) => t.state == TransferState.failed),
+      );
+      expect(c.transferSummary.failed, 2);
+
+      await c.retryFailedTransfers();
+      await fx.backend.waitForUploads(4);
+      await eventually(() => c.transferSummary.failed == 0);
+      expect(c.transferSummary.active, 2);
+
+      await c.cancelActiveTransfers();
+      await eventually(() => c.activeTransfers == 0);
+      // Cancelled by the user: not counted as failed, so "retry failed" skips them.
+      expect(c.transferSummary.failed, 0);
+    });
+
     test('start-up marks transfers left running as interrupted', () async {
       fx.fs.files['/in/a.bin'] = 10;
       await startReady();
@@ -290,7 +301,10 @@ void main() {
       final again = FilesController(services: fx.services, picker: fx.picker);
       addTearDown(again.dispose);
       await again.start();
-      expect(again.transfers.single.state, TransferState.interrupted);
+      expect(
+        again.transfers.single.state,
+        TransferState.interrupted,
+      );
     });
   });
 
@@ -379,24 +393,21 @@ void main() {
       expect(fx.deleter.calls, isEmpty);
     });
 
-    test(
-      'purge deletes on Telegram only after the user selects trash',
-      () async {
-        final a = await fx.h.addFile('a.txt', message: 11);
-        await startReady();
-        c.toggleSelected(a.id);
-        await c.purgeSelected(); // live file: refused
-        expect(c.takeNotice(), FilesNotice.partialFailure);
-        expect(fx.deleter.calls, isEmpty);
-        await c.trashFile(a.id);
-        await c.showCollection(SmartCollection.trash);
-        c.selectAll();
-        await c.purgeSelected();
-        expect(fx.deleter.calls.single.$2, [11]);
-        expect(c.files, isEmpty);
-        expect(c.takeNotice(), FilesNotice.deletedForever);
-      },
-    );
+    test('purge deletes on Telegram only after the user selects trash', () async {
+      final a = await fx.h.addFile('a.txt', message: 11);
+      await startReady();
+      c.toggleSelected(a.id);
+      await c.purgeSelected(); // live file: refused
+      expect(c.takeNotice(), FilesNotice.partialFailure);
+      expect(fx.deleter.calls, isEmpty);
+      await c.trashFile(a.id);
+      await c.showCollection(SmartCollection.trash);
+      c.selectAll();
+      await c.purgeSelected();
+      expect(fx.deleter.calls.single.$2, [11]);
+      expect(c.files, isEmpty);
+      expect(c.takeNotice(), FilesNotice.deletedForever);
+    });
 
     test('a failed purge keeps the files in the trash', () async {
       final a = await fx.h.addFile('a.txt', message: 5);
@@ -456,18 +467,15 @@ void main() {
       await eventually(() => c.status == FilesStatus.ready);
     });
 
-    test(
-      'connection changes are tracked; coming back online refreshes',
-      () async {
-        await startReady();
-        final calls = fx.remote.listCalls;
-        fx.connection.set(ConnectionStatus.offline);
-        await eventually(() => c.offline);
-        fx.connection.set(ConnectionStatus.online);
-        await eventually(() => fx.remote.listCalls > calls);
-        expect(c.offline, isFalse);
-      },
-    );
+    test('connection changes are tracked; coming back online refreshes', () async {
+      await startReady();
+      final calls = fx.remote.listCalls;
+      fx.connection.set(ConnectionStatus.offline);
+      await eventually(() => c.offline);
+      fx.connection.set(ConnectionStatus.online);
+      await eventually(() => fx.remote.listCalls > calls);
+      expect(c.offline, isFalse);
+    });
 
     test('a failed refresh keeps the saved index and sets the flag', () async {
       await fx.h.addFile('keep.txt');

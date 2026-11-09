@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../../domain/chat/chat_gateway.dart';
 import '../../domain/chat/chat_models.dart';
+import '../../domain/chat/schedule_rules.dart';
 import '../../l10n/app_localizations.dart';
 import '../../app/app_scope.dart';
 import '../files/file_picker_port.dart';
@@ -12,6 +13,7 @@ import 'chat_labels.dart';
 import 'chat_media.dart';
 import 'chat_search_page.dart';
 import 'conversation_controller.dart';
+import 'scheduled_page.dart';
 
 /// One open chat: header, messages and the composer.
 class ConversationView extends StatefulWidget {
@@ -74,6 +76,8 @@ class _ConversationViewState extends State<ConversationView> {
       ConversationNotice.deleteFailed => l.chatDeleteFailed,
       ConversationNotice.olderFailed => l.chatLoadFailed,
       ConversationNotice.editFailed => l.chatEditFailed,
+      ConversationNotice.scheduleFailed => l.chatScheduleFailed,
+      ConversationNotice.scheduleTooSoon => l.chatScheduleTooSoon,
     };
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
@@ -83,6 +87,46 @@ class _ConversationViewState extends State<ConversationView> {
     if (t.trim().isEmpty) return;
     _text.clear();
     unawaited(_c.sendText(t));
+  }
+
+  Future<void> _schedule() async {
+    final text = _text.text;
+    if (text.trim().isEmpty) return;
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final now = DateTime.now();
+    final first = ScheduleRules.suggest(now);
+    final date = await showDatePicker(
+      context: context,
+      initialDate: first,
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: now.add(ScheduleRules.maxLead),
+    );
+    if (date == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(first),
+    );
+    if (time == null || !mounted) return;
+    final at = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+    final ok = await _c.schedule(text, at);
+    if (!ok || !mounted) return;
+    _text.clear();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(l.chatScheduledOk(formatScheduleTime(context, at))),
+      ),
+    );
+  }
+
+  void _openScheduled() {
+    unawaited(
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ScheduledPage(controller: _c),
+        ),
+      ),
+    );
   }
 
   Future<void> _attach() async {
@@ -217,6 +261,7 @@ class _ConversationViewState extends State<ConversationView> {
               chat: widget.chat,
               gateway: widget.gateway,
               onBack: widget.onBack,
+              onScheduled: widget.chat.canSend ? _openScheduled : null,
               onSearch: () => unawaited(
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
@@ -353,6 +398,12 @@ class _ConversationViewState extends State<ConversationView> {
             ),
           ),
           IconButton(
+            key: const Key('chat-schedule'),
+            tooltip: l.chatSchedule,
+            icon: const Icon(Icons.schedule_send_outlined),
+            onPressed: () => unawaited(_schedule()),
+          ),
+          IconButton(
             tooltip: l.chatSend,
             icon: const Icon(Icons.send),
             onPressed: _send,
@@ -364,7 +415,10 @@ class _ConversationViewState extends State<ConversationView> {
 
   Widget _readOnly(AppLocalizations l) => Padding(
     padding: const EdgeInsets.all(12),
-    child: Text(l.chatReadOnly, style: Theme.of(context).textTheme.bodySmall),
+    child: Text(
+      l.chatReadOnly,
+      style: Theme.of(context).textTheme.bodySmall,
+    ),
   );
 }
 
@@ -374,12 +428,14 @@ class _Header extends StatelessWidget {
     required this.gateway,
     this.onBack,
     this.onSearch,
+    this.onScheduled,
   });
 
   final ChatSummary chat;
   final ChatGateway gateway;
   final VoidCallback? onBack;
   final VoidCallback? onSearch;
+  final VoidCallback? onScheduled;
 
   @override
   Widget build(BuildContext context) {
@@ -411,6 +467,13 @@ class _Header extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
+          if (onScheduled != null)
+            IconButton(
+              key: const Key('chat-scheduled'),
+              tooltip: l.chatScheduledTitle,
+              icon: const Icon(Icons.event_note_outlined),
+              onPressed: onScheduled,
+            ),
           IconButton(
             tooltip: l.chatSearchInChat,
             icon: const Icon(Icons.search),
@@ -444,8 +507,7 @@ class _Bubble extends StatelessWidget {
     final m = message;
     final mine = m.outgoing;
     final a = m.attachment;
-    final media =
-        a != null &&
+    final media = a != null &&
         (m.kind == MessageKind.photo || m.kind == MessageKind.video);
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
@@ -544,11 +606,14 @@ class _Bubble extends StatelessWidget {
                     SelectableText(m.text),
                   Align(
                     alignment: Alignment.centerRight,
-                    child: Text(switch (m.state) {
-                      SendState.sending => l.chatSending,
-                      SendState.failed => l.chatSendFailed,
-                      SendState.sent => formatClock(m.date),
-                    }, style: Theme.of(context).textTheme.labelSmall),
+                    child: Text(
+                      switch (m.state) {
+                        SendState.sending => l.chatSending,
+                        SendState.failed => l.chatSendFailed,
+                        SendState.sent => formatClock(m.date),
+                      },
+                      style: Theme.of(context).textTheme.labelSmall,
+                    ),
                   ),
                 ],
               ),

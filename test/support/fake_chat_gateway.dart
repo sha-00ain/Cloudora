@@ -60,7 +60,27 @@ class FakeChatGateway implements ChatGateway {
   Stream<ChatEvent> get events => controller.stream;
 
   @override
+  List<ChatFolder> folders = [];
+  final folderChats = <int, List<ChatSummary>>{};
+  final folderLoads = <int>[];
+
+  @override
+  Future<List<ChatSummary>> loadFolderChats(int folderId) async {
+    folderLoads.add(folderId);
+    return [...?folderChats[folderId]];
+  }
+
+  @override
   Future<List<ChatSummary>> loadChats() async => chats;
+
+  List<ContactSummary> contactList = [];
+
+  @override
+  Future<List<ContactSummary>> contacts() async => contactList;
+
+  @override
+  Future<ChatSummary?> openPrivateChat(int userId) async =>
+      summary(userId, title: 'User $userId');
 
   @override
   Future<void> open(int chatId) async => opened++;
@@ -82,7 +102,11 @@ class FakeChatGateway implements ChatGateway {
   }
 
   @override
-  Future<ChatMessage> sendText(int chatId, String text, {int? replyTo}) async {
+  Future<ChatMessage> sendText(
+    int chatId,
+    String text, {
+    int? replyTo,
+  }) async {
     if (failSend) throw StateError('no');
     sent.add(text);
     return message(nextId++, chatId: chatId, outgoing: true, text: text);
@@ -126,6 +150,57 @@ class FakeChatGateway implements ChatGateway {
   @override
   Future<void> deleteOwn(int chatId, List<int> ids) async =>
       deleted.addAll(ids);
+
+  final muteCalls = <(int, Duration?)>[];
+  final pinCalls = <(int, bool)>[];
+  var failAction = false;
+
+  @override
+  Future<void> setMuted(int chatId, Duration? muteFor) async {
+    if (failAction) throw StateError('no');
+    muteCalls.add((chatId, muteFor));
+  }
+
+  @override
+  Future<void> setPinned(int chatId, bool pinned) async {
+    if (failAction) throw StateError('no');
+    pinCalls.add((chatId, pinned));
+  }
+
+  final scheduledBy = <int, List<ScheduledMessage>>{};
+  var failSchedule = false;
+
+  @override
+  Future<ScheduledMessage> scheduleText(
+    int chatId,
+    String text,
+    DateTime sendAt, {
+    int? replyTo,
+  }) async {
+    if (failSchedule) throw StateError('no');
+    final m = ScheduledMessage(
+      id: nextId++,
+      chatId: chatId,
+      kind: MessageKind.text,
+      text: text,
+      sendAt: sendAt,
+    );
+    scheduledBy.putIfAbsent(chatId, () => []).add(m);
+    return m;
+  }
+
+  @override
+  Future<List<ScheduledMessage>> scheduled(int chatId) async {
+    if (failSchedule) throw StateError('no');
+    return [...?scheduledBy[chatId]]
+      ..sort((a, b) => a.sendAt.compareTo(b.sendAt));
+  }
+
+  @override
+  Future<void> deleteScheduled(int chatId, List<int> ids) async {
+    if (failSchedule) throw StateError('no');
+    scheduledBy[chatId]?.removeWhere((m) => ids.contains(m.id));
+  }
 
   @override
   Future<String?> localPath(int fileId, {bool wait = true}) async => null;

@@ -17,8 +17,11 @@ import '../../l10n/app_localizations.dart';
 import 'collection_labels.dart';
 import 'collections_panel.dart';
 import 'drive_home.dart';
+import 'drive_tools_pages.dart';
 import 'file_preview_page.dart';
 import 'file_thumb.dart';
+import 'music_controller.dart';
+import 'music_page.dart';
 import 'share_dialog.dart';
 import 'files_controller.dart';
 import 'transfers_sheet.dart';
@@ -255,8 +258,7 @@ class _FilesPageState extends State<FilesPage> {
         title: Text(l.moveToTitle),
         children: [
           SimpleDialogOption(
-            onPressed: () =>
-                Navigator.of(context).pop(const _FolderChoice(null)),
+            onPressed: () => Navigator.of(context).pop(const _FolderChoice(null)),
             child: Text(l.filesRoot),
           ),
           for (final f in all)
@@ -526,9 +528,9 @@ class _FilesPageState extends State<FilesPage> {
             if (_dragging)
               IgnorePointer(
                 child: ColoredBox(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.primary.withValues(alpha: 0.12),
+                  color: Theme.of(context).colorScheme.primary.withValues(
+                    alpha: 0.12,
+                  ),
                   child: Center(
                     child: Chip(
                       avatar: const Icon(Icons.upload_file),
@@ -633,30 +635,30 @@ class _FilesPageState extends State<FilesPage> {
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: box.maxHeight),
           child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(Gaps.lg),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.folder_open_outlined,
-                    size: 56,
-                    color: theme.colorScheme.outline,
-                  ),
-                  const SizedBox(height: Gaps.sm),
-                  Text(
-                    folderView ? l.filesEmptyTitle : l.noResultsTitle,
-                    style: theme.textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: Gaps.xs),
-                  Text(
-                    folderView ? l.filesEmptyHint : l.noResultsHint,
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
+      child: Padding(
+        padding: const EdgeInsets.all(Gaps.lg),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.folder_open_outlined,
+              size: 56,
+              color: theme.colorScheme.outline,
             ),
-          ),
+            const SizedBox(height: Gaps.sm),
+            Text(
+              folderView ? l.filesEmptyTitle : l.noResultsTitle,
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: Gaps.xs),
+            Text(
+              folderView ? l.filesEmptyHint : l.noResultsHint,
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    ),
         ),
       ),
     );
@@ -761,6 +763,9 @@ class _FilesPageState extends State<FilesPage> {
               if (v == 'view') c.toggleGrid();
               if (v == 'cache') _showCache();
               if (v == 'keys') _showShortcuts();
+              if (v == 'storage') _openTool(StorageAnalyticsPage(controller: c));
+              if (v == 'duplicates') _openTool(DuplicatesPage(controller: c));
+              if (v == 'music') _openMusic();
             },
             itemBuilder: (context) => [
               if (c.inFolderView)
@@ -769,6 +774,9 @@ class _FilesPageState extends State<FilesPage> {
                 value: 'view',
                 child: Text(c.gridView ? l.viewList : l.viewGrid),
               ),
+              PopupMenuItem(value: 'storage', child: Text(l.toolsStorageTitle)),
+              PopupMenuItem(value: 'duplicates', child: Text(l.toolsDupTitle)),
+              PopupMenuItem(value: 'music', child: Text(l.musicTitle)),
               PopupMenuItem(value: 'cache', child: Text(l.storageCacheTitle)),
               PopupMenuItem(value: 'keys', child: Text(l.shortcutsTitle)),
             ],
@@ -776,6 +784,33 @@ class _FilesPageState extends State<FilesPage> {
         ],
       ),
     );
+  }
+
+  Future<void> _openMusic() async {
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final all = await c.allRecords();
+    final tracks = [
+      for (final f in all)
+        if (!f.isTrashed &&
+            f.state == FileState.present &&
+            categoryOf(f.name, f.mimeType) == FileCategory.audio)
+          f,
+    ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    if (!mounted) return;
+    if (tracks.isEmpty) {
+      messenger.showSnackBar(SnackBar(content: Text(l.musicNone)));
+      return;
+    }
+    _openTool(
+      MusicPage(
+        controller: MusicController(tracks: tracks, open: c.openPreview),
+      ),
+    );
+  }
+
+  void _openTool(Widget page) {
+    Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => page));
   }
 
   Widget _selectionBar(AppLocalizations l) {
@@ -828,6 +863,10 @@ class _FilesPageState extends State<FilesPage> {
                     _addTag(const [], selection: true);
                   case 'move':
                     _moveSelected();
+                  case 'rename':
+                    _openTool(
+                      BulkRenamePage(controller: c, files: c.selectedFiles),
+                    );
                   case 'download':
                     c.downloadSelected();
                   case 'share':
@@ -841,10 +880,8 @@ class _FilesPageState extends State<FilesPage> {
                 if (!inTrash) ...[
                   PopupMenuItem(value: 'tag', child: Text(l.addTagLabel)),
                   PopupMenuItem(value: 'move', child: Text(l.moveLabel)),
-                  PopupMenuItem(
-                    value: 'download',
-                    child: Text(l.downloadLabel),
-                  ),
+                  PopupMenuItem(value: 'rename', child: Text(l.toolsRenameTitle)),
+                  PopupMenuItem(value: 'download', child: Text(l.downloadLabel)),
                   if (c.canShare)
                     PopupMenuItem(value: 'share', child: Text(l.shareLabel)),
                 ],
@@ -894,30 +931,30 @@ class _FilesPageState extends State<FilesPage> {
                   child: SizedBox(
                     width: 150,
                     child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        FileThumb(
-                          service: c.services.thumbnails,
-                          file: f,
-                          size: 64,
-                          fallback: Icon(_iconFor(f), size: 40),
-                        ),
-                        const SizedBox(height: Gaps.xs),
-                        Text(
-                          f.name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                        ),
-                        Text(
-                          f.state == FileState.missing
-                              ? l.fileMissingBadge
-                              : formatBytes(f.size),
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                        if (f.starred) const Icon(Icons.star, size: 16),
-                      ],
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    FileThumb(
+                      service: c.services.thumbnails,
+                      file: f,
+                      size: 64,
+                      fallback: Icon(_iconFor(f), size: 40),
                     ),
+                    const SizedBox(height: Gaps.xs),
+                    Text(
+                      f.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                    ),
+                    Text(
+                      f.state == FileState.missing
+                          ? l.fileMissingBadge
+                          : formatBytes(f.size),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    if (f.starred) const Icon(Icons.star, size: 16),
+                  ],
+                ),
                   ),
                 ),
               ),

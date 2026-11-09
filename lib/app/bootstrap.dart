@@ -4,6 +4,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../data/db/cloudora_database.dart';
+import '../data/io/account_paths.dart';
 import '../data/db/account_binding.dart';
 import '../data/db/sqlite_file_repository.dart';
 import '../data/db/sqlite_folder_repository.dart';
@@ -37,35 +38,66 @@ import '../integrations/telegram/td_ffi_transport.dart';
 import '../integrations/telegram/tdlib_auth_gateway.dart';
 import 'app_config.dart';
 
-const String _indexDirName = 'index';
+/// Folders of one account (see [AccountPaths]).
+Future<AccountPaths> accountPaths(String accountId) async {
+  final support = await getApplicationSupportDirectory();
+  return AccountPaths.forAccount(support.path, accountId);
+}
+
+/// Removes everything a discarded account stored. The `main` account's data
+/// is only removed by signing out, never here.
+Future<void> wipeAccountData(String accountId) async {
+  if (accountId == 'main') return;
+  final paths = await accountPaths(accountId);
+  final dir = Directory(paths.baseDir);
+  if (await dir.exists()) await dir.delete(recursive: true);
+  // Its encryption key goes with it.
+  try {
+    await SessionKeyStore(PlatformSecretStore(), accountId: accountId).deleteAll();
+  } on Object {
+    // A leftover key protects nothing once the files are gone.
+  }
+}
+
+/// The file that lists the accounts.
+Future<String> accountsFilePath() async {
+  final support = await getApplicationSupportDirectory();
+  return p.join(support.path, 'accounts.json');
+}
 
 /// Opens (creating if needed) the local file index database in the per-user
 /// application-support directory. Removed together with the TDLib data when
 /// the user signs out.
-Future<({CloudoraDatabase db, bool recovered})> openIndexDatabase() async {
-  final support = await getApplicationSupportDirectory();
-  final dir = Directory(p.join(support.path, _indexDirName));
+Future<({CloudoraDatabase db, bool recovered})> openIndexDatabase(
+  AccountPaths paths,
+) async {
+  final dir = Directory(paths.indexDir);
   await dir.create(recursive: true);
   return CloudoraDatabase.openRecovering(p.join(dir.path, 'cloudora_index.db'));
 }
 
 /// Auto-backup settings and history. They live inside the index folder, so
 /// signing out removes them together with the rest of the account's data.
+<<<<<<< HEAD
 Future<BackupStore> createBackupStore() async {
   final support = await getApplicationSupportDirectory();
   return FileBackupStore(
     Directory(p.join(support.path, _indexDirName, 'backup')),
   );
 }
+=======
+Future<BackupStore> createBackupStore(AccountPaths paths) async =>
+    FileBackupStore(Directory(paths.backupDir));
+>>>>>>> 516867a (Phases 14-20)
 
 /// The chat client (full edition). It only needs the id of the Cloudora
 /// storage channel, to keep that channel out of the chat list; it reads the
 /// id from the index without writing anything.
-ChatGateway createChatGateway(TdlibAuthGateway gateway) {
+ChatGateway createChatGateway(TdlibAuthGateway gateway, AccountPaths paths) {
   CloudoraDatabase? db;
   Future<int?> storageChatId() async {
     try {
-      db ??= (await openIndexDatabase()).db;
+      db ??= (await openIndexDatabase(paths)).db;
       final raw = await db!.read(TdlibRemoteIndexSource.storageChatKey);
       return raw == null ? null : int.tryParse(raw);
     } on Object {
@@ -77,16 +109,19 @@ ChatGateway createChatGateway(TdlibAuthGateway gateway) {
     request: gateway.request,
     updates: gateway.tdUpdates,
     storageChatId: storageChatId,
+    initialFolders: gateway.chatFoldersSnapshot,
   );
 }
 
 /// Wires the production Telegram gateway. TDLib data lives under the
 /// per-user application-support directory (never in the cache or a shared
 /// folder).
-Future<TdlibAuthGateway> createTelegramGateway() async {
-  final support = await getApplicationSupportDirectory();
-  final root = p.join(support.path, 'tdlib');
-  final indexDir = p.join(support.path, _indexDirName);
+Future<TdlibAuthGateway> createTelegramGateway(
+  AccountPaths paths, {
+  String accountId = 'main',
+}) async {
+  final root = paths.tdlibRoot;
+  final indexDir = paths.indexDir;
 
   final config = TdConfig(
     apiId: AppConfig.telegramApiId,
@@ -101,7 +136,7 @@ Future<TdlibAuthGateway> createTelegramGateway() async {
 
   return TdlibAuthGateway(
     transportFactory: () => TdFfiTransport.start(),
-    keyStore: SessionKeyStore(PlatformSecretStore()),
+    keyStore: SessionKeyStore(PlatformSecretStore(), accountId: accountId),
     config: config,
     deleteLocalData: () async {
       final dir = Directory(root);
@@ -120,8 +155,11 @@ Future<TdlibAuthGateway> createTelegramGateway() async {
 
 /// Builds the file index, remote storage access and transfer manager on top of
 /// the signed-in Telegram client.
-Future<FilesServices> createFilesServices(TdlibAuthGateway gateway) async {
-  final opened = await openIndexDatabase();
+Future<FilesServices> createFilesServices(
+  TdlibAuthGateway gateway,
+  AccountPaths paths,
+) async {
+  final opened = await openIndexDatabase(paths);
   final db = opened.db;
   // A different account must never inherit another account's index.
   final accountChanged = await bindIndexToAccount(db, gateway.request);

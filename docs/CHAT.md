@@ -28,6 +28,15 @@ typing/online status and no retention of self-destructing messages**, and will n
 * **Saving protected content** (channels that forbid saving or forwarding): never.
 * Secret chats, calls, stories, stickers sending, polls: out of scope for the lightweight client.
 
+## Chat actions and scheduled messages (Phase 20)
+* Long-press a chat: mute (1 h / 8 h / 2 days / until unmuted), unmute, pin, unpin. Muting reads the
+  chat's current notification settings and changes only the mute time, because Telegram's setter
+  replaces the whole settings object.
+* Scheduled messages are Telegram's own: `sendMessage` with `messageSchedulingStateSendAtDate`,
+  listed with `getChatScheduledMessages`, deleted with `deleteMessages`. The server sends them, so
+  the app need not be running. Text only; 1 minute to 1 year ahead (checked before asking Telegram).
+* Not done: archive, mark as unread, scheduling media, "send when online".
+
 ## Technical notes
 * `lib/domain/chat/` models and the `ChatGateway` port; `lib/integrations/telegram/tdlib_chat_*`
   is the TDLib implementation; `lib/features/chat/` controllers and UI.

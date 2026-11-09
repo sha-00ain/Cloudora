@@ -106,6 +106,9 @@ final class TdlibAuthGateway implements AuthGateway {
 
   Future<void> _onUpdate(Map<String, dynamic> update) async {
     if (!_rawUpdates.isClosed) _rawUpdates.add(update);
+    // Telegram sends the folder list once, right after sign-in, long before
+    // the chat screens exist; keep it for them.
+    if (update['@type'] == 'updateChatFolders') _chatFolders = update;
     try {
       switch (update['@type']) {
         case 'updateAuthorizationState':
@@ -146,9 +149,19 @@ final class TdlibAuthGateway implements AuthGateway {
           AuthWaitingForPassword(hint: (s['password_hint'] as String?) ?? ''),
         );
       case 'authorizationStateWaitEmailAddress':
+        _emit(const AuthWaitingForEmail());
       case 'authorizationStateWaitEmailCode':
+        final info = (s['code_info'] as Map<String, dynamic>?) ?? const {};
+        _emit(
+          AuthWaitingForEmailCode(
+            emailPattern: (info['email_address_pattern'] as String?) ?? '',
+            codeLength: (info['length'] as num?)?.toInt() ?? 6,
+          ),
+        );
       case 'authorizationStateWaitOtherDeviceConfirmation':
+        _emit(AuthWaitingForQr((s['link'] as String?) ?? ''));
       case 'authorizationStateWaitRegistration':
+        _emit(const AuthWaitingForRegistration());
       case 'authorizationStateWaitPremiumPurchase':
         _emit(AuthUnsupportedStep(type));
       case 'authorizationStateReady':
@@ -228,6 +241,41 @@ final class TdlibAuthGateway implements AuthGateway {
     }
   }
 
+  static int? _smallPhotoId(Map<String, dynamic> me) {
+    final photo = me['profile_photo'];
+    if (photo is! Map) return null;
+    final small = photo['small'];
+    if (small is! Map) return null;
+    return (small['id'] as num?)?.toInt();
+  }
+
+  @override
+  Future<String?> profilePhotoPath() async {
+    final transport = _transport;
+    final s = _state;
+    final id = s is AuthAuthorized ? s.account?.photoFileId : null;
+    if (transport == null || id == null) return null;
+    try {
+      final r = await transport.send(<String, dynamic>{
+        '@type': 'downloadFile',
+        'file_id': id,
+        'priority': 8,
+        'offset': 0,
+        'limit': 0,
+        'synchronous': true,
+      }, timeout: const Duration(seconds: 30));
+      final local = r['local'];
+      final path = local is Map ? local['path'] : null;
+      final done = local is Map && local['is_downloading_completed'] == true;
+      return done && path is String && path.isNotEmpty ? path : null;
+    } on Object {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> refreshAccount() => _loadAccount();
+
   Future<void> _loadAccount() async {
     final transport = _transport;
     if (transport == null) return;
@@ -248,6 +296,7 @@ final class TdlibAuthGateway implements AuthGateway {
               displayName: name,
               username: username,
               phoneNumber: (phone == null || phone.isEmpty) ? null : '+$phone',
+              photoFileId: _smallPhotoId(me),
             ),
           ),
         );
@@ -299,6 +348,11 @@ final class TdlibAuthGateway implements AuthGateway {
   /// by itself but is never logged.
   Stream<Map<String, dynamic>> get tdUpdates => _rawUpdates.stream;
 
+  Map<String, dynamic>? _chatFolders;
+
+  /// The latest `updateChatFolders`, or null if none arrived yet.
+  Map<String, dynamic>? get chatFoldersSnapshot => _chatFolders;
+
   @override
   Future<void> submitPhoneNumber(String phoneNumber) {
     if (_state is! AuthWaitingForPhone) {
@@ -338,6 +392,54 @@ final class TdlibAuthGateway implements AuthGateway {
     return _call(<String, dynamic>{
       '@type': 'checkAuthenticationPassword',
       'password': password,
+    });
+  }
+
+  @override
+  Future<void> requestQrLogin() {
+    if (_state is! AuthWaitingForPhone) {
+      throw const AuthFailure(AuthFailureKind.unknown);
+    }
+    return _call(<String, dynamic>{
+      '@type': 'requestQrCodeAuthentication',
+      'other_user_ids': <int>[],
+    });
+  }
+
+  @override
+  Future<void> submitEmailAddress(String email) {
+    if (_state is! AuthWaitingForEmail) {
+      throw const AuthFailure(AuthFailureKind.unknown);
+    }
+    return _call(<String, dynamic>{
+      '@type': 'setAuthenticationEmailAddress',
+      'email_address': email.trim(),
+    });
+  }
+
+  @override
+  Future<void> submitEmailCode(String code) {
+    if (_state is! AuthWaitingForEmailCode) {
+      throw const AuthFailure(AuthFailureKind.unknown);
+    }
+    return _call(<String, dynamic>{
+      '@type': 'checkAuthenticationEmailCode',
+      'code': <String, dynamic>{
+        '@type': 'emailAddressAuthenticationCode',
+        'code': code.trim(),
+      },
+    });
+  }
+
+  @override
+  Future<void> registerAccount(String firstName, String lastName) {
+    if (_state is! AuthWaitingForRegistration) {
+      throw const AuthFailure(AuthFailureKind.unknown);
+    }
+    return _call(<String, dynamic>{
+      '@type': 'registerUser',
+      'first_name': firstName.trim(),
+      'last_name': lastName.trim(),
     });
   }
 

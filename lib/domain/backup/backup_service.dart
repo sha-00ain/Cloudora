@@ -32,6 +32,36 @@ class BackupService {
     return parts.isEmpty ? 'folder' : parts.last;
   }
 
+  /// The ledger key of one file. Shared with the Gallery so "backed up"
+  /// means the same thing in both places.
+  static String keyFor({
+    required String path,
+    required int size,
+    required int modifiedMillis,
+  }) => '${path.replaceAll('\n', ' ')}|$size|$modifiedMillis';
+
+  /// Queues the given files now (the Gallery's "Back up" button), whether or
+  /// not automatic backup is on. Files go to `Backups/<folder name>`.
+  /// Returns how many were queued. Nothing is deleted anywhere.
+  Future<int> backUpFiles(
+    Iterable<({String path, String folder, String key})> files,
+  ) async {
+    final fresh = <String>[];
+    for (final f in files) {
+      try {
+        final folderId = await ensureFolder(['Backups', f.folder]);
+        await enqueue(f.path, folderId);
+        fresh.add(f.key);
+      } on DuplicateTransferException {
+        fresh.add(f.key); // already waiting in the queue
+      } on Object {
+        // left out of the ledger so it can be tried again
+      }
+    }
+    if (fresh.isNotEmpty) await store.addDone(fresh);
+    return fresh.length;
+  }
+
   Future<BackupReport> scan() async {
     final config = await store.loadConfig();
     if (!config.enabled || config.folders.isEmpty) return BackupReport.idle;
@@ -75,9 +105,11 @@ class BackupService {
           if (stat.size == 0 || now.difference(stat.modified) < minAge) {
             continue;
           }
-          final key =
-              '${entity.path.replaceAll('\n', ' ')}|${stat.size}|'
-              '${stat.modified.millisecondsSinceEpoch}';
+          final key = keyFor(
+            path: entity.path,
+            size: stat.size,
+            modifiedMillis: stat.modified.millisecondsSinceEpoch,
+          );
           if (done.contains(key)) {
             already++;
             continue;

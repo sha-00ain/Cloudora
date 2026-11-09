@@ -34,6 +34,14 @@ AuthFailure mapTdError(Object error) {
             : AuthFailureKind.invalidPhone,
       );
     }
+    if (m.contains('EMAIL_ADDRESS_INVALID') ||
+        m.contains('EMAIL_INVALID') ||
+        m.contains('EMAIL_NOWAIT_PENDING')) {
+      return const AuthFailure(AuthFailureKind.invalidEmail);
+    }
+    if (m.contains('EMAIL_CODE_INVALID') || m.contains('CODE_INVALID')) {
+      return const AuthFailure(AuthFailureKind.invalidCode);
+    }
     if (m.contains('PHONE_CODE_EXPIRED')) {
       return const AuthFailure(AuthFailureKind.expiredCode);
     }

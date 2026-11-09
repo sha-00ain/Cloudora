@@ -31,6 +31,25 @@ abstract interface class AuthGateway {
   /// Submits the two-step verification password (handled transiently).
   Future<void> submitPassword(String password);
 
+  /// Starts QR-code login (no code to type): the user scans the QR code with
+  /// Telegram on another device. Only from the phone-number step.
+  Future<void> requestQrLogin();
+
+  /// Submits the e-mail address Telegram asked for.
+  Future<void> submitEmailAddress(String email);
+
+  /// Submits the code Telegram sent to that e-mail address.
+  Future<void> submitEmailCode(String code);
+
+  /// Creates a new Telegram account for a number that has none.
+  Future<void> registerAccount(String firstName, String lastName);
+
+  /// Local path of the user's profile photo, or null.
+  Future<String?> profilePhotoPath();
+
+  /// Re-reads name, username, number and photo (after the profile changed).
+  Future<void> refreshAccount();
+
   /// Asks Telegram to deliver the code another way, when permitted.
   Future<void> resendCode();
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/app_edition.dart';
 import '../../../app/theme/cloudora_theme.dart';
 import '../../../domain/auth/auth_state.dart';
 import '../../../l10n/app_localizations.dart';
@@ -22,7 +23,7 @@ class CloudoraMark extends StatelessWidget {
           borderRadius: BorderRadius.circular(size * 0.28),
         ),
         child: Icon(
-          Icons.cloud_outlined,
+          AppEdition.current.hasChat ? Icons.forum_rounded : Icons.cloud_outlined,
           size: size * 0.58,
           color: scheme.onPrimary,
         ),
@@ -151,6 +152,7 @@ String failureMessage(AppLocalizations l, AuthFailure f) {
   return switch (f.kind) {
     AuthFailureKind.invalidPhone => l.errInvalidPhone,
     AuthFailureKind.invalidCode => l.errInvalidCode,
+    AuthFailureKind.invalidEmail => l.errInvalidEmail,
     AuthFailureKind.expiredCode => l.errExpiredCode,
     AuthFailureKind.wrongPassword => l.errWrongPassword,
     AuthFailureKind.floodWait =>

@@ -1,8 +1,15 @@
 import 'package:flutter/widgets.dart';
 
+import '../domain/accounts/accounts_controller.dart';
 import '../domain/backup/backup_models.dart';
 import '../domain/backup/backup_platform.dart';
 import '../domain/chat/chat_gateway.dart';
+import '../domain/gallery/media_scanner.dart';
+import '../domain/privacy/privacy_gateway.dart';
+import '../domain/profile/profile_gateway.dart';
+import '../domain/security/passcode_service.dart';
+import '../domain/security/security_gateway.dart';
+import '../features/backup/backup_hub.dart';
 import '../features/files/drive_inbox.dart';
 import '../features/auth/auth_controller.dart';
 import '../features/files/file_picker_port.dart';
@@ -19,9 +26,17 @@ class AppScope extends InheritedWidget {
     required super.child,
     this.filesFactory,
     this.chatFactory,
+    this.privacyFactory,
+    this.accounts,
+    this.profileFactory,
+    this.securityFactory,
+    this.passcode,
+    this.mediaScanner,
+    this.galleryPrefs,
     this.backupStore,
     this.backupPlatform,
     this.driveInbox,
+    this.backupHub,
     this.filePicker = const PlatformFilePicker(),
     this.shareIntake,
     super.key,
@@ -32,9 +47,27 @@ class AppScope extends InheritedWidget {
 
   /// Builds the file services after sign-in. `null` -> Files tab placeholder.
   final FilesServicesFactory? filesFactory;
-
   /// Builds the chat client (full edition only); `null` -> no Chats tab.
   final ChatGatewayFactory? chatFactory;
+
+  /// Builds the Telegram privacy settings client; `null` hides the page.
+  final PrivacyGatewayFactory? privacyFactory;
+
+  /// Account list and switching; `null` hides the account switcher.
+  final AccountsController? accounts;
+
+  /// Edits the user's Telegram profile; `null` hides editing.
+  final ProfileGatewayFactory? profileFactory;
+
+  /// Devices, blocked users and two-step verification.
+  final SecurityGatewayFactory? securityFactory;
+
+  /// App lock; `null` hides the passcode option.
+  final PasscodeService? passcode;
+
+  /// Device photo/video access for the Gallery tab; `null` hides the tab.
+  final MediaScanner? mediaScanner;
+  final GalleryPrefs? galleryPrefs;
 
   /// Auto-backup storage and platform hooks; `null` hides the feature.
   final BackupStore? backupStore;
@@ -42,6 +75,9 @@ class AppScope extends InheritedWidget {
 
   /// Chat -> Drive hand-over (full edition); `null` hides "Save to Drive".
   final DriveInbox? driveInbox;
+
+  /// Gives Settings access to the backup runner (null in tests).
+  final BackupHub? backupHub;
   final FilePickerPort filePicker;
 
   /// Android share sheet; `null` elsewhere.

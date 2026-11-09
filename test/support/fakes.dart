@@ -56,9 +56,7 @@ class FakeTdTransport implements TdTransport {
     sent.add(request);
     if (!_started) {
       _started = true;
-      scheduleMicrotask(
-        () => emitState('authorizationStateWaitTdlibParameters'),
-      );
+      scheduleMicrotask(() => emitState('authorizationStateWaitTdlibParameters'));
     }
     const ok = <String, dynamic>{'@type': 'ok'};
     switch (request['@type']) {
@@ -175,6 +173,12 @@ class InMemorySecretStore implements SecretStore {
   Future<void> write(String key, String value) async => values[key] = value;
 
   @override
+  Future<void> delete(String key) async {
+    deleteAllCalls++;
+    values.remove(key);
+  }
+
+  @override
   Future<void> deleteAll() async {
     deleteAllCalls++;
     values.clear();
@@ -235,14 +239,27 @@ class FakeAuthGateway implements AuthGateway {
     // Start-up is recorded only; scripted failures/blocks target user actions.
     calls.add('initialize');
   }
-
   @override
   Future<void> submitPhoneNumber(String phoneNumber) =>
       _record('phone', phoneNumber);
   @override
   Future<void> submitCode(String code) => _record('code', code);
   @override
-  Future<void> submitPassword(String password) => _record('password', password);
+  Future<void> submitPassword(String password) =>
+      _record('password', password);
+  @override
+  Future<void> requestQrLogin() => _record('qr');
+  @override
+  Future<void> submitEmailAddress(String email) => _record('email', email);
+  @override
+  Future<void> submitEmailCode(String code) => _record('emailCode', code);
+  @override
+  Future<void> registerAccount(String firstName, String lastName) =>
+      _record('register', '$firstName|$lastName');
+  @override
+  Future<String?> profilePhotoPath() async => null;
+  @override
+  Future<void> refreshAccount() => _record('refresh');
   @override
   Future<void> resendCode() => _record('resend');
   @override

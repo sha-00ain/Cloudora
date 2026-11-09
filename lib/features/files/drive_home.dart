@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/cloudora_theme.dart';
+import '../../app/theme/platform_metrics.dart';
 import '../../core/format_bytes.dart';
 import '../../domain/index/file_categories.dart';
 import '../../domain/index/file_query.dart';
@@ -60,73 +61,78 @@ class DriveHome extends StatelessWidget {
       key: const Key('drive-home'),
       padding: const EdgeInsets.all(Gaps.md),
       children: [
-        Card(
-          elevation: 0,
-          color: scheme.primaryContainer,
-          child: Padding(
-            padding: const EdgeInsets.all(Gaps.md),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.cloud_done_outlined,
-                  size: 40,
-                  color: scheme.onPrimaryContainer,
-                ),
-                const SizedBox(width: Gaps.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l.homeStorageTitle,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: scheme.onPrimaryContainer,
-                        ),
-                      ),
-                      Text(
-                        l.homeStorageSummary(
-                          o.totalFiles,
-                          formatBytes(o.totalBytes),
-                        ),
-                        style: TextStyle(color: scheme.onPrimaryContainer),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+        Row(
+          children: [
+            Icon(Icons.cloud_done_outlined, size: 18, color: scheme.primary),
+            const SizedBox(width: Gaps.sm),
+            Expanded(
+              child: Text(
+                l.homeStorageSummary(o.totalFiles, formatBytes(o.totalBytes)),
+                style: theme.textTheme.bodySmall,
+              ),
             ),
-          ),
+          ],
         ),
         const SizedBox(height: Gaps.md),
-        Text(l.homeCategories, style: theme.textTheme.titleSmall),
+        Row(
+          children: [
+            Expanded(
+              child: Text(l.homeRecent, style: theme.textTheme.titleMedium),
+            ),
+            if (o.recent.isNotEmpty)
+              TextButton(
+                onPressed: () => c.showCollection(SmartCollection.recent),
+                child: Text(l.homeSeeAll),
+              ),
+          ],
+        ),
+        if (o.recent.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: Gaps.md),
+            child: Text(l.homeNoRecent, style: theme.textTheme.bodySmall),
+          )
+        else
+          SizedBox(
+            height: PlatformMetrics.of(context).recentHeight,
+            child: ListView.separated(
+              key: const Key('home-recent'),
+              scrollDirection: Axis.horizontal,
+              itemCount: o.recent.length,
+              separatorBuilder: (_, _) => const SizedBox(width: Gaps.sm),
+              itemBuilder: (context, i) => _RecentCard(
+                file: o.recent[i],
+                controller: c,
+                onTap: () => onOpenFile(o.recent[i]),
+              ),
+            ),
+          ),
+        const SizedBox(height: Gaps.lg),
+        Text(l.homeCategories, style: theme.textTheme.titleMedium),
         const SizedBox(height: Gaps.sm),
-        LayoutBuilder(
-          builder: (context, box) {
-            final perRow = (box.maxWidth / 150).floor().clamp(2, 6);
-            final width = (box.maxWidth - (perRow - 1) * Gaps.sm) / perRow;
-            return Wrap(
-              spacing: Gaps.sm,
-              runSpacing: Gaps.sm,
-              children: [
-                for (final t in _tiles)
-                  SizedBox(
-                    width: width,
-                    child: _CategoryCard(
-                      icon: t.$2,
-                      color: t.$3,
-                      label: collectionLabel(l, t.$1),
-                      count: o.countOf(t.$1),
-                      onTap: () => c.showCollection(t.$1),
-                    ),
-                  ),
-              ],
-            );
-          },
+        // Every card has the same size on phones and on desktop; the number
+        // of columns adapts to the width.
+        GridView.extent(
+          key: const Key('home-categories'),
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          maxCrossAxisExtent: PlatformMetrics.of(context).cardWidth,
+          mainAxisExtent: PlatformMetrics.of(context).cardHeight,
+          mainAxisSpacing: Gaps.sm,
+          crossAxisSpacing: Gaps.sm,
+          children: [
+            for (final t in _tiles)
+              _CategoryCard(
+                icon: t.$2,
+                color: t.$3,
+                label: collectionLabel(l, t.$1),
+                count: o.countOf(t.$1),
+                onTap: () => c.showCollection(t.$1),
+              ),
+          ],
         ),
         if (onBackup != null) ...[
-          const SizedBox(height: Gaps.md),
+          const SizedBox(height: Gaps.lg),
           Card(
-            elevation: 0,
             color: scheme.secondaryContainer,
             child: ListTile(
               key: const Key('home-backup'),
@@ -138,38 +144,11 @@ class DriveHome extends StatelessWidget {
             ),
           ),
         ],
-        if (o.recent.isNotEmpty) ...[
-          const SizedBox(height: Gaps.md),
-          Row(
-            children: [
-              Expanded(
-                child: Text(l.homeRecent, style: theme.textTheme.titleSmall),
-              ),
-              TextButton(
-                onPressed: () => c.showCollection(SmartCollection.recent),
-                child: Text(l.homeSeeAll),
-              ),
-            ],
-          ),
-          for (final f in o.recent)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: FileThumb(
-                service: c.services.thumbnails,
-                file: f,
-                size: 40,
-                fallback: Icon(iconForRecord(f)),
-              ),
-              title: Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-              subtitle: Text(formatBytes(f.size)),
-              onTap: () => onOpenFile(f),
-            ),
-        ],
-        const SizedBox(height: Gaps.md),
+        const SizedBox(height: Gaps.lg),
         Row(
           children: [
             Expanded(
-              child: Text(l.homeFolders, style: theme.textTheme.titleSmall),
+              child: Text(l.homeFolders, style: theme.textTheme.titleMedium),
             ),
             TextButton(
               key: const Key('home-all-files'),
@@ -199,6 +178,65 @@ class DriveHome extends StatelessWidget {
   }
 }
 
+/// One recent file: a preview on top, its name below.
+class _RecentCard extends StatelessWidget {
+  const _RecentCard({
+    required this.file,
+    required this.controller,
+    required this.onTap,
+  });
+
+  final FileRecord file;
+  final FilesController controller;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final recentWidth = PlatformMetrics.of(context).recentWidth;
+    return SizedBox(
+      width: recentWidth,
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ColoredBox(
+                color: theme.colorScheme.surfaceContainerHighest,
+                child: SizedBox(
+                  width: recentWidth,
+                  height: recentWidth * 0.75,
+                  child: FittedBox(
+                    fit: BoxFit.cover,
+                    clipBehavior: Clip.hardEdge,
+                    child: FileThumb(
+                      service: controller.services.thumbnails,
+                      file: file,
+                      size: recentWidth,
+                      fallback: Icon(iconForRecord(file)),
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(Gaps.sm),
+                child: Text(
+                  file.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _CategoryCard extends StatelessWidget {
   const _CategoryCard({
     required this.icon,
@@ -218,28 +256,33 @@ class _CategoryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Card(
-      elevation: 0,
-      color: theme.colorScheme.surfaceContainerHigh,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(Gaps.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
             children: [
               CircleAvatar(
                 backgroundColor: color.withValues(alpha: 0.15),
                 child: Icon(icon, color: color),
               ),
-              const SizedBox(height: Gaps.sm),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleSmall,
+              const SizedBox(width: Gaps.sm),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall,
+                    ),
+                    Text('$count', style: theme.textTheme.bodySmall),
+                  ],
+                ),
               ),
-              Text('$count', style: theme.textTheme.bodySmall),
             ],
           ),
         ),

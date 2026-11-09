@@ -169,3 +169,50 @@ starred (*) items once in Bangla.
 7. Chat: long-press a received photo/file -> "Save to Drive" -> a file appears in Drive folder "From chat".
 8. Chat: long-press your own text message -> Edit -> the edited text shows in the official Telegram app too.
 9. Chat header magnifier: search finds messages; tapping a file result opens it.
+
+## Phase 14 - identity, home, navigation, login
+1. Install both apps. Cloudora Drive is teal with a cloud mark; **Cloudora is indigo with a chat-cloud mark** and its welcome screen has **Log in** and **Sign up** (Drive has "Connect Telegram").
+2. Phone step: "Log in with QR code" shows a QR. Scan it from Telegram on another device (Settings -> Devices -> Link Desktop Device): you are logged in without typing a code. "Use phone number instead" goes back.
+3. Sign-up (use a spare number only if you have one): Sign up -> number -> code -> name screen -> account is created. (If this cannot be tested, say so.)
+4. If Telegram asks for an e-mail: address, then the e-mailed code works.
+5. Drive tab opens first (Drive app) / Chats first (Cloudora). Cloudora tabs: Chats, Contacts, Drive, Profile, Settings; Drive app tabs: Drive, Profile, Settings.
+6. Drive home: recent-file previews in a row on top; below, category cards, all the same size on phone and on the Windows window (only the number per row changes). Tapping a preview opens the file.
+7. Contacts: your contacts load, search works, tapping one opens the chat and a message can be sent.
+8. Profile shows your photo (if you have one), name, @username, number, connection state; Sign out works.
+9. Settings: True black makes dark mode pure black; text size slider changes text everywhere (and survives restart); Auto backup opens the backup screen.
+10. Bangla: new labels read naturally (report any that do not).
+
+## Phases 15 and 16 - sizes, privacy, accounts, Gallery
+1. Android: buttons are tall (touch size). Windows: buttons and list rows are visibly more compact; Drive category cards are a fixed size on each platform.
+2. Settings -> Privacy and security: values load; change "Last seen and online" to My contacts, then open the official Telegram app: the same value shows there. Setting a value Telegram refuses shows an error and the old value returns. Per-user exceptions you set in Telegram are still there afterwards.
+3. Profile -> Add account: the welcome screen has "Back to my account". Sign in a second account; Profile now lists both; tap the first one: after a few seconds it is back with its own files and chats. Restart the app: the last selected account opens.
+4. Sign out of the second account: the app continues in the first one and the second is gone from the list.
+5. Updating over an existing install keeps your first account signed in (no new login).
+6. Drive app: tabs are Gallery, Drive, Profile; Profile has a Settings entry.
+7. Gallery (Android): allow photo access; photos appear by day. Pull down to refresh. Long-press a photo, Back up: a snackbar says how many were queued, the cloud tick appears, and the file is in Drive -> Backups -> <folder>.
+8. Gallery: auto backup switch on -> take a photo, wait; it uploads. Off -> stops.
+9. Gallery: filters, search by name/month, Albums view, favorite heart, "On this day" (only if you have older photos from today's date), viewer swipe/zoom/video.
+10. Delete a backed-up photo from the phone, refresh: it moves to "Only in the cloud" and still opens.
+11. Windows: Gallery shows the Pictures and Videos folders.
+
+## Phases 17 and 18 - Profile, Settings, security, folders, Drive tools
+1. Profile looks like Telegram's (avatar, name, status, Set photo / Edit info / Settings, card with phone, bio, username). Edit info: change name, bio, username; the official app shows the same. A taken username shows an error and keeps the old one. Set photo: pick an image; it appears here and in Telegram.
+2. Cloudora tabs: Chats, Contacts, Drive, Settings, Profile. Drive app: Gallery, Drive, Profile.
+3. Settings: every row opens a page and back works; language switch English <-> Bangla applies at once.
+4. Privacy and security: all rows load and save; Devices lists this device as current, ending another session removes it (check in Telegram); Blocked users unblock works.
+5. Two-step verification: set a password with a hint, sign out and in again, the password is asked; change it; remove it. Do not write the real password anywhere.
+6. App passcode: turn on, close and reopen the app (asks the code); wrong code five times locks for 30 s; auto-lock timeout works; turn off needs the current code.
+7. Second account: the key fix - sign in two accounts, sign out of one; the other still opens without a new login.
+8. Chat folders: folders from the official app show as chips; selecting one lists only its chats; a new folder made in Telegram appears without restart; the Cloudora storage chat is never listed.
+9. Duplicates: upload the same file twice (or copy in Telegram and refresh); More -> Duplicate finder lists it; "Move extras to trash" asks first; the oldest stays; the files are in Trash and still on Telegram until deleted there.
+10. Rename files: select 3 files -> menu -> Rename files: preview updates while typing; a clash shows "Name already used" and Apply is disabled; numbering renames all; the names in Drive and in the Telegram captions match.
+11. Storage analytics: totals match the Drive home; by-type and largest lists look right; trash line appears when the trash is not empty.
+
+## Phases 19 and 20 - transfer queue, music, chat actions, scheduled messages
+1. Upload 3 files, switch the network off: the transfers sheet shows "n running / n waiting / n failed" and **Retry failed**; switch the network on, tap it: they run again. **Cancel all** stops everything; cancelled ones are not retried by "Retry failed".
+2. Drive -> More -> Music player (with at least 2 audio files): the first track plays; Next / Previous change track; shuffle plays every track once; repeat one repeats at the end of a track, repeat all wraps; letting a track end moves to the next. Leaving the page stops playback and the cache copy is released. With no audio files a message says so.
+3. Chats: long-press a chat -> Pin: it moves to the top and the official app agrees; Unpin. Mute for 1 hour: the muted icon shows and the unread badge turns grey; Unmute. Pin more chats than Telegram allows: a clear message appears and nothing breaks.
+4. Check in the official app that muting here did not reset the chat's sound or preview settings.
+5. Scheduled messages: type text, tap the clock, pick a time two minutes ahead: "Scheduled for ..." appears. Close the app completely; at that time the message arrives (check the other device). The header "scheduled" button lists pending messages; delete one and confirm it is gone in the official app too.
+6. A time less than a minute ahead or past is refused with a message; channels (read-only) show no clock button.
+

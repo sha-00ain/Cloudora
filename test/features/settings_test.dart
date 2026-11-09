@@ -35,7 +35,8 @@ void main() {
   });
 
   test('unknown or corrupt saved values are ignored', () async {
-    final store = _MemoryStore()..data = {'theme': 'neon', 'language': 'xx'};
+    final store = _MemoryStore()
+      ..data = {'theme': 'neon', 'language': 'xx'};
     final c = SettingsController(store: store);
     await c.load();
     expect(c.themeMode, ThemeMode.system);
@@ -59,5 +60,26 @@ void main() {
     expect((await store.load())['theme'], 'light');
     await File('${dir.path}/sub/settings.json').writeAsString('{not json');
     expect(await store.load(), isEmpty);
+  });
+
+  test('true black and text size are saved, restored and validated', () async {
+    final store = _MemoryStore();
+    final a = SettingsController(store: store)
+      ..setAmoled(true)
+      ..setTextScale(1.15)
+      ..setTextScale(2.5); // not an allowed step: ignored
+    expect(a.textScale, 1.15);
+    final b = SettingsController(store: store);
+    await b.load();
+    expect(b.amoled, isTrue);
+    expect(b.textScale, 1.15);
+    a.dispose();
+    b.dispose();
+    final bad = _MemoryStore()..data = {'textScale': 9, 'amoled': 'yes'};
+    final c = SettingsController(store: bad);
+    await c.load();
+    expect(c.textScale, 1.0);
+    expect(c.amoled, isFalse);
+    c.dispose();
   });
 }

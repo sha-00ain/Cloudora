@@ -1,15 +1,26 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../app/app_edition.dart';
 import '../../app/app_scope.dart';
+import '../../domain/auth/auth_state.dart';
+import '../../domain/chat/chat_gateway.dart';
 import '../../l10n/app_localizations.dart';
 import '../chat/chats_tab.dart';
+import '../chat/contacts_page.dart';
+import '../files/files_tab.dart';
+import '../gallery/gallery_tab.dart';
 import '../settings/settings_page.dart';
 import 'account_page.dart';
-import '../files/files_tab.dart';
+
+enum _Tab { gallery, chats, contacts, drive, profile, settings }
 
 /// Authenticated shell. Wide windows (Windows desktop, tablets) get a
 /// persistent navigation rail; narrow screens get a bottom bar.
+///
+/// Cloudora Drive: Gallery, Drive, Profile (Settings is inside Profile).
+/// Cloudora (Drive + Chat): Chats, Contacts, Drive, Profile, Settings.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -21,61 +32,140 @@ class _HomeShellState extends State<HomeShell> {
   static const double _wideBreakpoint = 840;
   var _index = 0;
   var _unread = 0;
-
-  static const _filesIndex = 1;
+  ChatGateway? _chat;
+  var _chatReady = false;
 
   bool get _hasChat =>
       AppEdition.current.hasChat && AppScope.of(context).chatFactory != null;
-  int get _chatsIndex => 2;
-  int get _settingsIndex => _hasChat ? 3 : 2;
 
-  /// The Files tab stays mounted (just hidden) so running transfers keep
-  /// being tracked while the user looks at another tab.
-  Widget _body() => Stack(
-    fit: StackFit.expand,
-    children: [
-      Offstage(offstage: _index != _filesIndex, child: const FilesTab()),
-      if (_hasChat)
+  bool get _hasGallery =>
+      !AppEdition.current.hasChat && AppScope.of(context).mediaScanner != null;
+
+  List<_Tab> get _tabs => [
+    if (_hasGallery) _Tab.gallery,
+    if (_hasChat) ...[_Tab.chats, _Tab.contacts],
+    _Tab.drive,
+    // Like Telegram: Settings, then Profile. Cloudora Drive keeps Settings
+    // inside Profile.
+    if (AppEdition.current.hasChat) _Tab.settings,
+    _Tab.profile,
+  ];
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_chatReady) return;
+    _chatReady = true;
+    _rememberAccount();
+    if (_hasChat) _chat = AppScope.of(context).chatFactory!();
+  }
+
+  /// Keeps the account list's name/number current as soon as the shell shows.
+  void _rememberAccount() {
+    final scope = AppScope.of(context);
+    final accounts = scope.accounts;
+    final state = scope.auth.state;
+    if (accounts == null || state is! AuthAuthorized) return;
+    unawaited(
+      accounts.rememberActive(
+        label: state.account.displayName,
+        phone: state.account.phoneNumber,
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    unawaited(_chat?.dispose());
+    super.dispose();
+  }
+
+  /// The Drive and Chats tabs stay mounted (just hidden) so running transfers
+  /// and live chat updates keep working while another tab is open.
+  Widget _body(List<_Tab> tabs) {
+    final current = tabs[_index.clamp(0, tabs.length - 1)];
+    final chat = _chat;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (tabs.contains(_Tab.gallery))
+          Offstage(
+            key: const ValueKey('gallery'),
+            offstage: current != _Tab.gallery,
+            child: const GalleryTab(),
+          ),
         Offstage(
-          key: const ValueKey('chats'),
-          offstage: _index != _chatsIndex,
-          child: ChatsTab(onUnread: (n) => setState(() => _unread = n)),
+          key: const ValueKey('drive'),
+          offstage: current != _Tab.drive,
+          child: const FilesTab(),
         ),
-      if (_index == 0) const AccountPage(),
-      if (_index == _settingsIndex) const SettingsPage(),
-    ],
-  );
+        if (chat != null)
+          Offstage(
+            key: const ValueKey('chats'),
+            offstage: current != _Tab.chats,
+            child: ChatsTab(
+              gateway: chat,
+              onUnread: (n) => setState(() => _unread = n),
+            ),
+          ),
+        if (chat != null && current == _Tab.contacts)
+          ContactsPage(key: const ValueKey('contacts'), gateway: chat),
+        if (current == _Tab.profile)
+          const AccountPage(key: ValueKey('profile')),
+        if (current == _Tab.settings)
+          const SettingsPage(key: ValueKey('settings')),
+      ],
+    );
+  }
 
-  Widget _icon(IconData icon, String label, AppLocalizations l) {
+  ({IconData icon, IconData selected, String label}) _destination(
+    _Tab tab,
+    AppLocalizations l,
+  ) => switch (tab) {
+    _Tab.gallery => (
+      icon: Icons.photo_library_outlined,
+      selected: Icons.photo_library,
+      label: l.navGallery,
+    ),
+    _Tab.chats => (
+      icon: Icons.chat_bubble_outline,
+      selected: Icons.chat_bubble,
+      label: l.navChats,
+    ),
+    _Tab.contacts => (
+      icon: Icons.people_outline,
+      selected: Icons.people,
+      label: l.navContacts,
+    ),
+    _Tab.drive => (
+      icon: Icons.cloud_outlined,
+      selected: Icons.cloud,
+      label: l.navFiles,
+    ),
+    _Tab.profile => (
+      icon: Icons.account_circle_outlined,
+      selected: Icons.account_circle,
+      label: l.navAccount,
+    ),
+    _Tab.settings => (
+      icon: Icons.settings_outlined,
+      selected: Icons.settings,
+      label: l.navSettings,
+    ),
+  };
+
+  Widget _icon(_Tab tab, IconData icon) {
     final w = Icon(icon);
-    if (label != l.navChats || _unread == 0) return w;
+    if (tab != _Tab.chats || _unread == 0) return w;
     return Badge(label: Text(_unread > 99 ? '99+' : '$_unread'), child: w);
   }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final destinations = <({IconData icon, IconData selected, String label})>[
-      (
-        icon: Icons.account_circle_outlined,
-        selected: Icons.account_circle,
-        label: l.navAccount,
-      ),
-      (icon: Icons.folder_outlined, selected: Icons.folder, label: l.navFiles),
-      if (_hasChat)
-        (
-          icon: Icons.chat_bubble_outline,
-          selected: Icons.chat_bubble,
-          label: l.navChats,
-        ),
-      (
-        icon: Icons.settings_outlined,
-        selected: Icons.settings,
-        label: l.navSettings,
-      ),
-    ];
-
-    final body = SafeArea(child: _body());
+    final tabs = _tabs;
+    final index = _index.clamp(0, tabs.length - 1);
+    final body = SafeArea(child: _body(tabs));
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -84,15 +174,15 @@ class _HomeShellState extends State<HomeShell> {
             body: Row(
               children: [
                 NavigationRail(
-                  selectedIndex: _index,
+                  selectedIndex: index,
                   onDestinationSelected: (i) => setState(() => _index = i),
                   labelType: NavigationRailLabelType.all,
                   destinations: [
-                    for (final d in destinations)
+                    for (final t in tabs)
                       NavigationRailDestination(
-                        icon: _icon(d.icon, d.label, l),
-                        selectedIcon: _icon(d.selected, d.label, l),
-                        label: Text(d.label),
+                        icon: _icon(t, _destination(t, l).icon),
+                        selectedIcon: _icon(t, _destination(t, l).selected),
+                        label: Text(_destination(t, l).label),
                       ),
                   ],
                 ),
@@ -105,14 +195,14 @@ class _HomeShellState extends State<HomeShell> {
         return Scaffold(
           body: body,
           bottomNavigationBar: NavigationBar(
-            selectedIndex: _index,
+            selectedIndex: index,
             onDestinationSelected: (i) => setState(() => _index = i),
             destinations: [
-              for (final d in destinations)
+              for (final t in tabs)
                 NavigationDestination(
-                  icon: _icon(d.icon, d.label, l),
-                  selectedIcon: _icon(d.selected, d.label, l),
-                  label: d.label,
+                  icon: _icon(t, _destination(t, l).icon),
+                  selectedIcon: _icon(t, _destination(t, l).selected),
+                  label: _destination(t, l).label,
                 ),
             ],
           ),

@@ -14,7 +14,10 @@ import 'conversation_view.dart';
 /// The Chats tab (full edition). Wide windows show list and conversation side
 /// by side; narrow screens open the conversation as a page.
 class ChatsTab extends StatefulWidget {
-  const ChatsTab({this.onUnread, super.key});
+  const ChatsTab({required this.gateway, this.onUnread, super.key});
+
+  /// Owned by the home shell, shared with the Contacts tab.
+  final ChatGateway gateway;
 
   /// Called with the unread count of chats that are not muted.
   final ValueChanged<int>? onUnread;
@@ -26,7 +29,7 @@ class ChatsTab extends StatefulWidget {
 class _ChatsTabState extends State<ChatsTab> {
   static const double _wide = 900;
 
-  ChatGateway? _gateway;
+  ChatGateway get _gateway => widget.gateway;
   ChatListController? _controller;
   var _started = false;
   var _lastUnread = -1;
@@ -36,11 +39,8 @@ class _ChatsTabState extends State<ChatsTab> {
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    final factory = AppScope.of(context).chatFactory;
-    if (factory == null) return;
-    final gateway = factory();
-    final controller = ChatListController(gateway)..addListener(_reportUnread);
-    _gateway = gateway;
+    final controller = ChatListController(widget.gateway)
+      ..addListener(_reportUnread);
     _controller = controller;
     unawaited(controller.start());
   }
@@ -60,7 +60,6 @@ class _ChatsTabState extends State<ChatsTab> {
   @override
   void dispose() {
     _controller?.dispose();
-    unawaited(_gateway?.dispose());
     super.dispose();
   }
 
@@ -77,7 +76,7 @@ class _ChatsTabState extends State<ChatsTab> {
             body: SafeArea(
               child: ConversationView(
                 key: ValueKey(chat.id),
-                gateway: _gateway!,
+                gateway: _gateway,
                 chat: chat,
                 picker: AppScope.of(context).filePicker,
                 onBack: () => Navigator.of(context).pop(),
@@ -97,7 +96,7 @@ class _ChatsTabState extends State<ChatsTab> {
       builder: (context, box) {
         final list = ChatListView(
           controller: controller,
-          gateway: _gateway!,
+          gateway: _gateway,
           onOpen: _open,
         );
         if (box.maxWidth < _wide) return list;
@@ -117,7 +116,7 @@ class _ChatsTabState extends State<ChatsTab> {
                   }
                   return ConversationView(
                     key: ValueKey(chat.id),
-                    gateway: _gateway!,
+                    gateway: _gateway,
                     chat: chat,
                     picker: AppScope.of(context).filePicker,
                   );
@@ -143,6 +142,78 @@ class ChatListView extends StatelessWidget {
   final ChatGateway gateway;
   final ValueChanged<ChatSummary> onOpen;
 
+  /// Long-press (or secondary-click) menu: mute / unmute and pin / unpin.
+  Future<void> _showActions(BuildContext context, ChatSummary chat) async {
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              key: const Key('chat-action-pin'),
+              leading: Icon(chat.pinned ? Icons.push_pin : Icons.push_pin_outlined),
+              title: Text(chat.pinned ? l.chatUnpin : l.chatPin),
+              onTap: () => Navigator.pop(context, 'pin'),
+            ),
+            if (chat.muted)
+              ListTile(
+                key: const Key('chat-action-unmute'),
+                leading: const Icon(Icons.volume_up_outlined),
+                title: Text(l.chatUnmute),
+                onTap: () => Navigator.pop(context, 'unmute'),
+              )
+            else ...[
+              ListTile(
+                key: const Key('chat-action-mute-1h'),
+                leading: const Icon(Icons.volume_off_outlined),
+                title: Text('${l.chatMute} · ${l.chatMute1h}'),
+                onTap: () => Navigator.pop(context, 'mute-1h'),
+              ),
+              ListTile(
+                key: const Key('chat-action-mute-8h'),
+                leading: const Icon(Icons.volume_off_outlined),
+                title: Text('${l.chatMute} · ${l.chatMute8h}'),
+                onTap: () => Navigator.pop(context, 'mute-8h'),
+              ),
+              ListTile(
+                key: const Key('chat-action-mute-2d'),
+                leading: const Icon(Icons.volume_off_outlined),
+                title: Text('${l.chatMute} · ${l.chatMute2d}'),
+                onTap: () => Navigator.pop(context, 'mute-2d'),
+              ),
+              ListTile(
+                key: const Key('chat-action-mute-forever'),
+                leading: const Icon(Icons.volume_off_outlined),
+                title: Text('${l.chatMute} · ${l.chatMuteForever}'),
+                onTap: () => Navigator.pop(context, 'mute-forever'),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+    if (action == null) return;
+    final bool ok;
+    switch (action) {
+      case 'pin':
+        ok = await controller.setPinned(chat, !chat.pinned);
+      case 'unmute':
+        ok = await controller.setMuted(chat, null);
+      case 'mute-1h':
+        ok = await controller.setMuted(chat, const Duration(hours: 1));
+      case 'mute-8h':
+        ok = await controller.setMuted(chat, const Duration(hours: 8));
+      case 'mute-2d':
+        ok = await controller.setMuted(chat, const Duration(days: 2));
+      default:
+        ok = await controller.setMuted(chat, muteForever);
+    }
+    if (!ok) messenger.showSnackBar(SnackBar(content: Text(l.chatActionFailed)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -151,9 +222,12 @@ class ChatListView extends StatelessWidget {
       builder: (context, _) {
         final chats = controller.chats;
         Widget body;
-        if (controller.status == ChatListStatus.loading && chats.isEmpty) {
+        final status = controller.selectedFolderId == null
+            ? controller.status
+            : controller.folderStatus;
+        if (status == ChatListStatus.loading && chats.isEmpty) {
           body = const Center(child: CircularProgressIndicator());
-        } else if (controller.status == ChatListStatus.error && chats.isEmpty) {
+        } else if (status == ChatListStatus.error && chats.isEmpty) {
           body = Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -161,14 +235,27 @@ class ChatListView extends StatelessWidget {
                 Text(l.chatLoadFailed),
                 const SizedBox(height: 8),
                 FilledButton(
-                  onPressed: controller.load,
+                  onPressed: () {
+                    final folder = controller.selectedFolderId;
+                    if (folder == null) {
+                      controller.load();
+                    } else {
+                      controller
+                        ..selectedFolderId = null
+                        ..selectFolder(folder);
+                    }
+                  },
                   child: Text(l.tryAgain),
                 ),
               ],
             ),
           );
         } else if (chats.isEmpty) {
-          body = Center(child: Text(l.chatEmpty));
+          body = Center(
+            child: Text(
+              controller.selectedFolderId == null ? l.chatEmpty : l.chatFolderEmpty,
+            ),
+          );
         } else {
           body = ListView.builder(
             itemCount: chats.length,
@@ -177,6 +264,7 @@ class ChatListView extends StatelessWidget {
               gateway: gateway,
               selected: chats[i].id == controller.selectedId,
               onTap: () => onOpen(chats[i]),
+              onActions: () => _showActions(context, chats[i]),
             ),
           );
         }
@@ -194,6 +282,30 @@ class ChatListView extends StatelessWidget {
                 ),
               ),
             ),
+            if (controller.folders.isNotEmpty)
+              SizedBox(
+                height: 44,
+                child: ListView(
+                  key: const Key('chat-folders'),
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  children: [
+                    _FolderChip(
+                      key: const Key('folder-all'),
+                      label: l.chatFolderAll,
+                      selected: controller.selectedFolderId == null,
+                      onTap: () => controller.selectFolder(null),
+                    ),
+                    for (final f in controller.folders)
+                      _FolderChip(
+                        key: Key('folder-${f.id}'),
+                        label: f.title,
+                        selected: controller.selectedFolderId == f.id,
+                        onTap: () => controller.selectFolder(f.id),
+                      ),
+                  ],
+                ),
+              ),
             Expanded(child: body),
           ],
         );
@@ -202,18 +314,43 @@ class ChatListView extends StatelessWidget {
   }
 }
 
+class _FolderChip extends StatelessWidget {
+  const _FolderChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    super.key,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsetsDirectional.only(end: 8),
+    child: ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      onSelected: (_) => onTap(),
+    ),
+  );
+}
+
 class _ChatTile extends StatelessWidget {
   const _ChatTile({
     required this.chat,
     required this.gateway,
     required this.selected,
     required this.onTap,
+    required this.onActions,
   });
 
   final ChatSummary chat;
   final ChatGateway gateway;
   final bool selected;
   final VoidCallback onTap;
+  final VoidCallback onActions;
 
   @override
   Widget build(BuildContext context) {
@@ -223,6 +360,7 @@ class _ChatTile extends StatelessWidget {
     return ListTile(
       selected: selected,
       onTap: onTap,
+      onLongPress: onActions,
       leading: ChatAvatar(
         key: ValueKey('${chat.id}-${chat.avatarFileId}'),
         gateway: gateway,

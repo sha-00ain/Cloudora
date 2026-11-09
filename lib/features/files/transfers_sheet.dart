@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme/cloudora_theme.dart';
 import '../../core/format_bytes.dart';
 import '../../domain/transfers/transfer_models.dart';
+import '../../domain/transfers/transfer_summary.dart';
 import '../../l10n/app_localizations.dart';
 import 'files_controller.dart';
 
@@ -63,6 +64,7 @@ class TransfersSheet extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (!TransferSummary.of(items).isIdle) _summary(context, l, items),
                 if (items.isEmpty)
                   Padding(
                     padding: const EdgeInsets.all(Gaps.lg),
@@ -74,10 +76,8 @@ class TransfersSheet extends StatelessWidget {
                       shrinkWrap: true,
                       itemCount: items.length,
                       separatorBuilder: (_, _) => const Divider(height: 1),
-                      itemBuilder: (context, i) => _TransferTile(
-                        transfer: items[i],
-                        controller: controller,
-                      ),
+                      itemBuilder: (context, i) =>
+                          _TransferTile(transfer: items[i], controller: controller),
                     ),
                   ),
               ],
@@ -85,6 +85,42 @@ class TransfersSheet extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+extension on TransfersSheet {
+  Widget _summary(
+    BuildContext context,
+    AppLocalizations l,
+    List<Transfer> items,
+  ) {
+    final s = TransferSummary.of(items);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Gaps.md, 0, Gaps.sm, Gaps.sm),
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: Gaps.sm,
+        children: [
+          Text(
+            l.transfersSummary(s.running, s.queued, s.failed),
+            key: const Key('transfers-summary'),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          if (s.failed > 0)
+            TextButton(
+              key: const Key('transfers-retry-all'),
+              onPressed: controller.retryFailedTransfers,
+              child: Text(l.transferRetryAll),
+            ),
+          if (s.active > 0)
+            TextButton(
+              key: const Key('transfers-cancel-all'),
+              onPressed: controller.cancelActiveTransfers,
+              child: Text(l.transferCancelAll),
+            ),
+        ],
+      ),
     );
   }
 }

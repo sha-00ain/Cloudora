@@ -57,8 +57,38 @@ final class AuthWaitingForPassword extends AuthState {
   final String hint;
 }
 
+/// Telegram wants an e-mail address to send the login code to.
+final class AuthWaitingForEmail extends AuthState {
+  const AuthWaitingForEmail();
+}
+
+/// Telegram sent a code to the user's e-mail address.
+final class AuthWaitingForEmailCode extends AuthState {
+  const AuthWaitingForEmailCode({
+    required this.emailPattern,
+    required this.codeLength,
+  });
+
+  /// Masked address from Telegram, e.g. `a***@gmail.com`.
+  final String emailPattern;
+  final int codeLength;
+}
+
+/// QR login: the user approves this device from Telegram on another device.
+/// [link] is the `tg://login?...` link to show as a QR code; Telegram replaces
+/// it every half minute or so.
+final class AuthWaitingForQr extends AuthState {
+  const AuthWaitingForQr(this.link);
+  final String link;
+}
+
+/// The number has no Telegram account yet: Telegram wants a name to sign up.
+final class AuthWaitingForRegistration extends AuthState {
+  const AuthWaitingForRegistration();
+}
+
 /// Telegram asked for a step Cloudora does not support yet
-/// (e-mail verification, sign-up, other-device confirmation, premium purchase).
+/// (currently only the premium purchase step).
 final class AuthUnsupportedStep extends AuthState {
   const AuthUnsupportedStep(this.stepName);
 
@@ -88,7 +118,11 @@ final class AccountInfo {
     required this.displayName,
     this.username,
     this.phoneNumber,
+    this.photoFileId,
   });
+
+  /// Telegram file id of the small profile photo, if there is one.
+  final int? photoFileId;
 
   final String displayName;
   final String? username;
@@ -101,6 +135,7 @@ enum ConnectionStatus { connecting, updating, ready, waitingForNetwork }
 enum AuthFailureKind {
   invalidPhone,
   invalidCode,
+  invalidEmail,
   expiredCode,
   wrongPassword,
   floodWait,
