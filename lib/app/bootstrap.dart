@@ -78,17 +78,8 @@ Future<({CloudoraDatabase db, bool recovered})> openIndexDatabase(
 
 /// Auto-backup settings and history. They live inside the index folder, so
 /// signing out removes them together with the rest of the account's data.
-<<<<<<< HEAD
-Future<BackupStore> createBackupStore() async {
-  final support = await getApplicationSupportDirectory();
-  return FileBackupStore(
-    Directory(p.join(support.path, _indexDirName, 'backup')),
-  );
-}
-=======
 Future<BackupStore> createBackupStore(AccountPaths paths) async =>
     FileBackupStore(Directory(paths.backupDir));
->>>>>>> 516867a (Phases 14-20)
 
 /// The chat client (full edition). It only needs the id of the Cloudora
 /// storage channel, to keep that channel out of the chat list; it reads the
