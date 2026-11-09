@@ -21,8 +21,8 @@ import 'settings_widgets.dart';
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
 
-  void _push(BuildContext context, Widget page) => Navigator.of(context)
-      .push(MaterialPageRoute<void>(builder: (_) => page));
+  void _push(BuildContext context, Widget page) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +41,12 @@ class SettingsPage extends StatelessWidget {
             ? '?'
             : String.fromCharCode(name.trim().runes.first).toUpperCase();
         return ListView(
-          padding: const EdgeInsets.fromLTRB(Gaps.md, Gaps.md, Gaps.md, Gaps.xl),
+          padding: const EdgeInsets.fromLTRB(
+            Gaps.md,
+            Gaps.md,
+            Gaps.md,
+            Gaps.xl,
+          ),
           children: [
             Column(
               children: [
@@ -67,7 +72,8 @@ class SettingsPage extends StatelessWidget {
               ],
             ),
             const SizedBox(height: Gaps.lg),
-            if (scope.accounts != null) AccountsSection(accounts: scope.accounts!),
+            if (scope.accounts != null)
+              AccountsSection(accounts: scope.accounts!),
             SettingsGroup(
               children: [
                 SettingsRow(
@@ -135,7 +141,10 @@ class SettingsPage extends StatelessWidget {
                   icon: Icons.language,
                   color: SettingsColors.purple,
                   title: l.settingsMenuLanguage,
-                  subtitle: languageName(l, scope.settings.locale?.languageCode),
+                  subtitle: languageName(
+                    l,
+                    scope.settings.locale?.languageCode,
+                  ),
                   onTap: () => _push(context, const LanguagePage()),
                 ),
                 SettingsRow(

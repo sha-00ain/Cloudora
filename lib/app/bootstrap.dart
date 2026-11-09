@@ -53,7 +53,10 @@ Future<void> wipeAccountData(String accountId) async {
   if (await dir.exists()) await dir.delete(recursive: true);
   // Its encryption key goes with it.
   try {
-    await SessionKeyStore(PlatformSecretStore(), accountId: accountId).deleteAll();
+    await SessionKeyStore(
+      PlatformSecretStore(),
+      accountId: accountId,
+    ).deleteAll();
   } on Object {
     // A leftover key protects nothing once the files are gone.
   }

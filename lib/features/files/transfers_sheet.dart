@@ -64,7 +64,8 @@ class TransfersSheet extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (!TransferSummary.of(items).isIdle) _summary(context, l, items),
+                if (!TransferSummary.of(items).isIdle)
+                  _summary(context, l, items),
                 if (items.isEmpty)
                   Padding(
                     padding: const EdgeInsets.all(Gaps.lg),
@@ -76,8 +77,10 @@ class TransfersSheet extends StatelessWidget {
                       shrinkWrap: true,
                       itemCount: items.length,
                       separatorBuilder: (_, _) => const Divider(height: 1),
-                      itemBuilder: (context, i) =>
-                          _TransferTile(transfer: items[i], controller: controller),
+                      itemBuilder: (context, i) => _TransferTile(
+                        transfer: items[i],
+                        controller: controller,
+                      ),
                     ),
                   ),
               ],

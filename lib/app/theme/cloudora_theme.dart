@@ -26,8 +26,7 @@ abstract final class CloudoraTheme {
   static const Color driveSeed = Color(0xFF0B7A75);
   static const Color fullSeed = Color(0xFF4F46E5);
 
-  static Color get seed =>
-      AppEdition.current.hasChat ? fullSeed : driveSeed;
+  static Color get seed => AppEdition.current.hasChat ? fullSeed : driveSeed;
 
   /// [highContrast] is used when the OS asks for higher contrast.
   static ThemeData light({bool highContrast = false}) =>
@@ -37,7 +36,11 @@ abstract final class CloudoraTheme {
   static ThemeData dark({bool highContrast = false, bool amoled = false}) =>
       _build(Brightness.dark, highContrast, amoled);
 
-  static ThemeData _build(Brightness brightness, bool highContrast, bool amoled) {
+  static ThemeData _build(
+    Brightness brightness,
+    bool highContrast,
+    bool amoled,
+  ) {
     final scheme = ColorScheme.fromSeed(
       seedColor: seed,
       brightness: brightness,
@@ -70,21 +73,17 @@ abstract final class CloudoraTheme {
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          minimumSize: buttonSize,
-          shape: shape,
-        ),
+        style: FilledButton.styleFrom(minimumSize: buttonSize, shape: shape),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          minimumSize: buttonSize,
-          shape: shape,
-        ),
+        style: OutlinedButton.styleFrom(minimumSize: buttonSize, shape: shape),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(minimumSize: buttonSize),
       ),
-      snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+      snackBarTheme: const SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+      ),
       listTileTheme: ListTileThemeData(
         selectedTileColor: scheme.secondaryContainer.withValues(alpha: 0.5),
         minVerticalPadding: metrics.listTilePadding,
