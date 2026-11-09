@@ -143,4 +143,4 @@ jobs:
           name: cloudora-${{ inputs.edition || 'drive' }}-android-apk
           path: dist/cloudora-android-arm64-release.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 2

@@ -12,7 +12,7 @@ The first Android/Windows run compiles TDLib (and OpenSSL) from source and can
 take 30-60+ minutes; later runs reuse the cache while `native/pins.env` and the
 build script are unchanged. Actions are pinned to commit SHAs.
 
-| **Auto-format** | manual only | runs `dart format` and commits to the chosen branch (then run **CI** manually, because token pushes do not trigger workflows) | – |
+| **Auto-format** | **automatic** on every push to `main` that changes `lib/` or `test/` Dart files (and manual: formats the whole project) | formats only the Dart files the push changed and commits `style: dart format` to the branch; afterwards `git pull` and run **CI** manually (token pushes do not trigger workflows) | – |
 
 `flutter analyze --no-fatal-infos`: errors and warnings fail the build;
 informational lints do not. Formatting is enforced; if it fails, download the
@@ -102,3 +102,13 @@ automatically.
 See `docs/VERSIONING.md`, `docs/SIGNING.md` and the **Release** workflow (manual). It never publishes:
 it creates a *draft* GitHub Release for you to review. Rotate/store signing material only as described
 in `docs/SIGNING.md`.
+
+## Storage quota for artifacts
+
+Artifacts count against the repository's GitHub Actions storage. Build artifacts (APK, Windows ZIP)
+are kept for 2 days, small reports for 3 days, release artifacts for 30 days. If an upload fails
+with "Artifact storage quota has been hit": delete old artifacts in Actions -> (a run) -> Artifacts,
+or wait 6-12 hours for the usage to be recalculated, then run the workflow again.
+
+**CI** is started by hand (and on pull requests), not by every push, so it does not use up minutes
+and storage on code that Auto-format has not yet formatted.

@@ -125,4 +125,4 @@ jobs:
           name: cloudora-${{ inputs.edition || 'drive' }}-windows-x64
           path: dist/cloudora-windows-x64.zip
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 2

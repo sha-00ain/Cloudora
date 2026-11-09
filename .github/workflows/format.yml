@@ -1,13 +1,25 @@
 name: Auto-format
 
-# One-click fix for the CI "Check formatting" step: runs `dart format` and
-# commits the result to the branch you select. Pushes made with the built-in
-# token do not start workflows, so afterwards run the "CI" workflow manually.
+# Runs by itself after every push to main and formats only the Dart files
+# that the push changed. The result is committed back to the same branch.
+# Pushes made with the built-in token do not start other workflows, so when
+# this finishes without errors, run the "CI" workflow manually.
+#
+# Manual run (workflow_dispatch) formats the whole project once.
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'lib/**.dart'
+      - 'test/**.dart'
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: auto-format-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   format:
@@ -15,6 +27,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
 
       - name: Read pinned versions
         id: pins
@@ -30,9 +44,30 @@ jobs:
           cache: true
 
       - name: Format and commit
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
         run: |
           set -euo pipefail
-          dart format lib test
+          zero="0000000000000000000000000000000000000000"
+          if [ "$EVENT" = "push" ] && [ "$BEFORE" != "$zero" ] \
+             && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            # Only the Dart files this push changed (and that still exist).
+            git diff --name-only --diff-filter=d "$BEFORE" "$AFTER" -- 'lib/*.dart' 'test/*.dart' > changed.txt
+            if [ ! -s changed.txt ]; then
+              echo "No Dart files changed."
+              rm -f changed.txt
+              exit 0
+            fi
+            echo "Formatting:"
+            cat changed.txt
+            xargs -a changed.txt dart format
+            rm -f changed.txt
+          else
+            echo "Formatting the whole project."
+            dart format lib test
+          fi
           if git diff --quiet; then
             echo "Already formatted."
             exit 0
@@ -40,5 +75,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -am "style: dart format"
-          git push
-          echo "Formatted and pushed. Now run the CI workflow manually on this branch."
+          # Someone may have pushed while this ran; put the format commit on top.
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+          echo "Formatted and pushed. Now run the CI workflow manually."
