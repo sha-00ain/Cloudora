@@ -246,7 +246,9 @@ class _CallScreenState extends State<_CallScreen> {
                 TextButton(
                   key: const Key('call-close'),
                   onPressed: c.dismiss,
-                  child: Text(MaterialLocalizations.of(context).closeButtonLabel),
+                  child: Text(
+                    MaterialLocalizations.of(context).closeButtonLabel,
+                  ),
                 )
               else
                 _RoundButton(

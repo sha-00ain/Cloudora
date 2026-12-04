@@ -158,20 +158,21 @@ final class ChatMessage {
     pinned: value,
   );
 
-  ChatMessage copyWith({int? id, SendState? state, String? text}) => ChatMessage(
-    id: id ?? this.id,
-    chatId: chatId,
-    senderName: senderName,
-    outgoing: outgoing,
-    date: date,
-    kind: kind,
-    text: text ?? this.text,
-    attachment: attachment,
-    replyToId: replyToId,
-    state: state ?? this.state,
-    reactions: reactions,
-    pinned: pinned,
-  );
+  ChatMessage copyWith({int? id, SendState? state, String? text}) =>
+      ChatMessage(
+        id: id ?? this.id,
+        chatId: chatId,
+        senderName: senderName,
+        outgoing: outgoing,
+        date: date,
+        kind: kind,
+        text: text ?? this.text,
+        attachment: attachment,
+        replyToId: replyToId,
+        state: state ?? this.state,
+        reactions: reactions,
+        pinned: pinned,
+      );
 }
 
 /// One emoji reaction on a message.
@@ -319,7 +320,11 @@ final class ReportStep {
   const ReportStep.options(String title, List<ReportOption> options)
     : this._(ReportStepKind.options, title: title, options: options);
   const ReportStep.textRequired(String optionId, {bool optional = false})
-    : this._(ReportStepKind.textRequired, optionId: optionId, optional: optional);
+    : this._(
+        ReportStepKind.textRequired,
+        optionId: optionId,
+        optional: optional,
+      );
 
   const ReportStep._(
     this.kind, {
