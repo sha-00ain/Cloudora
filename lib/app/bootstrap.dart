@@ -1,10 +1,24 @@
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+
 import 'package:path_provider/path_provider.dart';
 
 import '../data/db/cloudora_database.dart';
+import '../data/io/download_directory.dart';
+import '../features/files/files_controller.dart';
+import '../features/files/url_upload.dart';
+import '../features/files/vault_actions.dart';
+import '../features/files/zip_actions.dart';
+import 'app_edition.dart';
+import '../data/io/network_watcher.dart';
+import '../domain/transfers/wifi_guard.dart';
 import '../data/io/account_paths.dart';
+import '../data/io/call_engine.dart';
+import '../data/io/call_platform.dart';
+import '../features/calls/call_controller.dart';
+import '../integrations/telegram/tdlib_call_gateway.dart';
+import 'package:record/record.dart';
 import '../data/db/account_binding.dart';
 import '../data/db/sqlite_file_repository.dart';
 import '../data/db/sqlite_folder_repository.dart';
@@ -14,13 +28,16 @@ import '../domain/index/trash_service.dart';
 import '../domain/preview/file_preview_service.dart';
 import '../integrations/telegram/tdlib_cache_manager.dart';
 import '../integrations/telegram/tdlib_connection_monitor.dart';
+import '../integrations/telegram/tdlib_import_gateway.dart';
 import '../integrations/telegram/tdlib_media_streamer.dart';
 import '../integrations/telegram/tdlib_thumbnail_service.dart';
 import '../integrations/telegram/tdlib_remote_deleter.dart';
 import '../integrations/telegram/tdlib_share_gateway.dart';
 import '../data/db/sqlite_transfer_repository.dart';
 import '../data/io/io_local_file_system.dart';
+import '../domain/index/import_sources.dart';
 import '../domain/index/index_reconciler.dart';
+import '../domain/index/integrity.dart';
 import '../domain/index/index_snapshot.dart';
 import '../domain/sharing/share_service.dart';
 import '../domain/transfers/transfer_manager.dart';
@@ -53,10 +70,7 @@ Future<void> wipeAccountData(String accountId) async {
   if (await dir.exists()) await dir.delete(recursive: true);
   // Its encryption key goes with it.
   try {
-    await SessionKeyStore(
-      PlatformSecretStore(),
-      accountId: accountId,
-    ).deleteAll();
+    await SessionKeyStore(PlatformSecretStore(), accountId: accountId).deleteAll();
   } on Object {
     // A leftover key protects nothing once the files are gone.
   }
@@ -107,6 +121,42 @@ ChatGateway createChatGateway(TdlibAuthGateway gateway, AccountPaths paths) {
   );
 }
 
+/// Voice calls (full edition). `null` when this build has no call engine, so
+/// the app neither shows a call button nor reacts to incoming calls (other
+/// devices keep ringing as usual).
+({CallController controller, Future<void> Function() close})? createCalls(
+  TdlibAuthGateway gateway,
+) {
+  if (!AppEdition.current.hasChat) return null;
+  final engine = NativeCallEngine.tryLoad();
+  if (engine == null) return null;
+  final calls = TdlibCallGateway(
+    request: gateway.request,
+    updates: gateway.tdUpdates,
+  );
+  final controller = CallController(
+    gateway: calls,
+    engine: engine,
+    platform: MethodChannelCallPlatform(
+      microphone: () async {
+        final recorder = AudioRecorder();
+        try {
+          return await recorder.hasPermission();
+        } finally {
+          await recorder.dispose();
+        }
+      },
+    ),
+  );
+  return (
+    controller: controller,
+    close: () async {
+      controller.dispose();
+      await calls.dispose();
+    },
+  );
+}
+
 /// Wires the production Telegram gateway. TDLib data lives under the
 /// per-user application-support directory (never in the cache or a shared
 /// folder).
@@ -126,6 +176,7 @@ Future<TdlibAuthGateway> createTelegramGateway(
     deviceModel: 'Cloudora (${Platform.operatingSystem})',
     systemVersion: Platform.operatingSystem,
     applicationVersion: AppConfig.appVersion,
+    useSecretChats: AppEdition.current.hasChat,
   );
 
   return TdlibAuthGateway(
@@ -166,7 +217,21 @@ Future<FilesServices> createFilesServices(
   );
   final tags = SqliteTagRepository(db);
   final connection = TdlibConnectionMonitor(gateway.tdUpdates);
+  try {
+    await VaultActions.cleanUpTemp(); // encrypted copies of earlier sessions
+    await UrlUpload.cleanUpTemp(); // links downloaded earlier
+    await ZipActions.cleanUpTemp(); // zips built earlier
+  } on Object {
+    // Not important; tried again next start.
+  }
+  var parallel = 2;
+  try {
+    parallel = int.tryParse(await db.read(FilesController.parallelKey) ?? '') ?? 2;
+  } on Object {
+    // Default.
+  }
   final manager = TransferManager(
+    maxConcurrent: parallel,
     transfers: SqliteTransferRepository(db),
     files: files,
     folders: folders,
@@ -174,7 +239,17 @@ Future<FilesServices> createFilesServices(
     fileSystem: const IoLocalFileSystem(),
     storageChatId: remote.storedChatId,
   );
+  WifiGuard? wifiGuard;
+  if (Platform.isAndroid || Platform.isWindows) {
+    wifiGuard = WifiGuard(manager: manager, watcher: ConnectivityNetworkWatcher());
+    try {
+      if (await db.read(FilesController.wifiOnlyKey) == '1') await wifiGuard.setEnabled(true);
+    } on Object {
+      // Off by default.
+    }
+  }
   return FilesServices(
+    wifiGuard: wifiGuard,
     folders: folders,
     files: files,
     remote: remote,
@@ -187,6 +262,8 @@ Future<FilesServices> createFilesServices(
     trash: TrashService(
       files: files,
       remote: TdlibRemoteDeleter(gateway.request),
+      // Files imported from other chats are never deleted on Telegram.
+      storageChatId: remote.storedChatId,
     ),
     previews: FilePreviewService(
       backend: backend,
@@ -200,30 +277,23 @@ Future<FilesServices> createFilesServices(
       folders: folders,
       gateway: TdlibShareGateway(gateway.request, remote.storedChatId),
     ),
+    imports: ImportService(
+      meta: db,
+    rules: FolderRules(meta: db, files: files, folders: folders),
+      chats: TdlibImportGateway(gateway.request, remote.storedChatId, remote),
+      reconciler: IndexReconciler(folders: folders, files: files),
+      files: files,
+      storageChatId: remote.storedChatId,
+    ),
+    notes: FileNotes(db),
+    meta: db,
     transfers: manager,
-    downloadDirectory: _downloadDirectory,
+    downloadDirectory: defaultDownloadDirectory,
     onDispose: () async {
       await connection.dispose();
       db.close();
     },
   );
-}
-
-/// Windows: the user's Downloads folder. Android: the app's own external
-/// folder (no storage permission needed; reachable from a file manager on
-/// older Android versions). Always inside a `Cloudora` sub-folder.
-Future<String> _downloadDirectory() async {
-  Directory? base;
-  if (Platform.isWindows) {
-    base = await getDownloadsDirectory();
-  } else if (Platform.isAndroid) {
-    final external = await getExternalStorageDirectory();
-    if (external != null) base = Directory(p.join(external.path, 'Downloads'));
-  }
-  base ??= await getApplicationDocumentsDirectory();
-  final dir = Directory(p.join(base.path, 'Cloudora'));
-  await dir.create(recursive: true);
-  return dir.path;
 }
 
 /// Where the theme/language choice is saved.

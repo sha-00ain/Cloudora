@@ -89,6 +89,21 @@ if [ "$PLATFORM" = "android" ]; then
   fi
   grep -q 'android.permission.READ_MEDIA_IMAGES' "$MANIFEST" || fail "Media read permission was not added."
 
+  # Fingerprint unlock (local_auth) needs an AppCompat launch theme and a
+  # FragmentActivity (MainActivity.kt overlay extends FlutterFragmentActivity).
+  for styles in android/app/src/main/res/values/styles.xml android/app/src/main/res/values-night/styles.xml; do
+    if [ -f "$styles" ]; then
+      sed -i 's#parent="@android:style/Theme.Light.NoTitleBar"#parent="Theme.AppCompat.Light.NoActionBar"#; s#parent="@android:style/Theme.Black.NoTitleBar"#parent="Theme.AppCompat.NoActionBar"#' "$styles"
+    fi
+  done
+  grep -rq 'Theme.AppCompat' android/app/src/main/res/values/styles.xml || echo "::warning::AppCompat launch theme was not applied; fingerprint unlock may not work (Flutter template changed)."
+
+  # Voice messages: microphone permission (asked at the first recording).
+  if ! grep -q 'android.permission.RECORD_AUDIO' "$MANIFEST"; then
+    sed -i 's#<application#<uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.USE_BIOMETRIC" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <application#' "$MANIFEST"
+  fi
+  grep -q 'android.permission.RECORD_AUDIO' "$MANIFEST" || fail "Microphone permission was not added."
+
   # Installed application id of this edition (the namespace stays $APP_ID).
   GRADLE_FILE=""
   for candidate in android/app/build.gradle.kts android/app/build.gradle; do
@@ -135,17 +150,39 @@ PY
   find android/app/src/main/kotlin -name 'MainActivity.*' -delete
   cp scripts/android/MainActivity.kt "$ACTIVITY_DIR/MainActivity.kt"
   grep -q 'cloudora/share' "$ACTIVITY_DIR/MainActivity.kt" || fail "MainActivity overlay was not applied."
+  grep -q 'cloudora/window' "$ACTIVITY_DIR/MainActivity.kt" || fail "MainActivity screen-protection overlay was not applied."
 
-  # Launcher icon (original artwork, assets/icon/; see scripts/design/make_icons.py).
+  # Launcher icon of this edition (original artwork, assets/icon/$EDITION/; see scripts/design/make_icons.py).
   for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
     target="android/app/src/main/res/mipmap-$density/ic_launcher.png"
     [ -f "$target" ] || fail "$target was not generated; the template layout changed."
-    cp "assets/icon/android_$density.png" "$target"
+    cp "assets/icon/$EDITION/android_$density.png" "$target"
   done
 
   # Native TDLib library (arm64-v8a only in this phase).
   mkdir -p android/app/src/main/jniLibs/arm64-v8a
   cp "$NATIVE_LIB" android/app/src/main/jniLibs/arm64-v8a/libtdjson.so
+
+  # Voice-call engine (only present when the workflow built it, see docs/CALLS.md).
+  CALLS_LIB="native/out/calls-android/arm64-v8a/libcloudora_calls.so"
+  if [ -f "$CALLS_LIB" ]; then
+    cp "$CALLS_LIB" android/app/src/main/jniLibs/arm64-v8a/libcloudora_calls.so
+    echo "Call engine included."
+  fi
+
+  # Foreground service that keeps an active call alive in the background.
+  cp scripts/android/CallService.kt "$ACTIVITY_DIR/CallService.kt"
+  if ! grep -q 'CallService' "$MANIFEST"; then
+    python3 - "$MANIFEST" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p, encoding="utf-8").read()
+svc = '    <service android:name=".CallService" android:exported="false" android:foregroundServiceType="microphone" />\n'
+assert '</application>' in s, 'no </application> in manifest'
+open(p, 'w', encoding="utf-8").write(s.replace('</application>', svc + '    </application>', 1))
+PY
+  fi
+  grep -q 'CallService' "$MANIFEST" || fail "CallService was not declared in the manifest."
 fi
 
 # ---- Windows overlay ----------------------------------------------------------------
@@ -163,7 +200,7 @@ if [ "$PLATFORM" = "windows" ]; then
 
   # Executable icon.
   [ -f windows/runner/resources/app_icon.ico ] || fail "windows/runner/resources/app_icon.ico was not generated."
-  cp assets/icon/app_icon.ico windows/runner/resources/app_icon.ico
+  cp "assets/icon/$EDITION/app_icon.ico" windows/runner/resources/app_icon.ico
 
   # Install TDLib and its dependencies next to the executable so that
   # `flutter build windows` produces a complete, runnable bundle.

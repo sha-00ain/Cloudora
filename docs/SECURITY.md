@@ -9,8 +9,8 @@
   Windows DPAPI (tied to the Windows user account).
 - Not stored: login codes, two-step password, phone number (beyond what TDLib
   itself keeps in its database).
-- `use_file_database`, `use_message_database` and secret chats are off in this
-  phase; `files/` stays empty.
+- `use_file_database` and `use_message_database` are off in this
+  phase (secret chats are on in the full edition only: TDLib then keeps their keys in its encrypted database); `files/` stays empty.
 - Android: `allowBackup=false`, so app data is excluded from cloud/device
   backups. Only the INTERNET permission is requested.
 - No analytics, telemetry or crash upload. The only network peer is Telegram.
@@ -51,9 +51,51 @@ this phase (revisit in Phase 6).
   (`cloudora.passcode.v1`). The digits themselves are never stored or logged.
 * Lock-out: after every 5 wrong tries the app waits 30 s x n.
 * It hides the app screen on this device. It does **not** protect the Telegram account, the files
-  Telegram stores on the device, or app-switcher snapshots, and there is no biometric unlock.
+  Telegram stores on the device, or app-switcher snapshots, and there is no fingerprint / face unlock is now available on Android (second round): the phone checks, Cloudora stores only an on/off flag, it
+opens the real mode (never the decoy) and is refused during a wrong-passcode lock-out.
 * If secure storage cannot be read the lock fails open (the app opens) instead of locking the user
   out of their own data; a forgotten passcode is removed by signing out / clearing app data.
+
+## Encrypted vault, decoy passcode and hidden chats (Phase 22)
+
+**Vault.** Files are encrypted on this device before upload (AES-256-GCM, a key from the password
+with PBKDF2-HMAC-SHA256 and a random salt per file, 1 MiB chunks with the header authenticated, so
+changed, reordered or cut-off files are rejected). Limits, stated plainly:
+* File names, sizes and upload times stay visible to Telegram. Only the content is protected.
+* A forgotten password cannot be recovered by anyone, including this app.
+* The password is asked each time and never stored. Anyone who guesses it can open the file, so use a long one.
+* Encryption runs in Dart and is slower than native code on very large files.
+* While encrypting, a temporary encrypted copy exists in the app's temp folder; it is removed at the
+  next start. The original file is never changed. A decrypted copy is a normal file in the download folder.
+
+**Decoy passcode, hidden chats, Lock now.** These keep casual onlookers out. They do not protect against
+someone who can read the device storage or Telegram itself. Hidden chats are removed from the chat
+list and the unread badge only; the chat search, forwarding lists and system notifications are not
+filtered, and the chat still exists in the official app. The passcode, decoy hash and the hidden chat
+ids are kept in the platform's secure storage. In decoy mode the decoy and hidden-chat settings are not
+shown. A decoy passcode must differ from the real passcode.
+
+Phase 27: Android **screenshot block** (`FLAG_SECURE`, setting under Privacy and security) hides Cloudora from screenshots,
+screen recording and the recent-apps preview; it affects only Cloudora's window. Not done yet (native plugins, no device to test):
+biometric unlock.
+
+## Secret chats (Phase 31)
+Started from a contact. They are end-to-end encrypted by Telegram, exist only on this device and cannot be forwarded,
+reacted to or scheduled; Cloudora hides those actions there. They are not included in Drive or exports beyond what you open.
+
+## Link warnings, proxy, ZIP (Phases 24 and 25)
+
+* **Link and file warnings** are simple local rules (shortened links, IP addresses, look-alike `xn--` names,
+  `user@host` tricks, program files, double extensions). They can miss dangerous links and can flag harmless ones.
+* **Proxy**: the proxy owner can see connection metadata (that you connect to Telegram, when and how much). Telegram's own encryption still protects message content from it. Cloudora provides and recommends none. Proxy passwords and MTProto secrets are handed to TDLib and never read back or logged by the app.
+* **ZIP extraction** refuses names that could write outside the target folder (absolute paths, `..`, drive letters)
+  before writing anything, and limits archive size, unpacked size and entry count.
+
+## Import and delete safety (Phase 21)
+
+Imported files come from chats you do not own. "Delete forever" only deletes Telegram messages that
+are in the Cloudora storage chat; for any other chat it forgets the local row and leaves Telegram
+untouched.
 
 ## Per-account keys (Phase 17 fix)
 
@@ -73,3 +115,7 @@ The CI APK is debug-signed (Flutter default) for testing only. For a release:
 create an upload keystore locally, store it and its passwords as GitHub
 Secrets, and add a signing step; never commit `key.properties` or keystores.
 Not done in this phase.
+
+- Location is read only when you choose "Here" or "Live location"; live updates run only while the app is open. Nothing is sent otherwise.
+
+- Voice calls (when the engine is built in): the microphone is used only during a call; the call key stays in memory; audio goes through Telegram's servers or peer-to-peer as chosen by Telegram (the "Allow P2P" setting of the call). An ongoing-call notification is shown while a call is active.

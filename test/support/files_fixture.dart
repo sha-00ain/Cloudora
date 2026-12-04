@@ -4,8 +4,11 @@ import 'package:cloudora/data/db/sqlite_tag_repository.dart';
 import 'package:cloudora/data/db/sqlite_transfer_repository.dart';
 import 'package:cloudora/domain/cache/cache_manager.dart';
 import 'package:cloudora/domain/connectivity/connection_monitor.dart';
+import 'package:cloudora/domain/index/folder_rules.dart';
+import 'package:cloudora/domain/index/import_sources.dart';
 import 'package:cloudora/domain/index/index_models.dart';
 import 'package:cloudora/domain/index/index_reconciler.dart';
+import 'package:cloudora/domain/index/integrity.dart';
 import 'package:cloudora/domain/index/index_repositories.dart';
 import 'package:cloudora/domain/index/index_snapshot.dart';
 import 'package:cloudora/domain/index/trash_service.dart';
@@ -14,6 +17,7 @@ import 'package:cloudora/domain/transfers/transfer_manager.dart';
 import 'package:cloudora/features/files/file_picker_port.dart';
 import 'package:cloudora/features/files/files_services.dart';
 
+import 'import_fakes.dart';
 import 'index_harness.dart';
 import 'transfer_fakes.dart';
 
@@ -146,6 +150,16 @@ class FilesFixture {
       connection: connection,
       cache: cache,
       trash: TrashService(files: h.files, remote: deleter, chunkSize: 2),
+      notes: FileNotes(h.db),
+      meta: h.db,
+      rules: FolderRules(meta: h.db, files: h.files, folders: h.folders),
+      imports: ImportService(
+        meta: h.db,
+        chats: importChats,
+        reconciler: IndexReconciler(folders: h.folders, files: h.files),
+        files: h.files,
+        storageChatId: remote.storedChatId,
+      ),
       previews: FilePreviewService(
         backend: backend,
         files: h.files,
@@ -171,6 +185,7 @@ class FilesFixture {
   }
 
   final h = IndexHarness();
+  final importChats = FakeChatFiles();
   final remote = FakeRemoteStorage();
   final backend = FakeTransferBackend();
   final fs = MemoryFileSystem();

@@ -56,7 +56,14 @@ class IndexReconciler {
   final FolderRepository _folders;
   final FileRepository _files;
 
-  Future<ReconcileReport> reconcile(RemoteListing listing) async {
+  /// [defaultPath] is the folder path for new files whose caption carries no
+  /// path. With [useCaptionPath] false the caption is ignored (imported chats
+  /// have captions that mean something else).
+  Future<ReconcileReport> reconcile(
+    RemoteListing listing, {
+    List<String>? defaultPath,
+    bool useCaptionPath = true,
+  }) async {
     var added = 0;
     var updated = 0;
     var restored = 0;
@@ -72,7 +79,7 @@ class IndexReconciler {
 
       final existing = await _files.byRemote(remote.key);
       if (existing == null) {
-        await _insertNew(remote);
+        await _insertNew(remote, defaultPath, useCaptionPath);
         added++;
         continue;
       }
@@ -99,8 +106,7 @@ class IndexReconciler {
     if (listing.complete) {
       for (final record in await _files.all()) {
         if (record.remote.chatId != listing.chatId) continue;
-        if (record.state == FileState.present &&
-            !seen.contains(record.remote)) {
+        if (record.state == FileState.present && !seen.contains(record.remote)) {
           await _files.setState(record.id, FileState.missing);
           missing++;
         }
@@ -117,8 +123,13 @@ class IndexReconciler {
     );
   }
 
-  Future<void> _insertNew(RemoteFile remote) async {
-    final segments = decodeCaption(remote.caption);
+  Future<void> _insertNew(
+    RemoteFile remote,
+    List<String>? defaultPath,
+    bool useCaptionPath,
+  ) async {
+    final segments =
+        (useCaptionPath ? decodeCaption(remote.caption) : null) ?? defaultPath;
     final folderId = segments == null
         ? null
         : await _folders.ensurePath(segments);

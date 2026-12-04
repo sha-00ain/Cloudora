@@ -11,6 +11,9 @@ on:
       edition:
         type: string
         default: drive
+      with_calls:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       edition:
@@ -23,6 +26,13 @@ on:
           Embed the APP_API_ID / APP_API_HASH repository secrets so
           sign-in works. ONLY use in a PRIVATE repository: anyone who can
           download the artifact can extract the api_hash.
+        type: boolean
+        default: false
+      with_calls:
+        description: >-
+          Also build the voice-call engine (tg_owt + tgcalls, separate
+          libcloudora_calls.so, LGPL-3.0 notice applies). Slow on a cold cache
+          (about an hour); experimental. Only meaningful for edition=full.
         type: boolean
         default: false
 
@@ -72,6 +82,34 @@ jobs:
       - name: Show native build info
         run: cat native/out/android/BUILD_INFO.txt native/out/android/SHA256SUMS
 
+      - name: Install call-engine build prerequisites
+        if: inputs.with_calls
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build nasm
+
+      - name: Cache call engine build
+        if: inputs.with_calls
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            native/src/calls
+            native/out/calls-android
+          key: calls-android-${{ hashFiles('native/pins.env', 'scripts/native/build_calls_android.sh', 'native/calls/**') }}
+
+      - name: Build call engine (libcloudora_calls.so)
+        if: inputs.with_calls
+        run: bash scripts/native/build_calls_android.sh
+
+      - name: Upload call engine library
+        if: inputs.with_calls
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: cloudora-calls-engine-arm64
+          path: native/out/calls-android
+          if-no-files-found: error
+          retention-days: 7
+
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
@@ -117,6 +155,9 @@ jobs:
           [ -f "$APK" ] || { echo "::error::APK not found"; exit 1; }
           unzip -l "$APK" | grep -E 'lib/arm64-v8a/(libtdjson|libflutter)\.so'
           unzip -l "$APK" | grep -q 'lib/arm64-v8a/libtdjson.so' || { echo "::error::libtdjson.so is not inside the APK"; exit 1; }
+          if [ "${{ inputs.with_calls }}" = "true" ]; then
+            unzip -l "$APK" | grep -q 'lib/arm64-v8a/libcloudora_calls.so' || { echo "::error::libcloudora_calls.so is not inside the APK"; exit 1; }
+          fi
           AAPT2="$(ls -d "$ANDROID_SDK_ROOT"/build-tools/*/aapt2 | sort -V | tail -n 1)"
           "$AAPT2" dump badging "$APK" > badging.txt
           grep -E "^package:" badging.txt

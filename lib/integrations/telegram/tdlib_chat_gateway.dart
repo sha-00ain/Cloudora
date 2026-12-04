@@ -59,10 +59,7 @@ class TdlibChatGateway implements ChatGateway {
     final cached = _userNames[id];
     if (cached != null) return cached;
     try {
-      final u = await _request(<String, dynamic>{
-        '@type': 'getUser',
-        'user_id': id,
-      });
+      final u = await _request(<String, dynamic>{'@type': 'getUser', 'user_id': id});
       final name = '${u['first_name'] ?? ''} ${u['last_name'] ?? ''}'.trim();
       return _userNames[id] = name;
     } on Object {
@@ -81,6 +78,13 @@ class TdlibChatGateway implements ChatGateway {
 
   Future<ChatMessage?> _map(Map<String, dynamic> message) async =>
       mapMessage(message, senderName: await _senderName(message));
+
+  void _patchChat(Object? id, void Function(Map<String, dynamic> chat) change) {
+    final chat = id is int ? _chats[id] : null;
+    if (chat == null) return;
+    change(chat);
+    unawaited(_emitChat(id as int));
+  }
 
   Future<void> _emitChat(int id) async {
     final chat = _chats[id];
@@ -117,14 +121,10 @@ class TdlibChatGateway implements ChatGateway {
           final pos = u['position'];
           if (chat != null && pos is Map) {
             final list = <dynamic>[
-              ...(chat['positions'] is List
-                  ? chat['positions'] as List
-                  : const []),
+              ...(chat['positions'] is List ? chat['positions'] as List : const []),
             ];
             final type = (pos['list'] as Map?)?['@type'];
-            list.removeWhere(
-              (p) => p is Map && (p['list'] as Map?)?['@type'] == type,
-            );
+            list.removeWhere((p) => p is Map && (p['list'] as Map?)?['@type'] == type);
             list.add(pos);
             chat['positions'] = list;
             await _emitChat(id as int);
@@ -157,12 +157,36 @@ class TdlibChatGateway implements ChatGateway {
             chat['notification_settings'] = u['notification_settings'];
             await _emitChat(id as int);
           }
+        case 'updateChatDraftMessage':
+          _patchChat(u['chat_id'], (c) {
+            c['draft_message'] = u['draft_message'];
+            if (u['positions'] != null) c['positions'] = u['positions'];
+          });
+        case 'updateChatIsMarkedAsUnread':
+          _patchChat(u['chat_id'], (c) => c['is_marked_as_unread'] = u['is_marked_as_unread']);
+        case 'updateChatMessageAutoDeleteTime':
+          _patchChat(
+            u['chat_id'],
+            (c) => c['message_auto_delete_time'] = u['message_auto_delete_time'],
+          );
+        case 'updateMessageInteractionInfo':
+        case 'updateMessageIsPinned':
+          final chatId = u['chat_id'];
+          final messageId = u['message_id'];
+          if (chatId is int && messageId is int) {
+            final m = await _request(<String, dynamic>{
+              '@type': 'getMessage',
+              'chat_id': chatId,
+              'message_id': messageId,
+            });
+            final msg = await _map(m);
+            if (msg != null && !_events.isClosed) _events.add(MessageChanged(msg));
+          }
         case 'updateNewMessage':
           final m = u['message'];
           if (m is Map) {
             final msg = await _map(m.cast<String, dynamic>());
-            if (msg != null && !_events.isClosed)
-              _events.add(MessageAdded(msg));
+            if (msg != null && !_events.isClosed) _events.add(MessageAdded(msg));
           }
         case 'updateMessageContent':
           final chatId = u['chat_id'];
@@ -174,8 +198,7 @@ class TdlibChatGateway implements ChatGateway {
               'message_id': messageId,
             });
             final msg = await _map(m);
-            if (msg != null && !_events.isClosed)
-              _events.add(MessageChanged(msg));
+            if (msg != null && !_events.isClosed) _events.add(MessageChanged(msg));
           }
         case 'updateMessageSendSucceeded':
         case 'updateMessageSendFailed':
@@ -186,20 +209,14 @@ class TdlibChatGateway implements ChatGateway {
             if (msg != null && !_events.isClosed) {
               final failed = u['@type'] == 'updateMessageSendFailed';
               _events.add(
-                MessageSettled(
-                  old,
-                  failed ? msg.copyWith(state: SendState.failed) : msg,
-                ),
+                MessageSettled(old, failed ? msg.copyWith(state: SendState.failed) : msg),
               );
             }
           }
         case 'updateDeleteMessages':
           final chatId = u['chat_id'];
           final ids = u['message_ids'];
-          if (chatId is int &&
-              ids is List &&
-              u['is_permanent'] == true &&
-              !_events.isClosed) {
+          if (chatId is int && ids is List && u['is_permanent'] == true && !_events.isClosed) {
             _events.add(MessagesDeleted(chatId, ids.whereType<int>().toList()));
           }
       }
@@ -242,10 +259,7 @@ class TdlibChatGateway implements ChatGateway {
         var chat = _chats[id];
         if (chat == null) {
           try {
-            chat = await _request(<String, dynamic>{
-              '@type': 'getChat',
-              'chat_id': id,
-            });
+            chat = await _request(<String, dynamic>{'@type': 'getChat', 'chat_id': id});
             _chats[id] = chat;
           } on TdError {
             continue;
@@ -286,10 +300,7 @@ class TdlibChatGateway implements ChatGateway {
         var chat = _chats[id];
         if (chat == null) {
           try {
-            chat = await _request(<String, dynamic>{
-              '@type': 'getChat',
-              'chat_id': id,
-            });
+            chat = await _request(<String, dynamic>{'@type': 'getChat', 'chat_id': id});
             _chats[id] = chat;
           } on TdError {
             continue;
@@ -340,7 +351,8 @@ class TdlibChatGateway implements ChatGateway {
         if (u == null) continue;
         final userId = (u['id'] as num?)?.toInt();
         if (userId == null) continue;
-        final name = '${u['first_name'] ?? ''} ${u['last_name'] ?? ''}'.trim();
+        final name =
+            '${u['first_name'] ?? ''} ${u['last_name'] ?? ''}'.trim();
         final names = (u['usernames'] as Map?)?['active_usernames'];
         final phone = u['phone_number'];
         out.add(
@@ -385,10 +397,7 @@ class TdlibChatGateway implements ChatGateway {
   @override
   Future<void> close(int chatId) async {
     try {
-      await _request(<String, dynamic>{
-        '@type': 'closeChat',
-        'chat_id': chatId,
-      });
+      await _request(<String, dynamic>{'@type': 'closeChat', 'chat_id': chatId});
     } on TdError {
       // ignore
     }
@@ -414,8 +423,7 @@ class TdlibChatGateway implements ChatGateway {
       final got = <Map<String, dynamic>>[
         if (list is List)
           for (final m in list)
-            if (m is Map && m['id'] != beforeMessageId)
-              m.cast<String, dynamic>(),
+            if (m is Map && m['id'] != beforeMessageId) m.cast<String, dynamic>(),
       ];
       if (got.length > best.length) best = got;
       // TDLib may answer from its local cache first; ask again for more.
@@ -438,10 +446,7 @@ class TdlibChatGateway implements ChatGateway {
 
   Map<String, dynamic>? _reply(int? id) => id == null
       ? null
-      : <String, dynamic>{
-          '@type': 'inputMessageReplyToMessage',
-          'message_id': id,
-        };
+      : <String, dynamic>{'@type': 'inputMessageReplyToMessage', 'message_id': id};
 
   @override
   Future<ChatMessage> sendText(int chatId, String text, {int? replyTo}) async {
@@ -511,8 +516,9 @@ class TdlibChatGateway implements ChatGateway {
     int chatId,
     String query, {
     int limit = 50,
+    MessageFilter filter = MessageFilter.all,
   }) async {
-    if (query.trim().isEmpty) return const [];
+    if (query.trim().isEmpty && filter == MessageFilter.all) return const [];
     final r = await _request(<String, dynamic>{
       '@type': 'searchChatMessages',
       'chat_id': chatId,
@@ -520,7 +526,7 @@ class TdlibChatGateway implements ChatGateway {
       'from_message_id': 0,
       'offset': 0,
       'limit': limit,
-      'filter': <String, dynamic>{'@type': 'searchMessagesFilterEmpty'},
+      'filter': <String, dynamic>{'@type': searchFilterType(filter)},
     });
     final list = r['messages'];
     final out = <ChatMessage>[];
@@ -533,6 +539,16 @@ class TdlibChatGateway implements ChatGateway {
     }
     return out;
   }
+
+  /// TDLib `SearchMessagesFilter` class for a [MessageFilter].
+  static String searchFilterType(MessageFilter f) => switch (f) {
+    MessageFilter.all => 'searchMessagesFilterEmpty',
+    MessageFilter.photos => 'searchMessagesFilterPhoto',
+    MessageFilter.videos => 'searchMessagesFilterVideo',
+    MessageFilter.files => 'searchMessagesFilterDocument',
+    MessageFilter.audio => 'searchMessagesFilterAudio',
+    MessageFilter.links => 'searchMessagesFilterUrl',
+  };
 
   @override
   Future<void> markRead(int chatId, List<int> messageIds) async {
@@ -589,6 +605,160 @@ class TdlibChatGateway implements ChatGateway {
       'chat_list': <String, dynamic>{'@type': 'chatListMain'},
       'chat_id': chatId,
       'is_pinned': pinned,
+    });
+  }
+
+  @override
+  Future<void> forward(int fromChatId, List<int> messageIds, int toChatId) async {
+    await _request(<String, dynamic>{
+      '@type': 'forwardMessages',
+      'chat_id': toChatId,
+      'from_chat_id': fromChatId,
+      'message_ids': messageIds,
+      'send_copy': false,
+      'remove_caption': false,
+    });
+  }
+
+  @override
+  Future<void> setMessagePinned(int chatId, int messageId, bool pinned) async {
+    await _request(
+      pinned
+          ? <String, dynamic>{
+              '@type': 'pinChatMessage',
+              'chat_id': chatId,
+              'message_id': messageId,
+              'disable_notification': true,
+              'only_for_self': false,
+            }
+          : <String, dynamic>{
+              '@type': 'unpinChatMessage',
+              'chat_id': chatId,
+              'message_id': messageId,
+            },
+    );
+  }
+
+  @override
+  Future<void> react(int chatId, int messageId, String emoji, {required bool add}) async {
+    final type = <String, dynamic>{'@type': 'reactionTypeEmoji', 'emoji': emoji};
+    await _request(
+      add
+          ? <String, dynamic>{
+              '@type': 'addMessageReaction',
+              'chat_id': chatId,
+              'message_id': messageId,
+              'reaction_type': type,
+              'is_big': false,
+              'update_recent_reactions': true,
+            }
+          : <String, dynamic>{
+              '@type': 'removeMessageReaction',
+              'chat_id': chatId,
+              'message_id': messageId,
+              'reaction_type': type,
+            },
+    );
+  }
+
+  @override
+  Future<void> setArchived(int chatId, bool archived) async {
+    await _request(<String, dynamic>{
+      '@type': 'addChatToList',
+      'chat_id': chatId,
+      'chat_list': <String, dynamic>{
+        '@type': archived ? 'chatListArchive' : 'chatListMain',
+      },
+    });
+  }
+
+  @override
+  Future<List<ChatSummary>> archivedChats() async {
+    final me = await _meId();
+    final storage = await _storageChatId();
+    const list = <String, dynamic>{'@type': 'chatListArchive'};
+    for (var i = 0; i < 20; i++) {
+      try {
+        await _request(<String, dynamic>{
+          '@type': 'loadChats',
+          'chat_list': list,
+          'limit': 100,
+        });
+      } on TdError {
+        break;
+      }
+    }
+    final r = await _request(<String, dynamic>{
+      '@type': 'getChats',
+      'chat_list': list,
+      'limit': 500,
+    });
+    final ids = r['chat_ids'];
+    final result = <ChatSummary>[];
+    if (ids is List) {
+      for (final id in ids.whereType<int>()) {
+        if (id == storage) continue;
+        var chat = _chats[id];
+        if (chat == null) {
+          try {
+            chat = await _request(<String, dynamic>{'@type': 'getChat', 'chat_id': id});
+            _chats[id] = chat;
+          } on TdError {
+            continue;
+          }
+        }
+        final s = mapChat(chat, meId: me, listType: 'chatListArchive');
+        if (s != null) result.add(s);
+      }
+    }
+    result.sort((a, b) => b.order.compareTo(a.order));
+    return result;
+  }
+
+  @override
+  Future<void> markUnread(int chatId, bool unread) async {
+    await _request(<String, dynamic>{
+      '@type': 'toggleChatIsMarkedAsUnread',
+      'chat_id': chatId,
+      'is_marked_as_unread': unread,
+    });
+  }
+
+  @override
+  Future<void> clearHistory(int chatId, {bool forEveryone = false}) async {
+    await _request(<String, dynamic>{
+      '@type': 'deleteChatHistory',
+      'chat_id': chatId,
+      'remove_from_chat_list': false,
+      'revoke': forEveryone,
+    });
+  }
+
+  @override
+  Future<void> setDraft(int chatId, String text) async {
+    await _request(<String, dynamic>{
+      '@type': 'setChatDraftMessage',
+      'chat_id': chatId,
+      'message_thread_id': 0,
+      'draft_message': text.trim().isEmpty
+          ? null
+          : <String, dynamic>{
+              '@type': 'draftMessage',
+              'input_message_text': <String, dynamic>{
+                '@type': 'inputMessageText',
+                'text': <String, dynamic>{'@type': 'formattedText', 'text': text},
+                'clear_draft': false,
+              },
+            },
+    });
+  }
+
+  @override
+  Future<void> setAutoDelete(int chatId, Duration? after) async {
+    await _request(<String, dynamic>{
+      '@type': 'setChatMessageAutoDeleteTime',
+      'chat_id': chatId,
+      'message_auto_delete_time': after?.inSeconds ?? 0,
     });
   }
 
@@ -665,9 +835,7 @@ class TdlibChatGateway implements ChatGateway {
       }, timeout: const Duration(minutes: 10));
       final local = r['local'];
       final done = local is Map && local['is_downloading_completed'] == true;
-      final path = local is Map && local['path'] is String
-          ? local['path'] as String
-          : '';
+      final path = local is Map && local['path'] is String ? local['path'] as String : '';
       if (done && path.isNotEmpty) return path;
       if (!wait) {
         // Start fetching in the background; the caller can ask again later.
@@ -686,5 +854,783 @@ class TdlibChatGateway implements ChatGateway {
     } on Object {
       return null;
     }
+  }
+
+  // ------------------------------------------------ Phases 26-31 additions
+
+  Map<String, dynamic> _text(String t) => <String, dynamic>{
+    '@type': 'formattedText',
+    'text': t,
+  };
+
+  @override
+  Future<String> translate(String text, String languageCode) async {
+    final r = await _request(<String, dynamic>{
+      '@type': 'translateText',
+      'text': _text(text),
+      'to_language_code': languageCode,
+    });
+    final out = r['text'];
+    if (out is! String || out.isEmpty) throw const TdError(500, 'Empty translation');
+    return out;
+  }
+
+  @override
+  Future<int?> savedMessagesId() async {
+    final me = await _meId();
+    if (me == null) return null;
+    final chat = await _request(<String, dynamic>{
+      '@type': 'createPrivateChat',
+      'user_id': me,
+      'force': false,
+    });
+    final id = (chat['id'] as num?)?.toInt();
+    if (id != null) _chats[id] = chat;
+    return id;
+  }
+
+  static Map<String, dynamic> _scope(NotifyScope s) => <String, dynamic>{
+    '@type': switch (s) {
+      NotifyScope.privateChats => 'notificationSettingsScopePrivateChats',
+      NotifyScope.groups => 'notificationSettingsScopeGroupChats',
+      NotifyScope.channels => 'notificationSettingsScopeChannelChats',
+    },
+  };
+
+  @override
+  Future<bool> scopeMuted(NotifyScope scope) async {
+    final r = await _request(<String, dynamic>{
+      '@type': 'getScopeNotificationSettings',
+      'scope': _scope(scope),
+    });
+    final mute = r['mute_for'];
+    return mute is num && mute > 0;
+  }
+
+  @override
+  Future<void> setScopeMuted(NotifyScope scope, bool muted) async {
+    final r = await _request(<String, dynamic>{
+      '@type': 'getScopeNotificationSettings',
+      'scope': _scope(scope),
+    });
+    await _request(<String, dynamic>{
+      '@type': 'setScopeNotificationSettings',
+      'scope': _scope(scope),
+      'notification_settings': <String, dynamic>{
+        ...r,
+        '@type': 'scopeNotificationSettings',
+        'mute_for': muted ? muteForever.inSeconds : 0,
+      },
+    });
+  }
+
+  @override
+  Future<ChatMessage> sendPoll(
+    int chatId,
+    String question,
+    List<String> options, {
+    bool anonymous = true,
+    bool multiple = false,
+  }) async {
+    final m = await _request(<String, dynamic>{
+      '@type': 'sendMessage',
+      'chat_id': chatId,
+      'input_message_content': <String, dynamic>{
+        '@type': 'inputMessagePoll',
+        'question': _text(question),
+        'options': [
+          for (final o in options)
+            <String, dynamic>{'@type': 'inputPollOption', 'text': _text(o)},
+        ],
+        'is_anonymous': anonymous,
+        'type': <String, dynamic>{
+          '@type': 'pollTypeRegular',
+          'allow_multiple_answers': multiple,
+        },
+        'open_period': 0,
+        'close_date': 0,
+        'is_closed': false,
+      },
+    });
+    return _sent(m);
+  }
+
+  @override
+  Future<ChatMessage> sendContact(
+    int chatId, {
+    required String phone,
+    required String firstName,
+    String lastName = '',
+  }) async {
+    final m = await _request(<String, dynamic>{
+      '@type': 'sendMessage',
+      'chat_id': chatId,
+      'input_message_content': <String, dynamic>{
+        '@type': 'inputMessageContact',
+        'contact': <String, dynamic>{
+          '@type': 'contact',
+          'phone_number': phone,
+          'first_name': firstName,
+          'last_name': lastName,
+          'vcard': '',
+          'user_id': 0,
+        },
+      },
+    });
+    return _sent(m);
+  }
+
+  Future<Map<String, dynamic>> _chat(int chatId) async {
+    final c = _chats[chatId];
+    if (c != null) return c;
+    final chat = await _request(<String, dynamic>{'@type': 'getChat', 'chat_id': chatId});
+    return _chats[chatId] = chat;
+  }
+
+  static MyChatRights rightsOf(Object? status) {
+    if (status is! Map) return const MyChatRights(isMember: false);
+    final type = status['@type'];
+    switch (type) {
+      case 'chatMemberStatusCreator':
+        return MyChatRights(
+          isMember: status['is_member'] != false,
+          isAdmin: true,
+          canEditInfo: true,
+          canRestrict: true,
+          canInvite: true,
+          canPromote: true,
+        );
+      case 'chatMemberStatusAdministrator':
+        final r = status['rights'] is Map ? status['rights'] as Map : status;
+        return MyChatRights(
+          isAdmin: true,
+          canEditInfo: r['can_change_info'] == true,
+          canRestrict: r['can_restrict_members'] == true,
+          canInvite: r['can_invite_users'] == true,
+          canPromote: r['can_promote_members'] == true,
+        );
+      case 'chatMemberStatusMember':
+        return const MyChatRights();
+      case 'chatMemberStatusRestricted':
+        return MyChatRights(isMember: status['is_member'] != false);
+      default:
+        return const MyChatRights(isMember: false);
+    }
+  }
+
+  @override
+  Future<ChatDetails> details(int chatId) async {
+    final chat = await _chat(chatId);
+    final type = chat['type'];
+    final title = '${chat['title'] ?? ''}';
+    if (type is Map && type['@type'] == 'chatTypeSupergroup') {
+      final id = type['supergroup_id'];
+      final g = await _request(<String, dynamic>{'@type': 'getSupergroup', 'supergroup_id': id});
+      final full = await _request(<String, dynamic>{
+        '@type': 'getSupergroupFullInfo',
+        'supergroup_id': id,
+      });
+      return ChatDetails(
+        title: title,
+        description: '${full['description'] ?? ''}',
+        memberCount: (full['member_count'] as num?)?.toInt() ?? (g['member_count'] as num?)?.toInt() ?? 0,
+        rights: rightsOf(g['status']),
+        slowModeSeconds: (full['slow_mode_delay'] as num?)?.toInt() ?? 0,
+      );
+    }
+    if (type is Map && type['@type'] == 'chatTypeBasicGroup') {
+      final id = type['basic_group_id'];
+      final g = await _request(<String, dynamic>{'@type': 'getBasicGroup', 'basic_group_id': id});
+      final full = await _request(<String, dynamic>{
+        '@type': 'getBasicGroupFullInfo',
+        'basic_group_id': id,
+      });
+      final members = full['members'];
+      return ChatDetails(
+        title: title,
+        description: '${full['description'] ?? ''}',
+        memberCount: (g['member_count'] as num?)?.toInt() ?? (members is List ? members.length : 0),
+        rights: rightsOf(g['status']),
+      );
+    }
+    throw const TdError(400, 'Not a group or channel');
+  }
+
+  MemberRole _role(Object? status) => switch (status is Map ? status['@type'] : null) {
+    'chatMemberStatusCreator' => MemberRole.owner,
+    'chatMemberStatusAdministrator' => MemberRole.admin,
+    'chatMemberStatusRestricted' => MemberRole.restricted,
+    _ => MemberRole.member,
+  };
+
+  @override
+  Future<List<ChatMember>> members(int chatId, {String query = '', int limit = 200}) async {
+    final chat = await _chat(chatId);
+    final type = chat['type'];
+    List<dynamic> raw;
+    if (type is Map && type['@type'] == 'chatTypeSupergroup') {
+      final r = await _request(<String, dynamic>{
+        '@type': 'getSupergroupMembers',
+        'supergroup_id': type['supergroup_id'],
+        'filter': query.isEmpty
+            ? <String, dynamic>{'@type': 'supergroupMembersFilterRecent'}
+            : <String, dynamic>{'@type': 'supergroupMembersFilterSearch', 'query': query},
+        'offset': 0,
+        'limit': limit,
+      });
+      raw = r['members'] is List ? r['members'] as List : const [];
+    } else if (type is Map && type['@type'] == 'chatTypeBasicGroup') {
+      final r = await _request(<String, dynamic>{
+        '@type': 'getBasicGroupFullInfo',
+        'basic_group_id': type['basic_group_id'],
+      });
+      raw = r['members'] is List ? r['members'] as List : const [];
+    } else {
+      return const [];
+    }
+    final out = <ChatMember>[];
+    for (final m in raw) {
+      if (m is! Map) continue;
+      final sender = m['member_id'] is Map ? m['member_id'] as Map : null;
+      final uid = sender?['user_id'] is num ? (sender!['user_id'] as num).toInt() : (m['user_id'] as num?)?.toInt();
+      if (uid == null) continue;
+      final name = await _userName(uid);
+      if (query.isNotEmpty && !name.toLowerCase().contains(query.toLowerCase())) continue;
+      out.add(ChatMember(userId: uid, name: name, role: _role(m['status'])));
+      if (out.length >= limit) break;
+    }
+    return out;
+  }
+
+  @override
+  Future<void> leave(int chatId) async {
+    await _request(<String, dynamic>{'@type': 'leaveChat', 'chat_id': chatId});
+  }
+
+  @override
+  Future<void> setTitle(int chatId, String title) async {
+    await _request(<String, dynamic>{
+      '@type': 'setChatTitle',
+      'chat_id': chatId,
+      'title': title,
+    });
+  }
+
+  @override
+  Future<void> setDescription(int chatId, String description) async {
+    await _request(<String, dynamic>{
+      '@type': 'setChatDescription',
+      'chat_id': chatId,
+      'description': description,
+    });
+  }
+
+  Map<String, dynamic> _user(int userId) => <String, dynamic>{
+    '@type': 'messageSenderUser',
+    'user_id': userId,
+  };
+
+  @override
+  Future<void> removeMember(int chatId, int userId, {bool ban = false}) async {
+    await _request(<String, dynamic>{
+      '@type': 'setChatMemberStatus',
+      'chat_id': chatId,
+      'member_id': _user(userId),
+      'status': <String, dynamic>{'@type': 'chatMemberStatusBanned', 'banned_until_date': 0},
+    });
+    if (!ban) await unbanMember(chatId, userId);
+  }
+
+  @override
+  Future<void> unbanMember(int chatId, int userId) async {
+    await _request(<String, dynamic>{
+      '@type': 'setChatMemberStatus',
+      'chat_id': chatId,
+      'member_id': _user(userId),
+      'status': <String, dynamic>{'@type': 'chatMemberStatusLeft'},
+    });
+  }
+
+  @override
+  Future<void> setSlowMode(int chatId, int seconds) async {
+    await _request(<String, dynamic>{
+      '@type': 'setChatSlowModeDelay',
+      'chat_id': chatId,
+      'slow_mode_delay': seconds,
+    });
+  }
+
+  @override
+  Future<String> createInviteLink(int chatId) async {
+    final r = await _request(<String, dynamic>{
+      '@type': 'createChatInviteLink',
+      'chat_id': chatId,
+      'name': '',
+      'expiration_date': 0,
+      'member_limit': 0,
+      'creates_join_request': false,
+    });
+    final link = r['invite_link'];
+    if (link is! String || link.isEmpty) throw const TdError(500, 'No link');
+    return link;
+  }
+
+  @override
+  Future<ChatSummary?> createSecretChat(int userId) async {
+    final chat = await _request(<String, dynamic>{
+      '@type': 'createNewSecretChat',
+      'user_id': userId,
+    });
+    final id = (chat['id'] as num?)?.toInt();
+    if (id == null) return null;
+    _chats[id] = chat;
+    return mapChat(chat, meId: await _meId(), requireMainList: false);
+  }
+
+  @override
+  Future<List<BotCommand>> botCommands(int chatId) async {
+    final chat = await _chat(chatId);
+    final type = chat['type'];
+    if (type is! Map || type['@type'] != 'chatTypePrivate') return const [];
+    final uid = (type['user_id'] as num?)?.toInt();
+    if (uid == null) return const [];
+    final user = await _request(<String, dynamic>{'@type': 'getUser', 'user_id': uid});
+    final ut = user['type'];
+    if (ut is! Map || ut['@type'] != 'userTypeBot') return const [];
+    final full = await _request(<String, dynamic>{'@type': 'getUserFullInfo', 'user_id': uid});
+    final info = full['bot_info'];
+    final raw = info is Map && info['commands'] is List ? info['commands'] as List : const [];
+    return [
+      for (final c in raw)
+        if (c is Map && c['command'] is String && (c['command'] as String).isNotEmpty)
+          BotCommand(command: c['command'] as String, description: '${c['description'] ?? ''}'),
+    ];
+  }
+
+  @override
+  Future<ReportStep> report(
+    int chatId, {
+    String optionId = '',
+    List<int> messageIds = const [],
+    String text = '',
+  }) async {
+    final r = await _request(<String, dynamic>{
+      '@type': 'reportChat',
+      'chat_id': chatId,
+      'option_id': optionId,
+      'message_ids': messageIds,
+      'text': text,
+    });
+    switch (r['@type']) {
+      case 'reportChatResultOk':
+        return const ReportStep.done();
+      case 'reportChatResultMessagesRequired':
+        return const ReportStep.messagesRequired();
+      case 'reportChatResultTextRequired':
+        return ReportStep.textRequired(
+          '${r['option_id'] ?? optionId}',
+          optional: r['is_optional'] == true,
+        );
+      case 'reportChatResultOptionRequired':
+        final raw = r['options'] is List ? r['options'] as List : const [];
+        return ReportStep.options('${r['title'] ?? ''}', [
+          for (final o in raw)
+            if (o is Map && o['id'] is String)
+              ReportOption(id: o['id'] as String, text: '${o['text'] ?? ''}'),
+        ]);
+      default:
+        throw const TdError(500, 'Unknown report result');
+    }
+  }
+
+  @override
+  Future<void> setAdmin(int chatId, int userId, {required bool admin}) async {
+    await _request(<String, dynamic>{
+      '@type': 'setChatMemberStatus',
+      'chat_id': chatId,
+      'member_id': _user(userId),
+      'status': admin
+          ? <String, dynamic>{
+              '@type': 'chatMemberStatusAdministrator',
+              'custom_title': '',
+              'can_be_edited': true,
+              'rights': <String, dynamic>{
+                '@type': 'chatAdministratorRights',
+                'can_manage_chat': true,
+                'can_change_info': true,
+                'can_delete_messages': true,
+                'can_invite_users': true,
+                'can_restrict_members': true,
+                'can_pin_messages': true,
+                'can_promote_members': false,
+                'is_anonymous': false,
+              },
+            }
+          : <String, dynamic>{'@type': 'chatMemberStatusMember'},
+    });
+  }
+
+  @override
+  Future<ChatMessage> sendLocation(int chatId, double latitude, double longitude) async {
+    final m = await _request(<String, dynamic>{
+      '@type': 'sendMessage',
+      'chat_id': chatId,
+      'input_message_content': <String, dynamic>{
+        '@type': 'inputMessageLocation',
+        'location': <String, dynamic>{
+          '@type': 'location',
+          'latitude': latitude,
+          'longitude': longitude,
+          'horizontal_accuracy': 0,
+        },
+        'live_period': 0,
+        'heading': 0,
+        'proximity_alert_radius': 0,
+      },
+    });
+    return _sent(m);
+  }
+
+  @override
+  Future<ChatMessage> sendVoiceNote(int chatId, String path, int seconds) async {
+    final m = await _request(<String, dynamic>{
+      '@type': 'sendMessage',
+      'chat_id': chatId,
+      'input_message_content': <String, dynamic>{
+        '@type': 'inputMessageVoiceNote',
+        'voice_note': <String, dynamic>{'@type': 'inputFileLocal', 'path': path},
+        'duration': seconds,
+        'waveform': '',
+        'caption': <String, dynamic>{'@type': 'formattedText', 'text': ''},
+      },
+    });
+    return _sent(m);
+  }
+
+  // ------------------------------------------------------------- folders
+
+  static Map<String, dynamic> _folderName(String title) => <String, dynamic>{
+    '@type': 'chatFolderName',
+    'text': <String, dynamic>{'@type': 'formattedText', 'text': title, 'entities': <Object>[]},
+    'animate_custom_emoji': false,
+  };
+
+  /// Copies a folder as Telegram sent it, so fields this app does not know are kept.
+  Future<Map<String, dynamic>> _folder(int id) async {
+    final f = await _request(<String, dynamic>{'@type': 'getChatFolder', 'chat_folder_id': id});
+    return Map<String, dynamic>.of(f);
+  }
+
+  Future<void> _edit(int id, Map<String, dynamic> folder) async {
+    await _request(<String, dynamic>{
+      '@type': 'editChatFolder',
+      'chat_folder_id': id,
+      'folder': folder,
+    });
+  }
+
+  @override
+  Future<void> createFolder(String title, List<int> chatIds) async {
+    await _request(<String, dynamic>{
+      '@type': 'createChatFolder',
+      'folder': <String, dynamic>{
+        '@type': 'chatFolder',
+        'name': _folderName(title),
+        'color_id': -1,
+        'is_shareable': false,
+        'pinned_chat_ids': <int>[],
+        'included_chat_ids': chatIds,
+        'excluded_chat_ids': <int>[],
+        'exclude_muted': false,
+        'exclude_read': false,
+        'exclude_archived': false,
+        'include_contacts': false,
+        'include_non_contacts': false,
+        'include_bots': false,
+        'include_groups': false,
+        'include_channels': false,
+      },
+    });
+  }
+
+  @override
+  Future<void> renameFolder(int folderId, String title) async {
+    final f = await _folder(folderId);
+    f['name'] = _folderName(title);
+    await _edit(folderId, f);
+  }
+
+  @override
+  Future<void> deleteFolder(int folderId) async {
+    await _request(<String, dynamic>{
+      '@type': 'deleteChatFolder',
+      'chat_folder_id': folderId,
+      'leave_chat_ids': <int>[],
+    });
+  }
+
+  @override
+  Future<void> setChatInFolder(int folderId, int chatId, {required bool included}) async {
+    final f = await _folder(folderId);
+    List<int> ids(Object? v) => [
+      for (final x in v is List ? v : const []) if (x is num) x.toInt(),
+    ];
+    final inc = ids(f['included_chat_ids'])..remove(chatId);
+    final pin = ids(f['pinned_chat_ids'])..remove(chatId);
+    if (included) inc.add(chatId);
+    f['included_chat_ids'] = inc;
+    f['pinned_chat_ids'] = pin;
+    f['excluded_chat_ids'] = ids(f['excluded_chat_ids'])..remove(chatId);
+    await _edit(folderId, f);
+  }
+
+  // --------------------------------------------------------- permissions
+
+  @override
+  Future<MemberPermissions> memberPermissions(int chatId) async {
+    final chat = await _request(<String, dynamic>{'@type': 'getChat', 'chat_id': chatId});
+    _chats[chatId] = chat;
+    return permissionsFrom(chat['permissions']);
+  }
+
+  static MemberPermissions permissionsFrom(Object? raw) {
+    final p = raw is Map ? raw : const {};
+    bool b(String k) => p[k] == true;
+    return MemberPermissions(
+      sendMessages: b('can_send_basic_messages'),
+      sendMedia:
+          b('can_send_photos') && b('can_send_videos') && b('can_send_documents') &&
+          b('can_send_audios') && b('can_send_voice_notes') && b('can_send_video_notes'),
+      sendPolls: b('can_send_polls'),
+      addLinkPreviews: b('can_add_link_previews'),
+      inviteUsers: b('can_invite_users'),
+      pinMessages: b('can_pin_messages'),
+      changeInfo: b('can_change_info'),
+    );
+  }
+
+  @override
+  Future<void> setMemberPermissions(int chatId, MemberPermissions p) async {
+    final chat = await _request(<String, dynamic>{'@type': 'getChat', 'chat_id': chatId});
+    final old = chat['permissions'] is Map
+        ? Map<String, dynamic>.of(chat['permissions'] as Map<String, dynamic>)
+        : <String, dynamic>{'@type': 'chatPermissions'};
+    old
+      ..['@type'] = 'chatPermissions'
+      ..['can_send_basic_messages'] = p.sendMessages
+      ..['can_send_other_messages'] = p.sendMessages
+      ..['can_send_photos'] = p.sendMedia
+      ..['can_send_videos'] = p.sendMedia
+      ..['can_send_documents'] = p.sendMedia
+      ..['can_send_audios'] = p.sendMedia
+      ..['can_send_voice_notes'] = p.sendMedia
+      ..['can_send_video_notes'] = p.sendMedia
+      ..['can_send_polls'] = p.sendPolls
+      ..['can_add_link_previews'] = p.addLinkPreviews
+      ..['can_invite_users'] = p.inviteUsers
+      ..['can_pin_messages'] = p.pinMessages
+      ..['can_change_info'] = p.changeInfo;
+    await _request(<String, dynamic>{
+      '@type': 'setChatPermissions',
+      'chat_id': chatId,
+      'permissions': old,
+    });
+  }
+
+  // ------------------------------------------------- data, contacts, live
+
+  @override
+  Future<void> setLowData(bool on) async {
+    final presets = await _request(<String, dynamic>{'@type': 'getAutoDownloadSettingsPresets'});
+    final settings = presets[on ? 'low' : 'medium'];
+    if (settings is! Map) throw const TdError(500, 'No download presets');
+    for (final type in const ['networkTypeMobile', 'networkTypeMobileRoaming']) {
+      await _request(<String, dynamic>{
+        '@type': 'setAutoDownloadSettings',
+        'settings': settings,
+        'type': <String, dynamic>{'@type': type},
+      });
+    }
+  }
+
+  @override
+  Future<void> clearImportedContacts() async {
+    await _request(<String, dynamic>{'@type': 'clearImportedContacts'});
+  }
+
+  @override
+  Future<ChatMessage> sendLiveLocation(int chatId, double lat, double lng, int seconds) async {
+    final m = await _request(<String, dynamic>{
+      '@type': 'sendMessage',
+      'chat_id': chatId,
+      'input_message_content': <String, dynamic>{
+        '@type': 'inputMessageLocation',
+        'location': <String, dynamic>{
+          '@type': 'location',
+          'latitude': lat,
+          'longitude': lng,
+          'horizontal_accuracy': 0,
+        },
+        'live_period': seconds,
+        'heading': 0,
+        'proximity_alert_radius': 0,
+      },
+    });
+    return _sent(m);
+  }
+
+  @override
+  Future<void> updateLiveLocation(int chatId, int messageId, double lat, double lng) async {
+    await _request(<String, dynamic>{
+      '@type': 'editMessageLiveLocation',
+      'chat_id': chatId,
+      'message_id': messageId,
+      'location': <String, dynamic>{
+        '@type': 'location',
+        'latitude': lat,
+        'longitude': lng,
+        'horizontal_accuracy': 0,
+      },
+      'live_period': 0,
+      'heading': 0,
+      'proximity_alert_radius': 0,
+    });
+  }
+
+  @override
+  Future<void> stopLiveLocation(int chatId, int messageId) async {
+    await _request(<String, dynamic>{
+      '@type': 'editMessageLiveLocation',
+      'chat_id': chatId,
+      'message_id': messageId,
+    });
+  }
+
+  // ------------------------------------------------ stickers, GIFs, timers
+
+  @override
+  Future<List<StickerSetInfo>> stickerSets() async {
+    final r = await _request(<String, dynamic>{
+      '@type': 'getInstalledStickerSets',
+      'sticker_type': <String, dynamic>{'@type': 'stickerTypeRegular'},
+    });
+    final raw = r['sets'] is List ? r['sets'] as List : const [];
+    return [
+      for (final s in raw)
+        if (s is Map && s['id'] != null)
+          StickerSetInfo(
+            id: int.tryParse('${s['id']}') ?? 0,
+            title: '${s['title'] ?? ''}',
+          ),
+    ];
+  }
+
+  @override
+  Future<List<StickerItem>> stickersOf(int setId) async {
+    final r = await _request(<String, dynamic>{'@type': 'getStickerSet', 'set_id': setId});
+    final raw = r['stickers'] is List ? r['stickers'] as List : const [];
+    final out = <StickerItem>[];
+    for (final s in raw) {
+      if (s is! Map) continue;
+      final format = s['format'] is Map ? (s['format'] as Map)['@type'] : null;
+      if (format != 'stickerFormatWebp') continue; // animated formats need a player
+      final file = s['sticker'] is Map ? s['sticker'] as Map : null;
+      final id = (file?['id'] as num?)?.toInt();
+      if (id == null) continue;
+      out.add(
+        StickerItem(
+          fileId: id,
+          emoji: '${s['emoji'] ?? ''}',
+          width: (s['width'] as num?)?.toInt() ?? 0,
+          height: (s['height'] as num?)?.toInt() ?? 0,
+        ),
+      );
+    }
+    return out;
+  }
+
+  @override
+  Future<ChatMessage> sendSticker(int chatId, StickerItem sticker) async {
+    final m = await _request(<String, dynamic>{
+      '@type': 'sendMessage',
+      'chat_id': chatId,
+      'input_message_content': <String, dynamic>{
+        '@type': 'inputMessageSticker',
+        'sticker': <String, dynamic>{'@type': 'inputFileId', 'id': sticker.fileId},
+        'width': sticker.width,
+        'height': sticker.height,
+        'emoji': sticker.emoji,
+      },
+    });
+    return _sent(m);
+  }
+
+  @override
+  Future<List<GifItem>> savedGifs() async {
+    final r = await _request(<String, dynamic>{'@type': 'getSavedAnimations'});
+    final raw = r['animations'] is List ? r['animations'] as List : const [];
+    final out = <GifItem>[];
+    for (final a in raw) {
+      if (a is! Map) continue;
+      final file = a['animation'] is Map ? a['animation'] as Map : null;
+      final id = (file?['id'] as num?)?.toInt();
+      if (id == null) continue;
+      final thumb = a['thumbnail'] is Map ? a['thumbnail'] as Map : null;
+      final tf = thumb?['file'] is Map ? thumb!['file'] as Map : null;
+      out.add(
+        GifItem(
+          fileId: id,
+          previewFileId: (tf?['id'] as num?)?.toInt(),
+          durationSeconds: (a['duration'] as num?)?.toInt() ?? 0,
+          width: (a['width'] as num?)?.toInt() ?? 0,
+          height: (a['height'] as num?)?.toInt() ?? 0,
+        ),
+      );
+    }
+    return out;
+  }
+
+  @override
+  Future<ChatMessage> sendGif(int chatId, GifItem gif) async {
+    final m = await _request(<String, dynamic>{
+      '@type': 'sendMessage',
+      'chat_id': chatId,
+      'input_message_content': <String, dynamic>{
+        '@type': 'inputMessageAnimation',
+        'animation': <String, dynamic>{'@type': 'inputFileId', 'id': gif.fileId},
+        'added_sticker_file_ids': <int>[],
+        'duration': gif.durationSeconds,
+        'width': gif.width,
+        'height': gif.height,
+        'caption': <String, dynamic>{'@type': 'formattedText', 'text': ''},
+      },
+    });
+    return _sent(m);
+  }
+
+  @override
+  Future<ChatMessage> sendDisappearingPhoto(int chatId, String path, int seconds) async {
+    final dot = path.lastIndexOf('.');
+    final ext = dot < 0 ? '' : path.substring(dot + 1).toLowerCase();
+    if (!_photoExtensions.contains(ext)) throw const TdError(400, 'Not a photo');
+    if (seconds < 0 || seconds > 60) throw const TdError(400, 'Bad timer');
+    final m = await _request(<String, dynamic>{
+      '@type': 'sendMessage',
+      'chat_id': chatId,
+      'input_message_content': <String, dynamic>{
+        '@type': 'inputMessagePhoto',
+        'photo': <String, dynamic>{'@type': 'inputFileLocal', 'path': path},
+        'width': 0,
+        'height': 0,
+        'caption': <String, dynamic>{'@type': 'formattedText', 'text': ''},
+        'self_destruct_type': seconds == 0
+            ? <String, dynamic>{'@type': 'messageSelfDestructTypeImmediately'}
+            : <String, dynamic>{
+                '@type': 'messageSelfDestructTypeTimer',
+                'self_destruct_time': seconds,
+              },
+      },
+    });
+    return _sent(m);
   }
 }

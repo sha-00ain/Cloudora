@@ -12,6 +12,7 @@ import '../domain/security/security_gateway.dart';
 import '../features/backup/backup_hub.dart';
 import '../features/files/drive_inbox.dart';
 import '../features/auth/auth_controller.dart';
+import '../features/calls/call_controller.dart';
 import '../features/files/file_picker_port.dart';
 import '../features/files/files_services.dart';
 import '../features/files/share_intake.dart';
@@ -30,6 +31,7 @@ class AppScope extends InheritedWidget {
     this.accounts,
     this.profileFactory,
     this.securityFactory,
+    this.calls,
     this.passcode,
     this.mediaScanner,
     this.galleryPrefs,
@@ -47,7 +49,6 @@ class AppScope extends InheritedWidget {
 
   /// Builds the file services after sign-in. `null` -> Files tab placeholder.
   final FilesServicesFactory? filesFactory;
-
   /// Builds the chat client (full edition only); `null` -> no Chats tab.
   final ChatGatewayFactory? chatFactory;
 
@@ -62,6 +63,9 @@ class AppScope extends InheritedWidget {
 
   /// Devices, blocked users and two-step verification.
   final SecurityGatewayFactory? securityFactory;
+
+  /// Voice calls (full edition, engine present); `null` hides the call button.
+  final CallController? calls;
 
   /// App lock; `null` hides the passcode option.
   final PasscodeService? passcode;
@@ -83,6 +87,10 @@ class AppScope extends InheritedWidget {
 
   /// Android share sheet; `null` elsewhere.
   final ShareIntake? shareIntake;
+
+  /// Like [of], but null when there is no scope (small widget tests, previews).
+  static AppScope? maybeOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<AppScope>();
 
   static AppScope of(BuildContext context) {
     final scope = context.getInheritedWidgetOfExactType<AppScope>();

@@ -13,6 +13,6 @@ abstract final class AppConfig {
 
   static const String appVersion = String.fromEnvironment(
     'CLOUDORA_VERSION',
-    defaultValue: '0.8.0',
+    defaultValue: '0.9.0',
   );
 }

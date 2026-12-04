@@ -178,6 +178,15 @@ class TdlibRemoteIndexSource implements RemoteStorage {
       );
     }
 
+    return listChatDocuments(chatId, onProgress: onProgress);
+  }
+
+  /// All document messages of [chatId], newest first. Used for the storage
+  /// chat and for chats the user imported files from.
+  Future<RemoteListing> listChatDocuments(
+    int chatId, {
+    void Function(int found)? onProgress,
+  }) async {
     final files = <RemoteFile>[];
     var from = 0;
     var complete = false;

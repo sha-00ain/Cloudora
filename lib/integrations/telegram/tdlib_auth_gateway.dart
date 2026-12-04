@@ -218,7 +218,7 @@ final class TdlibAuthGateway implements AuthGateway {
         'use_file_database': false,
         'use_chat_info_database': true,
         'use_message_database': false,
-        'use_secret_chats': false,
+        'use_secret_chats': _config.useSecretChats,
         'api_id': _config.apiId,
         'api_hash': _config.apiHash,
         'system_language_code': _config.languageCode,

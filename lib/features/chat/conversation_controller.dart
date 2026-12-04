@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../data/io/location_provider.dart';
 import '../../domain/chat/chat_gateway.dart';
 import '../../domain/chat/chat_models.dart';
 import '../../domain/chat/schedule_rules.dart';
@@ -15,6 +16,9 @@ enum ConversationNotice {
   editFailed,
   scheduleFailed,
   scheduleTooSoon,
+  actionFailed,
+  translateFailed,
+  locationUnavailable,
 }
 
 /// State of one open chat. Pure Dart: tested without widgets.
@@ -41,6 +45,7 @@ class ConversationController extends ChangeNotifier {
     _sub ??= gateway.events.listen(_onEvent);
     await gateway.open(chat.id);
     await _loadFirst();
+    unawaited(_loadBotCommands());
   }
 
   Future<void> _loadFirst() async {
@@ -56,6 +61,19 @@ class ConversationController extends ChangeNotifier {
       await _markIncomingRead(page);
     } on Object {
       status = ConversationStatus.error;
+    }
+    _changed();
+  }
+
+  /// Commands of the bot this chat is with (empty for everything else).
+  List<BotCommand> botCommands = const [];
+
+  Future<void> _loadBotCommands() async {
+    if (chat.kind != ChatKind.person || chat.secret) return;
+    try {
+      botCommands = await gateway.botCommands(chat.id);
+    } on Object {
+      botCommands = const [];
     }
     _changed();
   }
@@ -211,6 +229,349 @@ class ConversationController extends ChangeNotifier {
     _changed();
   }
 
+  // ------------------------------------------------------------ Phase 24
+
+  /// Adds the user's [emoji] to [m], or removes it when already chosen. The
+  /// list is updated at once; Telegram's update confirms or corrects it.
+  Future<void> toggleReaction(ChatMessage m, String emoji) async {
+    final had = m.reactions.any((r) => r.emoji == emoji && r.mine);
+    final i = messages.indexWhere((x) => x.id == m.id);
+    final before = i >= 0 ? messages[i] : null;
+    if (before != null) {
+      messages[i] = before.withReactions(_applyReaction(before.reactions, emoji, add: !had));
+      _changed();
+    }
+    try {
+      await gateway.react(chat.id, m.id, emoji, add: !had);
+    } on Object {
+      final j = messages.indexWhere((x) => x.id == m.id);
+      if (before != null && j >= 0) messages[j] = before;
+      notice = ConversationNotice.actionFailed;
+      _changed();
+    }
+  }
+
+  /// One reaction per user (Telegram's rule without Premium): choosing a new
+  /// emoji replaces the old one.
+  static List<MessageReaction> _applyReaction(
+    List<MessageReaction> list,
+    String emoji, {
+    required bool add,
+  }) {
+    final out = <MessageReaction>[];
+    var found = false;
+    for (final r in list) {
+      if (r.emoji == emoji) {
+        found = true;
+        if (add) {
+          out.add(MessageReaction(emoji: emoji, count: r.count + 1, mine: true));
+        } else if (r.count > 1) {
+          out.add(MessageReaction(emoji: emoji, count: r.count - 1, mine: false));
+        }
+      } else if (add && r.mine) {
+        if (r.count > 1) {
+          out.add(MessageReaction(emoji: r.emoji, count: r.count - 1, mine: false));
+        }
+      } else {
+        out.add(r);
+      }
+    }
+    if (add && !found) out.add(MessageReaction(emoji: emoji, count: 1, mine: true));
+    out.sort((a, b) => b.count.compareTo(a.count));
+    return out;
+  }
+
+  /// Pins or unpins [m] in the chat. Returns false when Telegram refused
+  /// (for example without the right to pin).
+  Future<bool> setPinned(ChatMessage m, bool pinned) async {
+    try {
+      await gateway.setMessagePinned(chat.id, m.id, pinned);
+      final i = messages.indexWhere((x) => x.id == m.id);
+      if (i >= 0) messages[i] = messages[i].withPinned(pinned);
+      _changed();
+      return true;
+    } on Object {
+      notice = ConversationNotice.actionFailed;
+      _changed();
+      return false;
+    }
+  }
+
+  /// Forwards [m] to chat [toChatId].
+  Future<bool> forward(ChatMessage m, int toChatId) async {
+    try {
+      await gateway.forward(chat.id, [m.id], toChatId);
+      return true;
+    } on Object {
+      notice = ConversationNotice.actionFailed;
+      _changed();
+      return false;
+    }
+  }
+
+  Future<bool> setAutoDelete(Duration? after) async {
+    try {
+      await gateway.setAutoDelete(chat.id, after);
+      return true;
+    } on Object {
+      notice = ConversationNotice.actionFailed;
+      _changed();
+      return false;
+    }
+  }
+
+  Future<bool> clearHistory({bool forEveryone = false}) async {
+    try {
+      await gateway.clearHistory(chat.id, forEveryone: forEveryone);
+      messages.clear();
+      hasOlder = false;
+      _changed();
+      return true;
+    } on Object {
+      notice = ConversationNotice.actionFailed;
+      _changed();
+      return false;
+    }
+  }
+
+
+  // ---------------------------------------------------- Phase 26 / 29 extras
+
+  /// Translates a message into [languageCode]. Returns null on failure.
+  Future<String?> translate(ChatMessage m, String languageCode) async {
+    if (m.text.trim().isEmpty) return null;
+    try {
+      return await gateway.translate(m.text, languageCode);
+    } on Object {
+      notice = ConversationNotice.translateFailed;
+      _changed();
+      return null;
+    }
+  }
+
+  /// Copies a message to the user's "Saved Messages".
+  Future<bool> saveToSaved(ChatMessage m) async {
+    try {
+      final saved = await gateway.savedMessagesId();
+      if (saved == null) throw StateError('no saved chat');
+      await gateway.forward(chat.id, [m.id], saved);
+      return true;
+    } on Object {
+      notice = ConversationNotice.actionFailed;
+      _changed();
+      return false;
+    }
+  }
+
+  /// Schedules [text] first at [first] and then again every day or week.
+  /// Returns how many copies Telegram accepted (0 when none).
+  Future<int> scheduleRepeating(
+    String text,
+    DateTime first,
+    Repeat repeat,
+    int count, {
+    DateTime? now,
+  }) async {
+    final t = text.trim();
+    if (t.isEmpty || !chat.canSend) return 0;
+    final times = ScheduleRules.occurrences(first, repeat, count, now ?? DateTime.now());
+    if (times.isEmpty) {
+      notice = ConversationNotice.scheduleTooSoon;
+      _changed();
+      return 0;
+    }
+    var done = 0;
+    for (final at in times) {
+      try {
+        final m = await gateway.scheduleText(chat.id, t, at);
+        scheduledMessages = [...scheduledMessages, m];
+        done++;
+      } on Object {
+        notice = ConversationNotice.scheduleFailed;
+        break;
+      }
+    }
+    scheduledMessages = [...scheduledMessages]..sort((a, b) => a.sendAt.compareTo(b.sendAt));
+    _changed();
+    return done;
+  }
+
+  /// Sends a poll with 2-10 non-empty options.
+  Future<bool> sendPoll(
+    String question,
+    List<String> options, {
+    bool anonymous = true,
+    bool multiple = false,
+  }) async {
+    final q = question.trim();
+    final o = [for (final x in options) if (x.trim().isNotEmpty) x.trim()];
+    if (q.isEmpty || o.length < 2 || o.length > 10 || !chat.canSend) return false;
+    try {
+      _insert(await gateway.sendPoll(chat.id, q, o, anonymous: anonymous, multiple: multiple));
+      _changed();
+      return true;
+    } on Object {
+      notice = ConversationNotice.sendFailed;
+      _changed();
+      return false;
+    }
+  }
+
+  // ------------------------------------------------------ live location
+
+  StreamSubscription<GeoPoint>? _liveSub;
+  Timer? _liveTimer;
+  int? _liveMessageId;
+
+  /// A live location of ours is running in this chat (only while Cloudora is open).
+  bool get liveActive => _liveMessageId != null;
+
+  /// Shares the current position once. False when the phone does not allow it.
+  Future<bool> shareCurrentLocation(LocationProvider provider) async {
+    final p = await provider.current();
+    if (p == null) {
+      notice = ConversationNotice.locationUnavailable;
+      _changed();
+      return false;
+    }
+    return sendLocation(p.lat, p.lng);
+  }
+
+  /// Starts a live location for [seconds]. Position updates are sent while the
+  /// app stays open; Telegram stops showing it when the time is over.
+  Future<bool> startLiveLocation(LocationProvider provider, int seconds) async {
+    if (!chat.canSend || liveActive || seconds < 60 || seconds > 86400) return false;
+    final p = await provider.current();
+    if (p == null) {
+      notice = ConversationNotice.locationUnavailable;
+      _changed();
+      return false;
+    }
+    try {
+      final m = await gateway.sendLiveLocation(chat.id, p.lat, p.lng, seconds);
+      _insert(m);
+      _liveMessageId = m.id;
+      _liveSub = provider.watch().listen((g) {
+        final id = _liveMessageId;
+        if (id != null) unawaited(_pushLive(id, g));
+      });
+      _liveTimer = Timer(Duration(seconds: seconds), () => unawaited(stopLiveLocation()));
+      _changed();
+      return true;
+    } on Object {
+      notice = ConversationNotice.sendFailed;
+      _changed();
+      return false;
+    }
+  }
+
+  Future<void> _pushLive(int id, GeoPoint g) async {
+    try {
+      await gateway.updateLiveLocation(chat.id, id, g.lat, g.lng);
+    } on Object {
+      // The next reading tries again.
+    }
+  }
+
+  Future<void> stopLiveLocation() async {
+    final id = _liveMessageId;
+    _liveMessageId = null;
+    _liveTimer?.cancel();
+    _liveTimer = null;
+    await _liveSub?.cancel();
+    _liveSub = null;
+    if (id != null) {
+      try {
+        await gateway.stopLiveLocation(chat.id, id);
+      } on Object {
+        // Telegram ends it when the time is up anyway.
+      }
+    }
+    _changed();
+  }
+
+  Future<bool> _send(Future<ChatMessage> Function() body, {ConversationNotice? fail}) async {
+    if (!chat.canSend) return false;
+    try {
+      _insert(await body());
+      _changed();
+      return true;
+    } on Object {
+      notice = fail ?? ConversationNotice.sendFailed;
+      _changed();
+      return false;
+    }
+  }
+
+  Future<bool> sendSticker(StickerItem s) => _send(() => gateway.sendSticker(chat.id, s));
+
+  Future<bool> sendGif(GifItem g) => _send(() => gateway.sendGif(chat.id, g));
+
+  /// A photo that disappears: [seconds] 0 = once, else 1-60.
+  Future<bool> sendDisappearing(String path, int seconds) {
+    if (seconds < 0 || seconds > 60 || chat.kind != ChatKind.person || chat.secret) {
+      return Future.value(false);
+    }
+    return _send(() => gateway.sendDisappearingPhoto(chat.id, path, seconds));
+  }
+
+  /// Sends a recorded voice note and removes the temporary file.
+  Future<bool> sendVoice(String path, int seconds) async {
+    if (seconds < 1 || !chat.canSend) return false;
+    try {
+      _insert(await gateway.sendVoiceNote(chat.id, path, seconds));
+      _changed();
+      return true;
+    } on Object {
+      notice = ConversationNotice.sendFailed;
+      _changed();
+      return false;
+    }
+  }
+
+  /// Sends a location pin; coordinates outside the globe are refused.
+  Future<bool> sendLocation(double lat, double lng) async {
+    if (!chat.canSend || lat.isNaN || lng.isNaN || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+      return false;
+    }
+    try {
+      _insert(await gateway.sendLocation(chat.id, lat, lng));
+      _changed();
+      return true;
+    } on Object {
+      notice = ConversationNotice.sendFailed;
+      _changed();
+      return false;
+    }
+  }
+
+  /// Sends a contact card typed in by the user.
+  Future<bool> sendContact(String phone, String firstName, {String lastName = ''}) async {
+    final p = phone.trim();
+    final f = firstName.trim();
+    if (p.isEmpty || f.isEmpty || !chat.canSend) return false;
+    try {
+      _insert(await gateway.sendContact(chat.id, phone: p, firstName: f, lastName: lastName.trim()));
+      _changed();
+      return true;
+    } on Object {
+      notice = ConversationNotice.sendFailed;
+      _changed();
+      return false;
+    }
+  }
+
+  /// Saves the message box text as the chat's draft (empty removes it).
+  /// Skipped when it equals what Telegram already has.
+  Future<void> saveDraft(String text) async {
+    if (!chat.canSend || text == chat.draft) return;
+    try {
+      await gateway.setDraft(chat.id, text);
+    } on Object {
+      // A draft is a convenience; losing it must never get in the way.
+    }
+  }
+
   ConversationNotice? takeNotice() {
     final n = notice;
     notice = null;
@@ -280,6 +641,7 @@ class ConversationController extends ChangeNotifier {
 
   @override
   void dispose() {
+    if (liveActive) unawaited(stopLiveLocation());
     _disposed = true;
     unawaited(_sub?.cancel());
     unawaited(gateway.close(chat.id));

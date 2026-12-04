@@ -79,18 +79,19 @@ abstract interface class ChatGateway {
   });
 
   Future<ChatMessage> sendText(int chatId, String text, {int? replyTo});
-  Future<ChatMessage> sendFile(
-    int chatId,
-    String path, {
-    String caption = '',
-    int? replyTo,
-  });
+  Future<ChatMessage> sendFile(int chatId, String path, {String caption = '', int? replyTo});
 
   /// Changes the text of a message the user sent. Returns the new version.
   Future<ChatMessage> editText(int chatId, int messageId, String text);
 
-  /// Messages of one chat that contain [query], newest first.
-  Future<List<ChatMessage>> search(int chatId, String query, {int limit = 50});
+  /// Messages of one chat that contain [query], newest first. With a [filter]
+  /// other than `all`, only that kind of message; the query may then be empty.
+  Future<List<ChatMessage>> search(
+    int chatId,
+    String query, {
+    int limit = 50,
+    MessageFilter filter = MessageFilter.all,
+  });
 
   Future<void> markRead(int chatId, List<int> messageIds);
 
@@ -122,6 +123,145 @@ abstract interface class ChatGateway {
   Future<List<ScheduledMessage>> scheduled(int chatId);
 
   Future<void> deleteScheduled(int chatId, List<int> messageIds);
+
+  /// Forwards messages to another chat.
+  Future<void> forward(int fromChatId, List<int> messageIds, int toChatId);
+
+  /// Pins or unpins a message in its chat (needs the right to do so there).
+  Future<void> setMessagePinned(int chatId, int messageId, bool pinned);
+
+  /// Adds or removes the user's emoji reaction on a message.
+  Future<void> react(int chatId, int messageId, String emoji, {required bool add});
+
+  /// Moves a chat to the archive or back to the main list.
+  Future<void> setArchived(int chatId, bool archived);
+
+  /// The archived chats, newest first.
+  Future<List<ChatSummary>> archivedChats();
+
+  /// Marks the chat unread (a flag only) or removes that mark.
+  Future<void> markUnread(int chatId, bool unread);
+
+  /// Clears the chat's history. [forEveryone] also removes it for the other
+  /// side where Telegram allows it; the chat itself stays in the list.
+  Future<void> clearHistory(int chatId, {bool forEveryone = false});
+
+  /// Saves the unsent text of the message box; empty removes the draft.
+  Future<void> setDraft(int chatId, String text);
+
+  /// Sets the chat's auto-delete timer; `null` turns it off.
+  Future<void> setAutoDelete(int chatId, Duration? after);
+
+  /// Translates [text] into [languageCode] with Telegram's translator.
+  Future<String> translate(String text, String languageCode);
+
+  /// The user's own "Saved Messages" chat id, or null when unknown.
+  Future<int?> savedMessagesId();
+
+  /// Whether notifications are muted by default for a kind of chat.
+  Future<bool> scopeMuted(NotifyScope scope);
+  Future<void> setScopeMuted(NotifyScope scope, bool muted);
+
+  /// Sends a poll (anonymous, regular or multiple answers).
+  Future<ChatMessage> sendPoll(
+    int chatId,
+    String question,
+    List<String> options, {
+    bool anonymous = true,
+    bool multiple = false,
+  });
+
+  /// Sends a contact card.
+  Future<ChatMessage> sendContact(
+    int chatId, {
+    required String phone,
+    required String firstName,
+    String lastName = '',
+  });
+
+  /// Details of a group or channel, including what the user may do there.
+  Future<ChatDetails> details(int chatId);
+
+  /// Members of a group or channel (first [limit]; [query] filters by name).
+  Future<List<ChatMember>> members(int chatId, {String query = '', int limit = 200});
+
+  /// Leaves a group or channel.
+  Future<void> leave(int chatId);
+
+  /// Changes the title / description (needs the right to do so).
+  Future<void> setTitle(int chatId, String title);
+  Future<void> setDescription(int chatId, String description);
+
+  /// Removes a member from the group ([ban] also blocks them from returning)
+  /// or lifts a ban again.
+  Future<void> removeMember(int chatId, int userId, {bool ban = false});
+  Future<void> unbanMember(int chatId, int userId);
+
+  /// Sets the slow-mode delay of a supergroup; zero turns it off.
+  Future<void> setSlowMode(int chatId, int seconds);
+
+  /// A new invite link for the chat (needs the right to invite).
+  Future<String> createInviteLink(int chatId);
+
+  /// Starts an end-to-end encrypted secret chat with [userId].
+  Future<ChatSummary?> createSecretChat(int userId);
+
+  /// One step of Telegram's report flow. Start with an empty [optionId]; pass
+  /// back the id of the option the user picked (and [text] when asked).
+  Future<ReportStep> report(
+    int chatId, {
+    String optionId = '',
+    List<int> messageIds = const [],
+    String text = '',
+  });
+
+  /// Makes [userId] an admin with everyday rights, or takes the rights away.
+  Future<void> setAdmin(int chatId, int userId, {required bool admin});
+
+  /// Sends a location pin (not live).
+  Future<ChatMessage> sendLocation(int chatId, double latitude, double longitude);
+
+  /// Sends a voice note recorded to [path] (Ogg Opus, [seconds] long).
+  Future<ChatMessage> sendVoiceNote(int chatId, String path, int seconds);
+
+  /// Creates a folder holding [chatIds]; renames or deletes one; puts a chat
+  /// into a folder or takes it out.
+  Future<void> createFolder(String title, List<int> chatIds);
+  Future<void> renameFolder(int folderId, String title);
+  Future<void> deleteFolder(int folderId);
+  Future<void> setChatInFolder(int folderId, int chatId, {required bool included});
+
+  /// Default permissions of the members of a group.
+  Future<MemberPermissions> memberPermissions(int chatId);
+  Future<void> setMemberPermissions(int chatId, MemberPermissions permissions);
+
+  /// Low-data mode: stop automatic media downloads on mobile data.
+  Future<void> setLowData(bool on);
+
+  /// Deletes phone-book contacts that were uploaded to Telegram.
+  Future<void> clearImportedContacts();
+
+  /// Live location: [seconds] is how long it stays live (60 to 86400).
+  Future<ChatMessage> sendLiveLocation(int chatId, double lat, double lng, int seconds);
+  Future<void> updateLiveLocation(int chatId, int messageId, double lat, double lng);
+  Future<void> stopLiveLocation(int chatId, int messageId);
+
+  /// Installed sticker sets, the stickers of one, and sending one.
+  Future<List<StickerSetInfo>> stickerSets();
+  Future<List<StickerItem>> stickersOf(int setId);
+  Future<ChatMessage> sendSticker(int chatId, StickerItem sticker);
+
+  /// The user's saved GIFs and sending one.
+  Future<List<GifItem>> savedGifs();
+  Future<ChatMessage> sendGif(int chatId, GifItem gif);
+
+  /// Sends a photo that disappears after viewing: [seconds] 0 = view once,
+  /// otherwise 1-60 seconds. Telegram allows this in one-to-one chats only.
+  Future<ChatMessage> sendDisappearingPhoto(int chatId, String path, int seconds);
+
+  /// The command menu of the bot in a private chat; empty for people and
+  /// for chats that are not with a bot.
+  Future<List<BotCommand>> botCommands(int chatId);
 
   /// Stops listening to Telegram updates.
   Future<void> dispose();

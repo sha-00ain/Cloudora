@@ -1,18 +1,30 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../domain/chat/chat_gateway.dart';
 import '../../domain/chat/chat_models.dart';
+import '../../domain/chat/chat_export.dart';
+import '../../domain/chat/link_safety.dart';
 import '../../domain/chat/schedule_rules.dart';
 import '../../l10n/app_localizations.dart';
 import '../../app/app_scope.dart';
 import '../files/file_picker_port.dart';
+import 'chat_export_action.dart';
 import 'chat_labels.dart';
+import 'chat_picker.dart';
 import 'chat_media.dart';
 import 'chat_search_page.dart';
+import '../../data/io/external_launcher.dart';
+import '../../data/io/location_provider.dart';
+import '../../data/io/text_reader.dart';
+import '../../data/io/voice_recorder.dart';
+import 'chat_extras.dart';
 import 'conversation_controller.dart';
+import 'group_info_page.dart';
+import 'sticker_picker.dart';
 import 'scheduled_page.dart';
 
 /// One open chat: header, messages and the composer.
@@ -22,8 +34,24 @@ class ConversationView extends StatefulWidget {
     required this.chat,
     required this.picker,
     this.onBack,
+    this.recorder,
+    this.reader,
+    this.location,
+    this.launcher,
     super.key,
   });
+
+  /// Phone position; by default the system one.
+  final LocationProvider? location;
+
+  /// Opens other apps (the official Telegram app); by default the system one.
+  final ExternalLauncher? launcher;
+
+  /// Voice recorder; by default Android gets the system one, others none.
+  final VoiceRecorder? recorder;
+
+  /// Text-to-speech; by default the system voice.
+  final TextReader? reader;
 
   final ChatGateway gateway;
   final ChatSummary chat;
@@ -35,6 +63,14 @@ class ConversationView extends StatefulWidget {
 }
 
 class _ConversationViewState extends State<ConversationView> {
+  late final VoiceRecorder? _recorder =
+      widget.recorder ??
+      (defaultTargetPlatform == TargetPlatform.android ? PlatformVoiceRecorder() : null);
+  late final TextReader _reader = widget.reader ?? SystemTextReader();
+  var _recording = false;
+  LocationProvider get _location => widget.location ?? const SystemLocationProvider();
+  ExternalLauncher get _launcher => widget.launcher ?? const SystemLauncher();
+
   late final ConversationController _c = ConversationController(
     widget.gateway,
     widget.chat,
@@ -45,6 +81,7 @@ class _ConversationViewState extends State<ConversationView> {
   @override
   void initState() {
     super.initState();
+    _text.text = widget.chat.draft;
     _c.addListener(_onChanged);
     _scroll.addListener(_onScroll);
     unawaited(_c.start());
@@ -53,6 +90,10 @@ class _ConversationViewState extends State<ConversationView> {
   @override
   void dispose() {
     _c.removeListener(_onChanged);
+    unawaited(_c.saveDraft(_text.text));
+    if (_recording) unawaited(_recorder?.cancel());
+    unawaited(_recorder?.dispose());
+    unawaited(_reader.stop());
     _c.dispose();
     _text.dispose();
     _scroll.dispose();
@@ -78,6 +119,9 @@ class _ConversationViewState extends State<ConversationView> {
       ConversationNotice.editFailed => l.chatEditFailed,
       ConversationNotice.scheduleFailed => l.chatScheduleFailed,
       ConversationNotice.scheduleTooSoon => l.chatScheduleTooSoon,
+      ConversationNotice.actionFailed => l.chatActionFailed,
+      ConversationNotice.translateFailed => l.chatTranslateFailed,
+      ConversationNotice.locationUnavailable => l.locationUnavailable,
     };
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
@@ -108,13 +152,7 @@ class _ConversationViewState extends State<ConversationView> {
       initialTime: TimeOfDay.fromDateTime(first),
     );
     if (time == null || !mounted) return;
-    final at = DateTime(
-      date.year,
-      date.month,
-      date.day,
-      time.hour,
-      time.minute,
-    );
+    final at = DateTime(date.year, date.month, date.day, time.hour, time.minute);
     final ok = await _c.schedule(text, at);
     if (!ok || !mounted) return;
     _text.clear();
@@ -125,12 +163,469 @@ class _ConversationViewState extends State<ConversationView> {
     );
   }
 
+  Future<void> _repeat() async {
+    final text = _text.text;
+    if (text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).repeatNeedsText)),
+      );
+      return;
+    }
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final now = DateTime.now();
+    final first = ScheduleRules.suggest(now);
+    final date = await showDatePicker(
+      context: context,
+      initialDate: first,
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: now.add(ScheduleRules.maxLead),
+    );
+    if (date == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(first),
+    );
+    if (time == null || !mounted) return;
+    final rep = await askRepeat(context);
+    if (rep == null || !mounted) return;
+    final at = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+    final done = await _c.scheduleRepeating(text, at, rep.repeat, rep.count);
+    if (done == 0 || !mounted) return;
+    _text.clear();
+    messenger.showSnackBar(SnackBar(content: Text(l.repeatScheduledOk(done))));
+  }
+
+  Future<void> _disappearing() async {
+    final l = AppLocalizations.of(context);
+    final seconds = await showDialog<int>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(l.disappearingPhoto),
+        children: [
+          for (final (key, label, secs) in [
+            ('once', l.disappearOnce, 0),
+            ('5', l.disappearSeconds(5), 5),
+            ('10', l.disappearSeconds(10), 10),
+            ('30', l.disappearSeconds(30), 30),
+          ])
+            SimpleDialogOption(
+              key: Key('disappear-$key'),
+              onPressed: () => Navigator.pop(context, secs),
+              child: Text(label),
+            ),
+        ],
+      ),
+    );
+    if (seconds == null || !mounted) return;
+    final paths = await widget.picker.pickFiles();
+    if (paths.isEmpty) return;
+    await _c.sendDisappearing(paths.first, seconds);
+  }
+
+  Future<void> _locationMenu() async {
+    final l = AppLocalizations.of(context);
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              key: const Key('location-here'),
+              leading: const Icon(Icons.my_location),
+              title: Text(l.locationShareHere),
+              onTap: () => Navigator.pop(context, 'here'),
+            ),
+            for (final (key, label, secs) in [
+              ('live-15', l.locationLive15, 900),
+              ('live-60', l.locationLive60, 3600),
+              ('live-480', l.locationLive480, 28800),
+            ])
+              ListTile(
+                key: Key('location-$key'),
+                leading: const Icon(Icons.share_location),
+                title: Text(label),
+                subtitle: Text(l.locationLiveNote),
+                onTap: () => Navigator.pop(context, secs.toString()),
+              ),
+            ListTile(
+              key: const Key('location-typed'),
+              leading: const Icon(Icons.edit_location_alt_outlined),
+              title: Text(l.locationTyped),
+              onTap: () => Navigator.pop(context, 'typed'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !mounted) return;
+    if (choice == 'here') {
+      await _c.shareCurrentLocation(_location);
+    } else if (choice == 'typed') {
+      final input = await askLocation(context);
+      if (input != null) await _c.sendLocation(input.lat, input.lng);
+    } else {
+      await _c.startLiveLocation(_location, int.parse(choice));
+    }
+  }
+
+  Future<void> _toggleVoice() async {
+    final rec = _recorder;
+    if (rec == null) return;
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    if (!_recording) {
+      if (await rec.start()) {
+        if (mounted) setState(() => _recording = true);
+      } else {
+        messenger.showSnackBar(SnackBar(content: Text(l.voiceUnavailable)));
+      }
+      return;
+    }
+    setState(() => _recording = false);
+    final clip = await rec.stop();
+    if (clip == null) {
+      messenger.showSnackBar(SnackBar(content: Text(l.voiceTooShort)));
+      return;
+    }
+    await _c.sendVoice(clip.path, clip.seconds);
+    try {
+      await File(clip.path).delete();
+    } on Object {
+      // Cache file; removed with the cache anyway.
+    }
+  }
+
+  Future<void> _cancelVoice() async {
+    await _recorder?.cancel();
+    if (mounted) setState(() => _recording = false);
+  }
+
+  Future<void> _report(List<int> ids) async {
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final ok = await runReportFlow(context, widget.gateway, widget.chat.id, messageIds: ids);
+      if (ok) messenger.showSnackBar(SnackBar(content: Text(l.reportThanks)));
+    } on Object {
+      messenger.showSnackBar(SnackBar(content: Text(l.chatActionFailed)));
+    }
+  }
+
+  Future<void> _pickCommand() async {
+    final cmd = await showModalBottomSheet<BotCommand>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            for (final c in _c.botCommands)
+              ListTile(
+                key: Key('bot-cmd-${c.command}'),
+                title: Text('/${c.command}'),
+                subtitle: c.description.isEmpty ? null : Text(c.description),
+                onTap: () => Navigator.pop(context, c),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (cmd == null || !mounted) return;
+    _text.text = '/${cmd.command} ';
+    _text.selection = TextSelection.collapsed(offset: _text.text.length);
+  }
+
   void _openScheduled() {
     unawaited(
       Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => ScheduledPage(controller: _c)),
+        MaterialPageRoute<void>(
+          builder: (_) => ScheduledPage(controller: _c),
+        ),
       ),
     );
+  }
+
+  Future<void> _more() async {
+    final l = AppLocalizations.of(context);
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (widget.chat.kind == ChatKind.group || widget.chat.kind == ChatKind.channel)
+              ListTile(
+                key: const Key('chat-info'),
+                leading: const Icon(Icons.info_outline),
+                title: Text(l.groupInfo),
+                onTap: () => Navigator.pop(context, 'info'),
+              ),
+            if (widget.chat.canSend)
+              ListTile(
+                key: const Key('chat-poll'),
+                leading: const Icon(Icons.poll_outlined),
+                title: Text(l.chatPoll),
+                onTap: () => Navigator.pop(context, 'poll'),
+              ),
+            if (widget.chat.canSend)
+              ListTile(
+                key: const Key('chat-contact'),
+                leading: const Icon(Icons.contact_page_outlined),
+                title: Text(l.chatContactCard),
+                onTap: () => Navigator.pop(context, 'contact'),
+              ),
+            if (widget.chat.canSend)
+              ListTile(
+                key: const Key('chat-stickers'),
+                leading: const Icon(Icons.emoji_emotions_outlined),
+                title: Text(l.stickersAndGifs),
+                onTap: () => Navigator.pop(context, 'stickers'),
+              ),
+            if (widget.chat.canSend && widget.chat.kind == ChatKind.person && !widget.chat.secret)
+              ListTile(
+                key: const Key('chat-disappearing'),
+                leading: const Icon(Icons.timer_outlined),
+                title: Text(l.disappearingPhoto),
+                subtitle: Text(l.disappearingNote),
+                onTap: () => Navigator.pop(context, 'disappearing'),
+              ),
+            if (widget.chat.canSend)
+              ListTile(
+                key: const Key('chat-location'),
+                leading: const Icon(Icons.location_on_outlined),
+                title: Text(l.chatLocation),
+                onTap: () => Navigator.pop(context, 'location'),
+              ),
+            if (!widget.chat.secret &&
+                widget.chat.kind == ChatKind.person &&
+                widget.chat.userId != null &&
+                AppScope.maybeOf(context)?.calls != null)
+              ListTile(
+                key: const Key('chat-call-voice'),
+                leading: const Icon(Icons.call),
+                title: Text(l.chatCallVoice),
+                onTap: () => Navigator.pop(context, 'voiceCall'),
+              ),
+            if (!widget.chat.secret &&
+                widget.chat.kind == ChatKind.person &&
+                widget.chat.userId != null &&
+                AppScope.maybeOf(context)?.calls == null)
+              ListTile(
+                key: const Key('chat-call-telegram'),
+                leading: const Icon(Icons.call_outlined),
+                title: Text(l.callOpenTelegram),
+                subtitle: Text(l.callOpenNote),
+                onTap: () => Navigator.pop(context, 'telegramCall'),
+              ),
+            if (!widget.chat.secret && widget.chat.kind != ChatKind.savedMessages)
+              ListTile(
+                key: const Key('chat-report'),
+                leading: const Icon(Icons.flag_outlined),
+                title: Text(l.reportChat),
+                onTap: () => Navigator.pop(context, 'report'),
+              ),
+            if (widget.chat.canSend && !widget.chat.secret)
+              ListTile(
+                key: const Key('chat-repeat'),
+                leading: const Icon(Icons.repeat),
+                title: Text(l.chatRepeatSchedule),
+                onTap: () => Navigator.pop(context, 'repeat'),
+              ),
+            ListTile(
+              key: const Key('chat-export'),
+              leading: const Icon(Icons.download_outlined),
+              title: Text(l.chatExport),
+              onTap: () => Navigator.pop(context, 'export'),
+            ),
+            if (widget.chat.kind != ChatKind.channel)
+              ListTile(
+                key: const Key('chat-autodelete'),
+                leading: const Icon(Icons.timer_outlined),
+                title: Text(l.chatAutoDelete),
+                onTap: () => Navigator.pop(context, 'autodelete'),
+              ),
+            ListTile(
+              key: const Key('chat-clear'),
+              leading: const Icon(Icons.cleaning_services_outlined),
+              title: Text(l.chatClearHistory),
+              onTap: () => Navigator.pop(context, 'clear'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted) return;
+    switch (action) {
+      case 'info':
+        unawaited(
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => GroupInfoPage(
+                gateway: widget.gateway,
+                chat: widget.chat,
+                onLeft: widget.onBack,
+              ),
+            ),
+          ),
+        );
+      case 'poll':
+        final input = await askPoll(context);
+        if (input != null) {
+          await _c.sendPoll(
+            input.question,
+            input.options,
+            anonymous: input.anonymous,
+            multiple: input.multiple,
+          );
+        }
+      case 'contact':
+        final input = await askContact(context);
+        if (input != null) await _c.sendContact(input.phone, input.first, lastName: input.last);
+      case 'stickers':
+        final pick = await pickStickerOrGif(context, widget.gateway);
+        if (pick is PickedSticker) await _c.sendSticker(pick.sticker);
+        if (pick is PickedGif) await _c.sendGif(pick.gif);
+      case 'disappearing':
+        await _disappearing();
+      case 'location':
+        await _locationMenu();
+      case 'voiceCall':
+        final calls = AppScope.maybeOf(context)?.calls;
+        final callee = widget.chat.userId;
+        if (calls != null && callee != null) await calls.start(callee);
+      case 'telegramCall':
+        final messenger = ScaffoldMessenger.of(context);
+        final failed = l.callOpenFailed;
+        final id = widget.chat.userId;
+        if (id == null || !await _launcher.open(Uri.parse('tg://user?id=$id'))) {
+          messenger.showSnackBar(SnackBar(content: Text(failed)));
+        }
+      case 'report':
+        await _report(const []);
+      case 'repeat':
+        await _repeat();
+      case 'export':
+        await _export();
+      case 'autodelete':
+        await _autoDelete();
+      case 'clear':
+        await _clear();
+    }
+  }
+
+  Future<void> _export() async {
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final format = await showDialog<ExportFormat>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(l.chatExport),
+        children: [
+          SimpleDialogOption(
+            key: const Key('export-text'),
+            onPressed: () => Navigator.pop(context, ExportFormat.text),
+            child: Text(l.chatExportText),
+          ),
+          SimpleDialogOption(
+            key: const Key('export-pdf'),
+            onPressed: () => Navigator.pop(context, ExportFormat.pdf),
+            child: Text(l.chatExportPdf),
+          ),
+          SimpleDialogOption(
+            key: const Key('export-html'),
+            onPressed: () => Navigator.pop(context, ExportFormat.html),
+            child: Text(l.chatExportHtml),
+          ),
+        ],
+      ),
+    );
+    if (format == null || !mounted) return;
+    messenger.showSnackBar(SnackBar(content: Text(l.chatExporting)));
+    try {
+      final r = await ChatExportAction(widget.gateway).run(
+        widget.chat.id,
+        chatTitle(l, widget.chat),
+        format,
+      );
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            r.truncated
+                ? l.chatExportCut(r.count, r.path)
+                : l.chatExportDone(r.count, r.path),
+          ),
+        ),
+      );
+    } on Object {
+      messenger.showSnackBar(SnackBar(content: Text(l.chatExportFailed)));
+    }
+  }
+
+  Future<void> _autoDelete() async {
+    final l = AppLocalizations.of(context);
+    final options = <(String, Duration?)>[
+      (l.chatAutoDeleteOff, null),
+      (l.chatAutoDeleteDay, const Duration(days: 1)),
+      (l.chatAutoDeleteWeek, const Duration(days: 7)),
+      (l.chatAutoDeleteMonth, const Duration(days: 31)),
+    ];
+    final current = widget.chat.autoDeleteSeconds;
+    final picked = await showDialog<int>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(l.chatAutoDelete),
+        children: [
+          for (var i = 0; i < options.length; i++)
+            SimpleDialogOption(
+              key: Key('autodelete-$i'),
+              onPressed: () => Navigator.pop(context, i),
+              child: Text(
+                options[i].$1,
+                style: TextStyle(
+                  fontWeight: (options[i].$2?.inSeconds ?? 0) == current
+                      ? FontWeight.bold
+                      : FontWeight.normal,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (picked == null || !mounted) return;
+    await _c.setAutoDelete(options[picked].$2);
+  }
+
+  Future<void> _clear() async {
+    final l = AppLocalizations.of(context);
+    final everyone = widget.chat.kind == ChatKind.person;
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.chatClearTitle),
+        content: Text(l.chatClearBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            key: const Key('clear-me'),
+            onPressed: () => Navigator.pop(context, 'me'),
+            child: Text(l.chatClearForMe),
+          ),
+          if (everyone)
+            FilledButton(
+              key: const Key('clear-all'),
+              onPressed: () => Navigator.pop(context, 'all'),
+              child: Text(l.chatClearEveryone),
+            ),
+        ],
+      ),
+    );
+    if (choice == null) return;
+    await _c.clearHistory(forEveryone: choice == 'all');
   }
 
   Future<void> _attach() async {
@@ -169,6 +664,67 @@ class _ConversationViewState extends State<ConversationView> {
                 title: Text(l.chatReply),
                 onTap: () => Navigator.pop(context, 'reply'),
               ),
+            if (widget.chat.canSend && !widget.chat.secret)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                child: Wrap(
+                  spacing: 4,
+                  children: [
+                    for (final e in quickReactions)
+                      InkWell(
+                        key: Key('react-$e'),
+                        borderRadius: BorderRadius.circular(20),
+                        onTap: () => Navigator.pop(context, 'react:$e'),
+                        child: Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: Text(e, style: const TextStyle(fontSize: 24)),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            if (!widget.chat.secret)
+              ListTile(
+                key: const Key('msg-forward'),
+                leading: const Icon(Icons.forward),
+                title: Text(l.chatForward),
+                onTap: () => Navigator.pop(context, 'forward'),
+              ),
+            if (!widget.chat.secret && widget.chat.kind != ChatKind.savedMessages)
+              ListTile(
+                key: const Key('msg-save-saved'),
+                leading: const Icon(Icons.bookmark_add_outlined),
+                title: Text(l.chatSaveToSaved),
+                onTap: () => Navigator.pop(context, 'saved'),
+              ),
+            if (m.text.trim().isNotEmpty)
+              ListTile(
+                key: const Key('msg-read-aloud'),
+                leading: const Icon(Icons.volume_up_outlined),
+                title: Text(l.chatReadAloud),
+                onTap: () => Navigator.pop(context, 'speak'),
+              ),
+            if (!m.outgoing && !widget.chat.secret && widget.chat.kind != ChatKind.savedMessages)
+              ListTile(
+                key: const Key('msg-report'),
+                leading: const Icon(Icons.flag_outlined),
+                title: Text(l.reportMessage),
+                onTap: () => Navigator.pop(context, 'report'),
+              ),
+            if (m.text.trim().isNotEmpty)
+              ListTile(
+                key: const Key('msg-translate'),
+                leading: const Icon(Icons.translate),
+                title: Text(l.chatTranslate),
+                onTap: () => Navigator.pop(context, 'translate'),
+              ),
+            if (widget.chat.kind != ChatKind.savedMessages && widget.chat.canSend && !widget.chat.secret)
+              ListTile(
+                key: const Key('msg-pin'),
+                leading: Icon(m.pinned ? Icons.push_pin : Icons.push_pin_outlined),
+                title: Text(m.pinned ? l.chatUnpin : l.chatPin),
+                onTap: () => Navigator.pop(context, 'pin'),
+              ),
             if (m.text.isNotEmpty)
               ListTile(
                 leading: const Icon(Icons.copy),
@@ -198,7 +754,37 @@ class _ConversationViewState extends State<ConversationView> {
       ),
     );
     if (!mounted) return;
+    if (action != null && action.startsWith('react:')) {
+      await _c.toggleReaction(m, action.substring(6));
+      return;
+    }
     switch (action) {
+      case 'forward':
+        final target = await pickChat(context, widget.gateway, exclude: widget.chat.id);
+        if (target == null || !mounted) return;
+        final messenger = ScaffoldMessenger.of(context);
+        if (await _c.forward(m, target.id)) {
+          messenger.showSnackBar(SnackBar(content: Text(l.chatForwarded(chatTitle(l, target)))));
+        }
+      case 'speak':
+        final lang = Localizations.localeOf(context).languageCode;
+        final messenger = ScaffoldMessenger.of(context);
+        if (!await _reader.speak(m.text, lang)) {
+          messenger.showSnackBar(SnackBar(content: Text(l.readAloudUnavailable)));
+        }
+      case 'report':
+        await _report([m.id]);
+      case 'saved':
+        final messenger = ScaffoldMessenger.of(context);
+        if (await _c.saveToSaved(m)) {
+          messenger.showSnackBar(SnackBar(content: Text(l.chatSavedOk)));
+        }
+      case 'translate':
+        final lang = Localizations.localeOf(context).languageCode;
+        final out = await _c.translate(m, lang);
+        if (out != null && mounted) await showTranslation(context, m.text, out);
+      case 'pin':
+        await _c.setPinned(m, !m.pinned);
       case 'reply':
         _c.setReply(m);
       case 'copy':
@@ -265,7 +851,8 @@ class _ConversationViewState extends State<ConversationView> {
               chat: widget.chat,
               gateway: widget.gateway,
               onBack: widget.onBack,
-              onScheduled: widget.chat.canSend ? _openScheduled : null,
+              onScheduled: widget.chat.canSend && !widget.chat.secret ? _openScheduled : null,
+              onMore: _more,
               onSearch: () => unawaited(
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
@@ -339,6 +926,9 @@ class _ConversationViewState extends State<ConversationView> {
               showSender: group && !m.outgoing,
               replyTo: _c.byId(m.replyToId),
               onMenu: () => unawaited(_menu(m)),
+              onReact: widget.chat.canSend
+                  ? (e) => unawaited(_c.toggleReaction(m, e))
+                  : null,
             ),
           ],
         );
@@ -401,12 +991,44 @@ class _ConversationViewState extends State<ConversationView> {
               ),
             ),
           ),
-          IconButton(
+          if (_c.liveActive)
+            IconButton(
+              key: const Key('live-stop'),
+              tooltip: l.locationLiveStop,
+              icon: Icon(Icons.location_off, color: Theme.of(context).colorScheme.error),
+              onPressed: () => unawaited(_c.stopLiveLocation()),
+            ),
+          if (_c.botCommands.isNotEmpty)
+            IconButton(
+              key: const Key('bot-commands'),
+              tooltip: l.botCommands,
+              icon: const Icon(Icons.terminal),
+              onPressed: () => unawaited(_pickCommand()),
+            ),
+          if (!widget.chat.secret)
+            IconButton(
             key: const Key('chat-schedule'),
             tooltip: l.chatSchedule,
             icon: const Icon(Icons.schedule_send_outlined),
             onPressed: () => unawaited(_schedule()),
           ),
+          if (_recording)
+            IconButton(
+              key: const Key('voice-cancel'),
+              tooltip: l.voiceCancel,
+              icon: const Icon(Icons.delete_outline),
+              onPressed: () => unawaited(_cancelVoice()),
+            ),
+          if (_recorder != null)
+            IconButton(
+              key: const Key('voice-record'),
+              tooltip: _recording ? l.voiceStopSend : l.voiceRecord,
+              icon: Icon(
+                _recording ? Icons.stop_circle : Icons.mic_none,
+                color: _recording ? Theme.of(context).colorScheme.error : null,
+              ),
+              onPressed: () => unawaited(_toggleVoice()),
+            ),
           IconButton(
             tooltip: l.chatSend,
             icon: const Icon(Icons.send),
@@ -419,7 +1041,10 @@ class _ConversationViewState extends State<ConversationView> {
 
   Widget _readOnly(AppLocalizations l) => Padding(
     padding: const EdgeInsets.all(12),
-    child: Text(l.chatReadOnly, style: Theme.of(context).textTheme.bodySmall),
+    child: Text(
+      l.chatReadOnly,
+      style: Theme.of(context).textTheme.bodySmall,
+    ),
   );
 }
 
@@ -430,6 +1055,7 @@ class _Header extends StatelessWidget {
     this.onBack,
     this.onSearch,
     this.onScheduled,
+    this.onMore,
   });
 
   final ChatSummary chat;
@@ -437,6 +1063,7 @@ class _Header extends StatelessWidget {
   final VoidCallback? onBack;
   final VoidCallback? onSearch;
   final VoidCallback? onScheduled;
+  final VoidCallback? onMore;
 
   @override
   Widget build(BuildContext context) {
@@ -460,6 +1087,11 @@ class _Header extends StatelessWidget {
             radius: 18,
           ),
           const SizedBox(width: 12),
+          if (chat.secret)
+            const Padding(
+              padding: EdgeInsetsDirectional.only(end: 4),
+              child: Icon(Icons.lock, size: 16, key: Key('secret-lock')),
+            ),
           Expanded(
             child: Text(
               chatTitle(l, chat),
@@ -480,6 +1112,13 @@ class _Header extends StatelessWidget {
             icon: const Icon(Icons.search),
             onPressed: onSearch,
           ),
+          if (onMore != null)
+            IconButton(
+              key: const Key('chat-more'),
+              tooltip: l.chatMore,
+              icon: const Icon(Icons.more_vert),
+              onPressed: onMore,
+            ),
         ],
       ),
     );
@@ -493,8 +1132,10 @@ class _Bubble extends StatelessWidget {
     required this.showSender,
     required this.replyTo,
     required this.onMenu,
+    this.onReact,
   });
 
+  final void Function(String emoji)? onReact;
   final ChatMessage message;
   final ChatGateway gateway;
   final bool showSender;
@@ -508,8 +1149,7 @@ class _Bubble extends StatelessWidget {
     final m = message;
     final mine = m.outgoing;
     final a = m.attachment;
-    final media =
-        a != null &&
+    final media = a != null &&
         (m.kind == MessageKind.photo || m.kind == MessageKind.video);
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
@@ -538,6 +1178,16 @@ class _Bubble extends StatelessWidget {
                       style: TextStyle(
                         color: scheme.primary,
                         fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  if (m.pinned)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 2),
+                      child: Icon(
+                        Icons.push_pin,
+                        key: const Key('bubble-pinned'),
+                        size: 14,
+                        color: scheme.primary,
                       ),
                     ),
                   if (m.replyToId != null)
@@ -606,13 +1256,61 @@ class _Bubble extends StatelessWidget {
                     ),
                   if (m.text.isNotEmpty && m.kind != MessageKind.sticker)
                     SelectableText(m.text),
+                  for (final w in LinkSafety.check(m.text))
+                    _Warning(
+                      key: Key('link-warning-${w.risk.name}'),
+                      text: switch (w.risk) {
+                        LinkRisk.shortener => l.chatLinkShortener,
+                        LinkRisk.ipAddress => l.chatLinkIp,
+                        LinkRisk.lookalikeDomain => l.chatLinkLookalike,
+                        LinkRisk.hiddenHost => l.chatLinkHidden,
+                        LinkRisk.programFile => l.chatLinkProgram,
+                      },
+                    ),
+                  if (a != null && LinkSafety.riskyFileName(a.name))
+                    _Warning(
+                      key: const Key('file-warning'),
+                      text: l.chatFileWarning,
+                    ),
+                  if (m.reactions.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Wrap(
+                        spacing: 4,
+                        runSpacing: 4,
+                        children: [
+                          for (final r in m.reactions)
+                            InkWell(
+                              key: Key('reaction-${r.emoji}'),
+                              borderRadius: BorderRadius.circular(12),
+                              onTap: onReact == null ? null : () => onReact!(r.emoji),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(12),
+                                  color: r.mine
+                                      ? scheme.primary.withValues(alpha: 0.25)
+                                      : scheme.surfaceContainerHighest,
+                                ),
+                                child: Text('${r.emoji} ${r.count}'),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
                   Align(
                     alignment: Alignment.centerRight,
-                    child: Text(switch (m.state) {
-                      SendState.sending => l.chatSending,
-                      SendState.failed => l.chatSendFailed,
-                      SendState.sent => formatClock(m.date),
-                    }, style: Theme.of(context).textTheme.labelSmall),
+                    child: Text(
+                      switch (m.state) {
+                        SendState.sending => l.chatSending,
+                        SendState.failed => l.chatSendFailed,
+                        SendState.sent => formatClock(m.date),
+                      },
+                      style: Theme.of(context).textTheme.labelSmall,
+                    ),
                   ),
                 ],
               ),
@@ -628,4 +1326,35 @@ class _Bubble extends StatelessWidget {
     MessageKind.video => Icons.movie,
     _ => Icons.insert_drive_file,
   };
+}
+
+class _Warning extends StatelessWidget {
+  const _Warning({required this.text, super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 4),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          Icons.warning_amber_rounded,
+          size: 16,
+          color: Theme.of(context).colorScheme.error,
+        ),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            text,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.error,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }

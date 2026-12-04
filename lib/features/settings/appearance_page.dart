@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/app_scope.dart';
+import '../../app/theme/cloudora_theme.dart';
 import '../../l10n/app_localizations.dart';
 import 'settings_controller.dart';
 import 'settings_widgets.dart';
@@ -45,6 +46,56 @@ class AppearancePage extends StatelessWidget {
                       ],
                       selected: {settings.themeMode},
                       onSelectionChanged: (s) => settings.setThemeMode(s.first),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l.settingsAccent, style: theme.textTheme.titleSmall),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        ChoiceChip(
+                          key: const Key('accent-default'),
+                          label: Text(l.settingsAccentDefault),
+                          selected: settings.accentIndex == null,
+                          onSelected: (_) => settings.setAccent(null),
+                        ),
+                        for (var i = 0; i < CloudoraTheme.accents.length; i++)
+                          Semantics(
+                            label: '${l.settingsAccent} ${i + 1}',
+                            selected: settings.accentIndex == i,
+                            button: true,
+                            child: InkWell(
+                              key: Key('accent-$i'),
+                              customBorder: const CircleBorder(),
+                              onTap: () => settings.setAccent(i),
+                              child: Container(
+                                width: 36,
+                                height: 36,
+                                decoration: BoxDecoration(
+                                  color: CloudoraTheme.accents[i],
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: settings.accentIndex == i
+                                        ? theme.colorScheme.onSurface
+                                        : Colors.transparent,
+                                    width: 3,
+                                  ),
+                                ),
+                                child: settings.accentIndex == i
+                                    ? const Icon(Icons.check, color: Colors.white, size: 18)
+                                    : null,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ],
                 ),

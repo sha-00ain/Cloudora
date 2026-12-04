@@ -61,7 +61,7 @@ class _ContactsPageState extends State<ContactsPage> {
     ];
   }
 
-  Future<void> _open(ContactSummary c) async {
+  Future<void> _open(ContactSummary c, {bool secret = false}) async {
     if (_opening) return;
     setState(() => _opening = true);
     final l = AppLocalizations.of(context);
@@ -69,7 +69,9 @@ class _ContactsPageState extends State<ContactsPage> {
     final navigator = Navigator.of(context);
     final picker = AppScope.of(context).filePicker;
     try {
-      final chat = await widget.gateway.openPrivateChat(c.userId);
+      final chat = secret
+          ? await widget.gateway.createSecretChat(c.userId)
+          : await widget.gateway.openPrivateChat(c.userId);
       if (chat == null) throw StateError('no chat');
       if (!mounted) return;
       await navigator.push(
@@ -91,6 +93,28 @@ class _ContactsPageState extends State<ContactsPage> {
     } finally {
       if (mounted) setState(() => _opening = false);
     }
+  }
+
+  Future<void> _secretMenu(ContactSummary c) async {
+    final l = AppLocalizations.of(context);
+    final go = await showModalBottomSheet<bool>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              key: const Key('contact-secret'),
+              leading: const Icon(Icons.lock_outline),
+              title: Text(l.secretChatStart),
+              subtitle: Text(l.secretChatNote),
+              onTap: () => Navigator.pop(context, true),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (go == true && mounted) await _open(c, secret: true);
   }
 
   @override
@@ -125,11 +149,15 @@ class _ContactsPageState extends State<ContactsPage> {
             ),
             title: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis),
             subtitle: Text(
-              [if (c.username != null) '@${c.username}', ?c.phone].join(' · '),
+              [
+                if (c.username != null) '@${c.username}',
+                ?c.phone,
+              ].join(' · '),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
             onTap: () => unawaited(_open(c)),
+            onLongPress: () => unawaited(_secretMenu(c)),
           );
         },
       );

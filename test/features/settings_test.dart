@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:cloudora/app/theme/cloudora_theme.dart';
 import 'package:cloudora/features/settings/settings_controller.dart';
 import 'package:cloudora/features/settings/settings_store.dart';
 import 'package:flutter/material.dart';
@@ -35,7 +36,8 @@ void main() {
   });
 
   test('unknown or corrupt saved values are ignored', () async {
-    final store = _MemoryStore()..data = {'theme': 'neon', 'language': 'xx'};
+    final store = _MemoryStore()
+      ..data = {'theme': 'neon', 'language': 'xx'};
     final c = SettingsController(store: store);
     await c.load();
     expect(c.themeMode, ThemeMode.system);
@@ -80,5 +82,35 @@ void main() {
     expect(c.textScale, 1.0);
     expect(c.amoled, isFalse);
     c.dispose();
+  });
+
+  test('the accent colour is saved, validated and can be reset', () async {
+    final store = _MemoryStore();
+    final a = SettingsController(store: store);
+    expect(a.accent, isNull);
+    a.setAccent(3);
+    expect(a.accent, CloudoraTheme.accents[3]);
+    a.setAccent(99); // not a palette index: ignored
+    a.setAccent(-1);
+    expect(a.accentIndex, 3);
+    final b = SettingsController(store: store);
+    await b.load();
+    expect(b.accentIndex, 3);
+    b.setAccent(null);
+    expect(b.accent, isNull);
+    a.dispose();
+    b.dispose();
+    final bad = _MemoryStore()..data = {'accent': 42};
+    final c = SettingsController(store: bad);
+    await c.load();
+    expect(c.accent, isNull);
+    c.dispose();
+  });
+
+  test('every accent builds a usable theme', () {
+    for (final color in CloudoraTheme.accents) {
+      expect(CloudoraTheme.light(accent: color).colorScheme.primary, isNot(Colors.transparent));
+      expect(CloudoraTheme.dark(accent: color, amoled: true).scaffoldBackgroundColor, Colors.black);
+    }
   });
 }

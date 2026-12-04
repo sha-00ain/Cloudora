@@ -1,6 +1,6 @@
 # Cloudora Privacy Policy
 
-Version for app 0.8.0 · 31 October 2026 · *Draft: have it reviewed by a lawyer before a public release.*
+Version for app 0.9.0 · 22 November 2026 · *Draft: have it reviewed by a lawyer before a public release.*
 
 Cloudora is an independent app. It is **not** made, endorsed or operated by Telegram.
 
@@ -42,3 +42,22 @@ Cloudora is not directed at children; Telegram's own age rules apply.
 ## Changes and contact
 Changes are listed in `CHANGELOG.md`. Questions: open an issue at
 https://github.com/sha-00ain/Cloudora/issues (never post codes, passwords, api_hash or session files).
+
+## Added in 0.9.0
+- **Vault**: files you add to the vault are encrypted on your device before upload. The password is never stored or sent anywhere. File names stay visible to Telegram.
+- **Hidden chats, decoy passcode**: the list of hidden chat ids and the passcode hashes are kept in the device's secure storage and never leave the device.
+- **Notes on files, folder rules, import sources**: kept in the local index on your device only.
+- **Upload from a link**: the app contacts the web address you type, directly from your device, to download the file. Nothing else is sent.
+- **Proxy**: if you add a proxy, Telegram's traffic goes through that server and its owner can see that you connect to Telegram. Cloudora provides no proxy.
+- **Link warnings** are checked on your device with simple rules; nothing is sent to any service.
+
+## Added in Phases 26-31
+- **Translate** sends the text of the message you choose to Telegram's translation service (through your account). Nothing else leaves the app.
+- **Screenshot block** is a local Android window flag; nothing is sent anywhere.
+- **Voice messages** are recorded to a temporary file, sent to Telegram and deleted. **Fingerprint unlock** is done by Android; Cloudora never sees biometric data. **Read aloud** uses the phone's own voice engine. **Wi-Fi only** reads the network type locally.
+- **Reports** go to Telegram only.
+- **Polls, contact cards, group tools, secret chats** go to Telegram like any other message. A contact card contains only what you type.
+
+- Location is read only when you choose "Here" or "Live location"; live updates run only while the app is open. Nothing is sent otherwise.
+
+- Voice calls (when the engine is built in): the microphone is used only during a call; the call key stays in memory; audio goes through Telegram's servers or peer-to-peer as chosen by Telegram (the "Allow P2P" setting of the call). An ongoing-call notification is shown while a call is active.

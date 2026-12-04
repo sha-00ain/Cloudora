@@ -21,17 +21,13 @@ class PasscodePage extends StatelessWidget {
 
   Future<void> _enterNew(BuildContext context) async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => _PinEntryPage(service: service, mode: _Mode.create),
-      ),
+      MaterialPageRoute<void>(builder: (_) => _PinEntryPage(service: service, mode: _Mode.create)),
     );
   }
 
   Future<void> _verifyThen(BuildContext context, _Mode mode) async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => _PinEntryPage(service: service, mode: mode),
-      ),
+      MaterialPageRoute<void>(builder: (_) => _PinEntryPage(service: service, mode: mode)),
     );
   }
 
@@ -64,6 +60,34 @@ class PasscodePage extends StatelessWidget {
                   onTap: () => _verifyThen(context, _Mode.change),
                 ),
                 ListTile(
+                  key: const Key('passcode-lock-now'),
+                  leading: const Icon(Icons.lock_clock_outlined),
+                  title: Text(l.passcodeLockNow),
+                  subtitle: Text(l.passcodeLockNowNote),
+                  onTap: () {
+                    Navigator.of(context).popUntil((r) => r.isFirst);
+                    service.lock();
+                  },
+                ),
+                if (!service.inDecoyMode) ...[
+                  ListTile(
+                    key: const Key('passcode-decoy'),
+                    leading: const Icon(Icons.visibility_off_outlined),
+                    title: Text(
+                      service.hasDecoy ? l.passcodeDecoyChange : l.passcodeDecoySet,
+                    ),
+                    subtitle: Text(l.passcodeDecoyNote),
+                    onTap: () => _verifyThen(context, _Mode.decoy),
+                  ),
+                  if (service.hasDecoy)
+                    ListTile(
+                      key: const Key('passcode-decoy-off'),
+                      leading: const Icon(Icons.visibility_outlined),
+                      title: Text(l.passcodeDecoyOff),
+                      onTap: () => _verifyThen(context, _Mode.decoyOff),
+                    ),
+                ],
+                ListTile(
                   key: const Key('passcode-off'),
                   leading: const Icon(Icons.lock_open_outlined),
                   title: Text(l.passcodeTurnOff),
@@ -72,6 +96,26 @@ class PasscodePage extends StatelessWidget {
               ],
             ],
           ),
+          if (service.isSet && service.biometricSupported)
+            SettingsGroup(
+              title: l.biometricTitle,
+              children: [
+                SwitchListTile(
+                  key: const Key('passcode-biometric'),
+                  secondary: const Icon(Icons.fingerprint),
+                  title: Text(l.biometricUse),
+                  subtitle: Text(l.biometricNote),
+                  value: service.biometricEnabled,
+                  onChanged: (v) async {
+                    final messenger = ScaffoldMessenger.of(context);
+                    final failed = l.biometricFailed;
+                    if (!await service.setBiometric(v, reason: l.biometricReason)) {
+                      messenger.showSnackBar(SnackBar(content: Text(failed)));
+                    }
+                  },
+                ),
+              ],
+            ),
           if (service.isSet)
             SettingsGroup(
               title: l.passcodeAutoLock,
@@ -80,9 +124,7 @@ class PasscodePage extends StatelessWidget {
                   ListTile(
                     key: Key('autolock-${a.name}'),
                     title: Text(_label(l, a)),
-                    trailing: a == service.autoLock
-                        ? const Icon(Icons.check)
-                        : null,
+                    trailing: a == service.autoLock ? const Icon(Icons.check) : null,
                     onTap: () => service.setAutoLock(a),
                   ),
               ],
@@ -93,7 +135,7 @@ class PasscodePage extends StatelessWidget {
   }
 }
 
-enum _Mode { create, change, remove }
+enum _Mode { create, change, remove, decoy, decoyOff }
 
 class _PinEntryPage extends StatefulWidget {
   const _PinEntryPage({required this.service, required this.mode});
@@ -123,15 +165,18 @@ class _PinEntryPageState extends State<_PinEntryPage> {
         if (!ok) {
           final wait = widget.service.waitRemaining;
           setState(() {
-            _error = wait != null
-                ? l.passcodeWait(wait.inSeconds + 1)
-                : l.passcodeWrong;
+            _error = wait != null ? l.passcodeWait(wait.inSeconds + 1) : l.passcodeWrong;
             _pin = '';
           });
           return;
         }
         if (widget.mode == _Mode.remove) {
           await widget.service.clear();
+          if (mounted) navigator.pop();
+          return;
+        }
+        if (widget.mode == _Mode.decoyOff) {
+          await widget.service.clearDecoy();
           if (mounted) navigator.pop();
           return;
         }
@@ -164,7 +209,22 @@ class _PinEntryPageState extends State<_PinEntryPage> {
           });
           return;
         }
-        await widget.service.setPasscode(_pin);
+        if (widget.mode == _Mode.decoy) {
+          try {
+            await widget.service.setDecoy(_pin);
+          } on ArgumentError {
+            if (!mounted) return;
+            setState(() {
+              _error = l.passcodeDecoySame;
+              _pin = '';
+              _first = '';
+              _step = _Step.fresh;
+            });
+            return;
+          }
+        } else {
+          await widget.service.setPasscode(_pin);
+        }
         if (mounted) navigator.pop();
     }
   }
@@ -187,11 +247,7 @@ class _PinEntryPageState extends State<_PinEntryPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  prompt,
-                  key: const Key('pin-prompt'),
-                  style: theme.textTheme.titleMedium,
-                ),
+                Text(prompt, key: const Key('pin-prompt'), style: theme.textTheme.titleMedium),
                 SizedBox(
                   height: 32,
                   child: _error == null

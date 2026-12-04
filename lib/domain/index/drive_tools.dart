@@ -10,11 +10,7 @@ import 'index_models.dart';
 /// This is a heuristic: contents are not compared, because that would mean
 /// downloading every file. The oldest copy is the one to keep.
 final class DuplicateGroup {
-  const DuplicateGroup({
-    required this.name,
-    required this.size,
-    required this.files,
-  });
+  const DuplicateGroup({required this.name, required this.size, required this.files});
 
   final String name;
   final int size;
@@ -267,8 +263,7 @@ final class DriveAnalytics {
       totalFiles: total,
       totalBytes: bytes,
       byCategory: [
-        for (final e in cat.entries)
-          CategoryUsage(e.key, e.value.$1, e.value.$2),
+        for (final e in cat.entries) CategoryUsage(e.key, e.value.$1, e.value.$2),
       ]..sort((a, b) => b.bytes.compareTo(a.bytes)),
       byFolder: ([
         for (final e in fol.entries)
@@ -278,7 +273,9 @@ final class DriveAnalytics {
             e.value.$1,
             e.value.$2,
           ),
-      ]..sort((a, b) => b.bytes.compareTo(a.bytes))).take(folderCount).toList(),
+      ]..sort((a, b) => b.bytes.compareTo(a.bytes)))
+          .take(folderCount)
+          .toList(),
       largest: live.take(largestCount).toList(),
       trashedFiles: tFiles,
       trashedBytes: tBytes,

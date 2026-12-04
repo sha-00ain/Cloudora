@@ -96,4 +96,122 @@ void main() {
     expect(store.record, isNull);
     expect(s.locked, isFalse);
   });
+
+  group('Phase 22: panic lock, decoy, hidden chats', () {
+    test('lock() locks at once and needs the passcode again', () async {
+      await s.setPasscode('4321');
+      expect(s.locked, isFalse);
+      s.lock();
+      expect(s.locked, isTrue);
+      expect(await s.unlock('4321'), isTrue);
+      expect(s.locked, isFalse);
+    });
+
+    test('lock() without a passcode does nothing', () {
+      s.lock();
+      expect(s.locked, isFalse);
+    });
+
+    test('the decoy passcode opens the app in decoy mode', () async {
+      await s.setPasscode('4321');
+      await s.setDecoy('1111');
+      expect(s.hasDecoy, isTrue);
+      expect(store.record!.toJson().toString().contains('1111'), isFalse);
+      s.lock();
+      expect(await s.unlock('1111'), isTrue);
+      expect(s.inDecoyMode, isTrue);
+      s.lock();
+      expect(s.inDecoyMode, isFalse);
+      expect(await s.unlock('4321'), isTrue);
+      expect(s.inDecoyMode, isFalse);
+    });
+
+    test('the decoy must differ from the passcode and survives a change', () async {
+      await s.setPasscode('4321');
+      await expectLater(s.setDecoy('4321'), throwsArgumentError);
+      await expectLater(s.setDecoy('12'), throwsArgumentError);
+      await s.setDecoy('1111');
+      await s.setPasscode('2222');
+      expect(s.hasDecoy, isTrue);
+      await s.setPasscode('1111'); // equals the decoy -> decoy is dropped
+      expect(s.hasDecoy, isFalse);
+    });
+
+    test('the decoy can be removed, and is gone after a reload', () async {
+      await s.setPasscode('4321');
+      await s.setDecoy('1111');
+      await s.clearDecoy();
+      final fresh = make();
+      await fresh.load();
+      expect(fresh.hasDecoy, isFalse);
+      expect(await fresh.unlock('1111'), isFalse);
+    });
+
+    test('a decoy needs a passcode first', () async {
+      await expectLater(s.setDecoy('1111'), throwsStateError);
+      await expectLater(s.hideChat(1), throwsStateError);
+    });
+
+    test('hidden chats are concealed until the passcode reveals them', () async {
+      await s.setPasscode('4321');
+      await s.hideChat(7);
+      expect(s.isConcealed(7), isTrue);
+      expect(s.isConcealed(8), isFalse);
+      expect(await s.revealHidden('0000'), isFalse);
+      expect(s.isConcealed(7), isTrue);
+      expect(await s.revealHidden('4321'), isTrue);
+      expect(s.isConcealed(7), isFalse);
+      s.concealHidden();
+      expect(s.isConcealed(7), isTrue);
+    });
+
+    test('locking conceals hidden chats again', () async {
+      await s.setPasscode('4321');
+      await s.hideChat(7);
+      await s.revealHidden('4321');
+      s.lock();
+      await s.unlock('4321');
+      expect(s.isConcealed(7), isTrue);
+    });
+
+    test('decoy mode can never reveal hidden chats', () async {
+      await s.setPasscode('4321');
+      await s.setDecoy('1111');
+      await s.hideChat(7);
+      s.lock();
+      await s.unlock('1111');
+      expect(await s.revealHidden('4321'), isFalse);
+      expect(s.isConcealed(7), isTrue);
+    });
+
+    test('hidden chats are saved and can be unhidden', () async {
+      await s.setPasscode('4321');
+      await s.hideChat(7);
+      await s.hideChat(7);
+      await s.hideChat(9);
+      final fresh = make();
+      await fresh.load();
+      expect(fresh.hiddenChatIds, {7, 9});
+      await fresh.unhideChat(7);
+      expect(fresh.hiddenChatIds, {9});
+    });
+
+    test('an old record without the new fields still loads', () {
+      final r = PasscodeRecord.fromJson({
+        'salt': 'a',
+        'hash': 'b',
+        'autoLock': 'oneMinute',
+      });
+      expect(r.hasDecoy, isFalse);
+      expect(r.hiddenChats, isEmpty);
+    });
+
+    test('turning the passcode off forgets hidden chats and the decoy', () async {
+      await s.setPasscode('4321');
+      await s.hideChat(7);
+      await s.clear();
+      expect(s.isConcealed(7), isFalse);
+      expect(s.hiddenChatIds, isEmpty);
+    });
+  });
 }

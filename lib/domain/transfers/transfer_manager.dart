@@ -32,7 +32,7 @@ class TransferManager {
     required TransferBackend backend,
     required LocalFileSystem fileSystem,
     required Future<int?> Function() storageChatId,
-    this.maxConcurrent = 2,
+    int maxConcurrent = 2,
     this.maxAutoRetries = 2,
     this.progressInterval = const Duration(milliseconds: 400),
     Future<void> Function(Duration)? delay,
@@ -42,9 +42,45 @@ class TransferManager {
        _backend = backend,
        _fs = fileSystem,
        _storageChatId = storageChatId,
-       _delay = delay ?? Future<void>.delayed;
+       _delay = delay ?? Future<void>.delayed,
+       _maxConcurrent = maxConcurrent.clamp(minParallel, maxParallel);
 
-  final int maxConcurrent;
+  static const minParallel = 1;
+  static const maxParallel = 4;
+
+  int _maxConcurrent;
+  bool _paused = false;
+  bool _networkHold = false;
+
+  /// Held back because "Wi-Fi only" is on and there is no Wi-Fi.
+  bool get networkHold => _networkHold;
+
+  set networkHold(bool value) {
+    if (_networkHold == value) return;
+    _networkHold = value;
+    if (!value) unawaited(_pump());
+  }
+
+  bool get _blocked => _paused || _networkHold;
+
+  /// How many transfers may run at the same time (1 to 4).
+  int get maxConcurrent => _maxConcurrent;
+
+  set maxConcurrent(int value) {
+    _maxConcurrent = value.clamp(minParallel, maxParallel);
+    unawaited(_pump());
+  }
+
+  /// While paused no queued transfer is started. Transfers that already run
+  /// continue; they are not interrupted.
+  bool get paused => _paused;
+
+  set paused(bool value) {
+    if (_paused == value) return;
+    _paused = value;
+    if (!value) unawaited(_pump());
+  }
+
   final int maxAutoRetries;
   final Duration progressInterval;
 
@@ -178,9 +214,9 @@ class TransferManager {
     try {
       do {
         _pumpAgain = false;
-        if (_disposed) return;
+        if (_disposed || _blocked) return;
         for (final t in await _transfers.queued()) {
-          if (_active.length >= maxConcurrent) break;
+          if (_blocked || _active.length >= maxConcurrent) break;
           if (_active.containsKey(t.id)) continue;
           final run = _ActiveRun();
           _active[t.id] = run;
@@ -229,9 +265,7 @@ class TransferManager {
         _emit(
           await _transfers.setState(
             id,
-            run.cancelRequested
-                ? TransferState.cancelled
-                : TransferState.failed,
+            run.cancelRequested ? TransferState.cancelled : TransferState.failed,
             failureKind: run.cancelRequested
                 ? null
                 : TransferFailureKind.unknown,
@@ -248,11 +282,7 @@ class TransferManager {
     }
   }
 
-  Future<void> _retryLater(
-    Transfer t,
-    TransferFailure f,
-    _ActiveRun run,
-  ) async {
+  Future<void> _retryLater(Transfer t, TransferFailure f, _ActiveRun run) async {
     final wait = f.retryAfter ?? Duration(seconds: 2 << t.attempt);
     // Keep the slot honestly "running" while we wait, so the UI shows activity.
     await _delay(wait);
@@ -338,7 +368,10 @@ class TransferManager {
         'File record no longer exists.',
       );
     }
-    final handle = _backend.startDownload(file.remote, expectedSize: file.size);
+    final handle = _backend.startDownload(
+      file.remote,
+      expectedSize: file.size,
+    );
     run.handle = handle;
     final cachePath = await _await(t, run, handle, file.size);
 
@@ -351,10 +384,7 @@ class TransferManager {
     } on Object catch (e) {
       await _safeDelete(part);
       if (e is TransferFailure) rethrow;
-      throw TransferFailure(
-        TransferFailureKind.storage,
-        e.runtimeType.toString(),
-      );
+      throw TransferFailure(TransferFailureKind.storage, e.runtimeType.toString());
     }
     try {
       await _backend.releaseDownload(file.remote);

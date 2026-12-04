@@ -4,14 +4,18 @@ import 'package:flutter/foundation.dart';
 
 import '../../domain/chat/chat_gateway.dart';
 import '../../domain/chat/chat_models.dart';
+import '../../domain/security/passcode_service.dart';
 
 enum ChatListStatus { loading, ready, error }
 
 /// State of the chat list (full edition). Pure Dart.
 class ChatListController extends ChangeNotifier {
-  ChatListController(this.gateway);
+  ChatListController(this.gateway, {this.passcode});
 
   final ChatGateway gateway;
+
+  /// Decides which chats are hidden from the list (null: none are).
+  final PasscodeService? passcode;
 
   ChatListStatus status = ChatListStatus.loading;
   String query = '';
@@ -32,13 +36,16 @@ class ChatListController extends ChangeNotifier {
     final q = query.trim().toLowerCase();
     final list = [
       for (final c in _byId.values)
-        if (q.isEmpty || c.title.toLowerCase().contains(q)) c,
+        if (!_concealed(c.id) && (q.isEmpty || c.title.toLowerCase().contains(q)))
+          c,
     ];
     if (selectedFolderId != null) {
       // A folder keeps Telegram's own order.
       return [
         for (final c in _folderChats)
-          if (q.isEmpty || c.title.toLowerCase().contains(q)) _byId[c.id] ?? c,
+          if (!_concealed(c.id) &&
+              (q.isEmpty || c.title.toLowerCase().contains(q)))
+            _byId[c.id] ?? c,
       ];
     }
     list.sort((a, b) {
@@ -47,6 +54,8 @@ class ChatListController extends ChangeNotifier {
     });
     return list;
   }
+
+  bool _concealed(int id) => passcode?.isConcealed(id) ?? false;
 
   /// Picks a folder (or `null` for all chats) and loads its chats.
   Future<void> selectFolder(int? id) async {
@@ -74,13 +83,17 @@ class ChatListController extends ChangeNotifier {
     _changed();
   }
 
-  ChatSummary? get selected => selectedId == null ? null : _byId[selectedId];
+  ChatSummary? get selected =>
+      selectedId == null || _concealed(selectedId!) ? null : _byId[selectedId];
 
-  /// Unread messages in chats that are not muted.
-  int get totalUnread =>
-      _byId.values.where((c) => !c.muted).fold(0, (a, c) => a + c.unread);
+  /// Unread messages in chats that are not muted (hidden chats are left out,
+  /// so the badge does not give them away).
+  int get totalUnread => _byId.values
+      .where((c) => !c.muted && !_concealed(c.id))
+      .fold(0, (a, c) => a + c.unread);
 
   Future<void> start() async {
+    if (_sub == null) passcode?.addListener(_changed);
     _sub ??= gateway.events.listen(_onEvent);
     folders = gateway.folders;
     await load();
@@ -116,6 +129,67 @@ class ChatListController extends ChangeNotifier {
   Future<bool> setPinned(ChatSummary chat, bool pinned) async {
     try {
       await gateway.setPinned(chat.id, pinned);
+      return true;
+    } on Object {
+      return false;
+    }
+  }
+
+  /// Moves [chat] to the archive and takes it off the list at once.
+  Future<bool> archive(ChatSummary chat) async {
+    try {
+      await gateway.setArchived(chat.id, true);
+    } on Object {
+      return false;
+    }
+    _byId.remove(chat.id);
+    _folderChats = [
+      for (final c in _folderChats)
+        if (c.id != chat.id) c,
+    ];
+    if (selectedId == chat.id) selectedId = null;
+    _changed();
+    return true;
+  }
+
+  /// Takes [chat] out of the archive and back into the main list.
+  Future<bool> unarchive(ChatSummary chat) async {
+    try {
+      await gateway.setArchived(chat.id, false);
+    } on Object {
+      return false;
+    }
+    _byId[chat.id] = chat;
+    _changed();
+    unawaited(load());
+    return true;
+  }
+
+  /// The archived chats (not kept in memory; read each time).
+  Future<List<ChatSummary>?> loadArchived() async {
+    try {
+      final list = await gateway.archivedChats();
+      return [
+        for (final c in list)
+          if (!_concealed(c.id)) c,
+      ];
+    } on Object {
+      return null;
+    }
+  }
+
+  Future<bool> markUnread(ChatSummary chat, bool unread) async {
+    try {
+      await gateway.markUnread(chat.id, unread);
+      return true;
+    } on Object {
+      return false;
+    }
+  }
+
+  Future<bool> clearHistory(ChatSummary chat, {bool forEveryone = false}) async {
+    try {
+      await gateway.clearHistory(chat.id, forEveryone: forEveryone);
       return true;
     } on Object {
       return false;
@@ -160,6 +234,7 @@ class ChatListController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    passcode?.removeListener(_changed);
     unawaited(_sub?.cancel());
     super.dispose();
   }

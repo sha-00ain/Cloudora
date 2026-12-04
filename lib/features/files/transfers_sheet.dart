@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/cloudora_theme.dart';
 import '../../core/format_bytes.dart';
+import '../../domain/transfers/transfer_manager.dart';
 import '../../domain/transfers/transfer_models.dart';
 import '../../domain/transfers/transfer_summary.dart';
 import '../../l10n/app_localizations.dart';
@@ -64,8 +65,8 @@ class TransfersSheet extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (!TransferSummary.of(items).isIdle)
-                  _summary(context, l, items),
+                _controls(context, l),
+                if (!TransferSummary.of(items).isIdle) _summary(context, l, items),
                 if (items.isEmpty)
                   Padding(
                     padding: const EdgeInsets.all(Gaps.lg),
@@ -77,10 +78,8 @@ class TransfersSheet extends StatelessWidget {
                       shrinkWrap: true,
                       itemCount: items.length,
                       separatorBuilder: (_, _) => const Divider(height: 1),
-                      itemBuilder: (context, i) => _TransferTile(
-                        transfer: items[i],
-                        controller: controller,
-                      ),
+                      itemBuilder: (context, i) =>
+                          _TransferTile(transfer: items[i], controller: controller),
                     ),
                   ),
               ],
@@ -93,6 +92,49 @@ class TransfersSheet extends StatelessWidget {
 }
 
 extension on TransfersSheet {
+  Widget _controls(BuildContext context, AppLocalizations l) => Padding(
+    padding: const EdgeInsets.fromLTRB(Gaps.md, 0, Gaps.sm, Gaps.sm),
+    child: Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: Gaps.sm,
+      children: [
+        FilterChip(
+          key: const Key('transfers-pause'),
+          avatar: Icon(
+            controller.queuePaused ? Icons.play_arrow : Icons.pause,
+            size: 18,
+          ),
+          label: Text(
+            controller.queuePaused ? l.transferResumeQueue : l.transferPauseQueue,
+          ),
+          selected: controller.queuePaused,
+          onSelected: controller.setQueuePaused,
+        ),
+        if (controller.wifiOnlyAvailable)
+          FilterChip(
+            key: const Key('transfers-wifi-only'),
+            avatar: const Icon(Icons.wifi, size: 18),
+            label: Text(controller.waitingForWifi ? l.wifiOnlyWaiting : l.wifiOnly),
+            selected: controller.wifiOnly,
+            onSelected: controller.setWifiOnly,
+          ),
+        Text(l.transferParallel),
+        SegmentedButton<int>(
+          key: const Key('transfers-parallel'),
+          showSelectedIcon: false,
+          segments: [
+            for (var n = TransferManager.minParallel;
+                n <= TransferManager.maxParallel;
+                n++)
+              ButtonSegment(value: n, label: Text('$n')),
+          ],
+          selected: {controller.parallelLimit},
+          onSelectionChanged: (v) => controller.setParallelLimit(v.single),
+        ),
+      ],
+    ),
+  );
+
   Widget _summary(
     BuildContext context,
     AppLocalizations l,

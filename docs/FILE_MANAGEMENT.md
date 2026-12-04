@@ -49,3 +49,13 @@ download button. Opening a preview updates "Recent".
 * **Music player**: audio files in name order; previous / next / shuffle / repeat; no background
   playback.
 * **Transfer queue**: summary, retry failed, cancel all.
+
+## Phases 21 to 23
+
+* **Import** reads documents of other chats into `Imported/<chat>`; read-only, never deleted remotely.
+* **Integrity check** compares the index with Telegram (missing, size 0) and can drop missing rows.
+* **Notes** are local, up to 2000 characters per file.
+* **Vault** files end in `.cvault`; see SECURITY.md for what is and is not protected.
+* **Upload from a link** accepts public http/https links up to 2 GB.
+* **Folder rules** (extension, category or name) move top-level files on request; first match wins; only the local index changes.
+* **Queue**: pause holds back new transfers (running ones continue; resets on restart), parallel limit 1 to 4 is remembered.

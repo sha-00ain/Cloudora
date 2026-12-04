@@ -7,6 +7,7 @@ import 'app/account_host.dart';
 import 'app/app_edition.dart';
 import 'app/bootstrap.dart';
 import 'app/cloudora_app.dart';
+import 'data/io/biometric_auth.dart';
 import 'data/io/device_media_scanner.dart';
 import 'data/io/file_account_store.dart';
 import 'data/io/platform_backup.dart';
@@ -31,13 +32,17 @@ Future<void> main() async {
   );
   await accounts.load();
   // One app lock for the whole app, whichever account is open.
-  final passcode = PasscodeService(SecretPasscodeStore(PlatformSecretStore()));
+  final passcode = PasscodeService(
+    SecretPasscodeStore(PlatformSecretStore()),
+    biometric: defaultTargetPlatform == TargetPlatform.android ? SystemBiometricAuth() : null,
+  );
   await passcode.load();
 
   Future<AccountSession> openAccount(AccountEntry account) async {
     final paths = await accountPaths(account.id);
     final gateway = await createTelegramGateway(paths, accountId: account.id);
     final backupStore = await createBackupStore(paths);
+    final calls = createCalls(gateway);
     final app = CloudoraApp(
       // A new key per account gives every account fresh controllers.
       key: ValueKey('account-${account.id}'),
@@ -48,6 +53,7 @@ Future<void> main() async {
       galleryPrefs: FileGalleryPrefs(Directory(paths.indexDir)),
       settingsStore: settingsStore,
       shareIntake: Platform.isAndroid ? MethodChannelShareIntake() : null,
+      calls: calls?.controller,
       chatFactory: AppEdition.current.hasChat
           ? () => createChatGateway(gateway, paths)
           : null,
@@ -61,7 +67,13 @@ Future<void> main() async {
       backupPlatform: const PlatformBackup(),
       filesFactory: () => createFilesServices(gateway, paths),
     );
-    return (app: app, close: gateway.dispose);
+    return (
+      app: app,
+      close: () async {
+        await calls?.close();
+        await gateway.dispose();
+      },
+    );
   }
 
   runApp(AccountHost(controller: accounts, factory: openAccount));

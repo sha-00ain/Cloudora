@@ -1,3 +1,4 @@
+import '../../data/io/biometric_auth.dart';
 import 'dart:convert';
 import 'dart:math';
 
@@ -21,6 +22,10 @@ final class PasscodeRecord {
     required this.salt,
     required this.hash,
     required this.autoLock,
+    this.decoySalt,
+    this.decoyHash,
+    this.hiddenChats = const [],
+    this.biometric = false,
   });
 
   factory PasscodeRecord.fromJson(Map<String, dynamic> j) => PasscodeRecord(
@@ -30,20 +35,62 @@ final class PasscodeRecord {
       (a) => a.name == j['autoLock'],
       orElse: () => AutoLock.oneMinute,
     ),
+    decoySalt: j['decoySalt'] as String?,
+    decoyHash: j['decoyHash'] as String?,
+    hiddenChats: [
+      for (final id in (j['hiddenChats'] as List<dynamic>? ?? const []))
+        if (id is int) id,
+    ],
+    biometric: j['biometric'] == true,
   );
 
   final String salt;
   final String hash;
   final AutoLock autoLock;
 
+  /// Second passcode that opens the app in "decoy" mode (hidden chats stay
+  /// hidden and cannot be revealed). Salted hash, like the main one.
+  final String? decoySalt;
+  final String? decoyHash;
+
+  /// Chats kept out of the chat list until the passcode reveals them.
+  final List<int> hiddenChats;
+
+  /// The user allowed fingerprint / face unlock for the real passcode.
+  final bool biometric;
+
+  bool get hasDecoy => decoySalt != null && decoyHash != null;
+
   Map<String, dynamic> toJson() => <String, dynamic>{
     'salt': salt,
     'hash': hash,
     'autoLock': autoLock.name,
+    if (hasDecoy) 'decoySalt': decoySalt,
+    if (hasDecoy) 'decoyHash': decoyHash,
+    if (hiddenChats.isNotEmpty) 'hiddenChats': hiddenChats,
+    if (biometric) 'biometric': true,
   };
 
-  PasscodeRecord withAutoLock(AutoLock a) =>
-      PasscodeRecord(salt: salt, hash: hash, autoLock: a);
+  PasscodeRecord copyWith({
+    String? salt,
+    String? hash,
+    AutoLock? autoLock,
+    List<int>? hiddenChats,
+    String? decoySalt,
+    String? decoyHash,
+    bool clearDecoy = false,
+    bool? biometric,
+  }) => PasscodeRecord(
+    salt: salt ?? this.salt,
+    hash: hash ?? this.hash,
+    autoLock: autoLock ?? this.autoLock,
+    decoySalt: clearDecoy ? null : decoySalt ?? this.decoySalt,
+    decoyHash: clearDecoy ? null : decoyHash ?? this.decoyHash,
+    hiddenChats: hiddenChats ?? this.hiddenChats,
+    biometric: biometric ?? this.biometric,
+  );
+
+  PasscodeRecord withAutoLock(AutoLock a) => copyWith(autoLock: a);
 }
 
 abstract interface class PasscodeStore {
@@ -61,19 +108,61 @@ class PasscodeService extends ChangeNotifier {
     DateTime Function()? clock,
     Random? random,
     this.iterations = 20000,
+    BiometricAuth? biometric,
   }) : _clock = clock ?? DateTime.now,
-       _random = random ?? Random.secure();
+       _random = random ?? Random.secure(),
+       _bio = biometric;
 
   final PasscodeStore _store;
   final DateTime Function() _clock;
   final Random _random;
   final int iterations;
+  final BiometricAuth? _bio;
+  bool _bioSupported = false;
 
   PasscodeRecord? _record;
   bool _locked = false;
   DateTime? _backgroundAt;
   int _failures = 0;
   DateTime? _blockedUntil;
+  bool _decoyMode = false;
+  bool _revealed = false;
+
+  /// The phone can check a fingerprint / face (probed at load).
+  bool get biometricSupported => _bioSupported;
+
+  /// Biometric unlock is switched on and usable.
+  bool get biometricEnabled => (_record?.biometric ?? false) && _bioSupported;
+
+  /// Turns biometric unlock on (after the phone confirms it is the owner) or off.
+  Future<bool> setBiometric(bool on, {String reason = 'Cloudora'}) async {
+    final rec = _record;
+    final bio = _bio;
+    if (rec == null) return false;
+    if (on) {
+      if (bio == null || !_bioSupported) return false;
+      if (!await bio.authenticate(reason)) return false;
+    }
+    final next = rec.copyWith(biometric: on);
+    await _store.write(next);
+    _record = next;
+    notifyListeners();
+    return true;
+  }
+
+  /// Opens the app with the phone's biometric check. Always opens the real
+  /// (not the decoy) mode and is refused while wrong-passcode lock-out runs.
+  Future<bool> unlockWithBiometric({String reason = 'Cloudora'}) async {
+    final bio = _bio;
+    if (!biometricEnabled || bio == null || waitRemaining != null || !locked) return false;
+    if (!await bio.authenticate(reason)) return false;
+    _failures = 0;
+    _blockedUntil = null;
+    _locked = false;
+    _decoyMode = false;
+    notifyListeners();
+    return true;
+  }
 
   bool get isSet => _record != null;
   bool get locked => _locked && isSet;
@@ -87,16 +176,24 @@ class PasscodeService extends ChangeNotifier {
     return left.isNegative || left == Duration.zero ? null : left;
   }
 
-  static bool isValidFormat(String pin) => RegExp(r'^\d{4,8}$').hasMatch(pin);
+  static bool isValidFormat(String pin) =>
+      RegExp(r'^\d{4,8}$').hasMatch(pin);
 
   /// Reads the saved passcode; the app starts locked when there is one.
   Future<void> load() async {
+    try {
+      _bioSupported = await _bio?.available() ?? false;
+    } on Object {
+      _bioSupported = false;
+    }
     try {
       _record = await _store.read();
     } on Object {
       _record = null;
     }
     _locked = _record != null;
+    _decoyMode = false;
+    _revealed = false;
     notifyListeners();
   }
 
@@ -123,14 +220,22 @@ class PasscodeService extends ChangeNotifier {
   Future<void> setPasscode(String pin) async {
     if (!isValidFormat(pin)) throw ArgumentError('passcode must be 4-8 digits');
     final salt = List<int>.generate(16, (_) => _random.nextInt(256));
-    final rec = PasscodeRecord(
-      salt: base64Encode(salt),
-      hash: base64Encode(_derive(pin, salt)),
-      autoLock: autoLock,
-    );
+    final old = _record;
+    var rec = (old ?? const PasscodeRecord(salt: '', hash: '', autoLock: AutoLock.oneMinute))
+        .copyWith(
+          salt: base64Encode(salt),
+          hash: base64Encode(_derive(pin, salt)),
+          autoLock: autoLock,
+        );
+    if (rec.hasDecoy && _matchesDecoy(rec, pin)) {
+      // Both passcodes must differ, so the old decoy goes.
+      rec = rec.copyWith(clearDecoy: true);
+    }
     await _store.write(rec);
     _record = rec;
     _locked = false;
+    _decoyMode = false;
+    _revealed = false;
     _failures = 0;
     _blockedUntil = null;
     notifyListeners();
@@ -159,14 +264,124 @@ class PasscodeService extends ChangeNotifier {
     return ok;
   }
 
-  /// Unlocks the app when [pin] is right.
+  bool _matchesDecoy(PasscodeRecord rec, String pin) =>
+      rec.hasDecoy &&
+      _sameBytes(
+        base64Decode(rec.decoyHash!),
+        _derive(pin, base64Decode(rec.decoySalt!)),
+      );
+
+  /// Unlocks the app when [pin] is the passcode or the decoy passcode. The
+  /// decoy opens the app in [inDecoyMode].
   Future<bool> unlock(String pin) async {
+    final rec = _record;
+    if (rec != null && waitRemaining == null && _matchesDecoy(rec, pin)) {
+      _failures = 0;
+      _blockedUntil = null;
+      _locked = false;
+      _decoyMode = true;
+      _revealed = false;
+      notifyListeners();
+      return true;
+    }
     final ok = await verify(pin);
     if (ok) {
       _locked = false;
+      _decoyMode = false;
       notifyListeners();
     }
     return ok;
+  }
+
+  /// Locks the app right now (panic lock).
+  void lock() {
+    if (!isSet) return;
+    _locked = true;
+    _decoyMode = false;
+    _revealed = false;
+    _backgroundAt = null;
+    notifyListeners();
+  }
+
+  // ------------------------------------------------------------- decoy
+
+  bool get hasDecoy => _record?.hasDecoy ?? false;
+
+  /// The app was opened with the decoy passcode.
+  bool get inDecoyMode => _decoyMode && isSet;
+
+  /// Sets the decoy passcode. It must differ from the main passcode.
+  Future<void> setDecoy(String pin) async {
+    final rec = _record;
+    if (rec == null) throw StateError('set a passcode first');
+    if (!isValidFormat(pin)) throw ArgumentError('passcode must be 4-8 digits');
+    if (_sameBytes(base64Decode(rec.hash), _derive(pin, base64Decode(rec.salt)))) {
+      throw ArgumentError('the decoy passcode must differ from the passcode');
+    }
+    final salt = List<int>.generate(16, (_) => _random.nextInt(256));
+    await _save(
+      rec.copyWith(
+        decoySalt: base64Encode(salt),
+        decoyHash: base64Encode(_derive(pin, salt)),
+      ),
+    );
+  }
+
+  Future<void> clearDecoy() async {
+    final rec = _record;
+    if (rec == null || !rec.hasDecoy) return;
+    await _save(rec.copyWith(clearDecoy: true));
+  }
+
+  Future<void> _save(PasscodeRecord rec) async {
+    await _store.write(rec);
+    _record = rec;
+    notifyListeners();
+  }
+
+  // ------------------------------------------------------- hidden chats
+
+  /// Chats the user hid behind the passcode.
+  Set<int> get hiddenChatIds => {...?_record?.hiddenChats};
+
+  bool get hiddenRevealed => _revealed && !inDecoyMode;
+
+  /// True when the chat must not appear in the chat list right now.
+  bool isConcealed(int chatId) =>
+      (_record?.hiddenChats.contains(chatId) ?? false) && !hiddenRevealed;
+
+  Future<void> hideChat(int chatId) async {
+    final rec = _record;
+    if (rec == null) throw StateError('set a passcode first');
+    if (rec.hiddenChats.contains(chatId)) return;
+    await _save(rec.copyWith(hiddenChats: [...rec.hiddenChats, chatId]));
+  }
+
+  Future<void> unhideChat(int chatId) async {
+    final rec = _record;
+    if (rec == null || !rec.hiddenChats.contains(chatId)) return;
+    await _save(
+      rec.copyWith(hiddenChats: [
+        for (final id in rec.hiddenChats)
+          if (id != chatId) id,
+      ]),
+    );
+  }
+
+  /// Shows hidden chats until the next lock, when [pin] is the passcode.
+  /// Never works in decoy mode.
+  Future<bool> revealHidden(String pin) async {
+    if (inDecoyMode) return false;
+    if (!await verify(pin)) return false;
+    _revealed = true;
+    notifyListeners();
+    return true;
+  }
+
+  void concealHidden() {
+    if (!_revealed) return;
+    _revealed = false;
+    notifyListeners();
   }
 
   /// Turns the passcode off (the caller has already verified the old one).
@@ -174,6 +389,8 @@ class PasscodeService extends ChangeNotifier {
     await _store.clear();
     _record = null;
     _locked = false;
+    _decoyMode = false;
+    _revealed = false;
     notifyListeners();
   }
 
@@ -199,6 +416,8 @@ class PasscodeService extends ChangeNotifier {
     if (!isSet || at == null || _locked) return;
     if (_clock().difference(at).inSeconds >= autoLock.seconds) {
       _locked = true;
+      _decoyMode = false;
+      _revealed = false;
       notifyListeners();
     }
   }

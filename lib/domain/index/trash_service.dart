@@ -20,17 +20,23 @@ final class BatchResult {
 ///   It acts solely on records that are already in the trash, deletes in
 ///   chunks, and forgets a local row only after Telegram confirmed the delete.
 /// * [forgetMissing] removes index rows for files already gone from Telegram.
+/// * Files imported from other chats (see `ImportService`) are only ever
+///   forgotten locally: when [storageChatId] is given, a message outside the
+///   Cloudora storage channel is never deleted on Telegram.
 class TrashService {
   TrashService({
     required FileRepository files,
     required RemoteMessageDeleter remote,
     this.chunkSize = 100,
+    Future<int?> Function()? storageChatId,
   }) : _files = files,
-       _remote = remote;
+       _remote = remote,
+       _storageChatId = storageChatId;
 
   final FileRepository _files;
   final RemoteMessageDeleter _remote;
   final int chunkSize;
+  final Future<int?> Function()? _storageChatId;
 
   Future<BatchResult> trash(List<String> ids) =>
       _each(ids, (id) => _files.trash(id));
@@ -71,8 +77,18 @@ class TrashService {
         byChat.putIfAbsent(f.remote.chatId, () => []).add(f);
       }
     }
+    final guard = _storageChatId;
+    final storage = guard == null ? null : await guard();
     for (final entry in byChat.entries) {
       final list = entry.value;
+      if (guard != null && entry.key != storage) {
+        // Not our storage channel: remove the local rows only.
+        for (final f in list) {
+          await _files.forget(f.id);
+          done.add(f.id);
+        }
+        continue;
+      }
       for (var i = 0; i < list.length; i += chunkSize) {
         final chunk = list.sublist(
           i,

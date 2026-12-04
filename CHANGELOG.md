@@ -1,5 +1,106 @@
 # Changelog
 
+## 0.9.0 (release candidate) - Phases 21 to 31 in one release
+
+### Added - Phases 26 to 31 (chat extras, groups, bots, secret chats, screenshot block)
+- **Translate** a message (Telegram's own translator; the app language is the target) and **Save to Saved Messages**.
+- **Repeating scheduled message** (daily / weekly, 2-10 copies; Telegram has no repeat option, so each copy is its own scheduled message).
+- **Polls and contact cards**: create and send; polls, locations, venues and contacts received are shown as readable text (no voting or map yet).
+- **Notifications by chat type** (private chats, groups, channels) under Privacy and security.
+- **Group and channel info**: member list with search, rename, description, slow mode, invite link, remove / ban a member, leave.
+  Buttons appear only when Telegram says you have the right.
+- **Bot command menu** in a chat with a bot.
+- **Secret chats**: start from a contact (long-press); lock marker; forward, reactions, pin and scheduling are hidden there.
+- **Screenshot block** (Android): hides Cloudora from screenshots, screen recording and the recent-apps preview.
+
+### Added - deferred items and Phase 32 (second round, still in 0.9.0)
+- **Report** a chat or a message: Cloudora walks through Telegram's own report steps (options, details text).
+- **Wi-Fi only transfers** (Transfers sheet): queued transfers wait until Wi-Fi or cable; running ones are not interrupted.
+- **Voice messages** (Android): record, stop and send, or discard. Needs the microphone permission.
+- **Fingerprint / face unlock** (Android): the phone checks; opens the real app, never the decoy; the passcode still works.
+- **Make admin / remove admin rights** in a group (when Telegram says you may promote).
+- **Send a location** by typing coordinates (Cloudora never reads your GPS).
+- **Read aloud** a message with the phone's own text-to-speech voice (English, Bangla if the phone has a voice).
+- **Call records** (missed / declined / duration) appear as text in chats.
+- New packages: `connectivity_plus`, `record`, `local_auth`, `flutter_tts`. Android overlay: microphone and biometric permissions, FragmentActivity, AppCompat launch theme.
+
+### Added - third round (still in 0.9.0)
+- **Chat export to PDF**: text is laid out with Flutter's own text engine (Bangla shaped correctly) and embedded as page images.
+- **Edit chat folders**: create, rename, delete, choose chats; add / remove a chat from a folder in its action menu.
+- **Admin: edit member permissions** (messages, media, polls, link previews, invite, pin, change info).
+- **Low-data mode** (Telegram auto-download presets) and **clear imported contacts** (Privacy and security -> Data controls).
+- **Stickers and saved GIFs** can be sent (static WebP stickers only; animated ones are not offered).
+- **Location**: share where you are now (asks permission), **live location** (15 min / 1 h / 8 h, updates only while the app is open, stop button), or typed coordinates.
+- **Disappearing photo** in normal private chats (not secret chats), 0 to 60 s timer.
+- **Call in Telegram**: opens the person's profile in the official app (`tg://user?id=`).
+- **Per-edition launcher icons** (Drive teal cloud, full blue cloud + chat bubble).
+- New packages: `pdf`, `geolocator`, `url_launcher`. Android overlay adds location permissions.
+
+### Added - Phase 32: voice calls (experimental, Android, full edition)
+- 1:1 **voice calls**: call button in the chat menu, incoming-call screen (answer / decline), mute, speaker, emoji fingerprint, call timer, ongoing-call notification (foreground service).
+- Telegram signalling through TDLib (`createCall`, `acceptCall`, `discardCall`, `sendCallSignalingData`, `updateCall`, `updateNewCallSignalingData`).
+- Audio engine = Telegram's **tgcalls** (LGPL-3.0) + **tg_owt** (BSD-3-Clause), built from pinned sources by `scripts/native/build_calls_android.sh` into a **separate** `libcloudora_calls.so` (AAudio microphone/speaker). It is built only when CI is run with `with_calls` ticked; without it the app behaves as before ("Call in Telegram" stays).
+- **Unverified**: nothing in this phase has been compiled or tried on a phone. The first CI run of the engine build is expected to need fixes.
+- Calls ring only while the app is open and connected (no push service). Video, group calls and Windows are not included.
+
+### Not built (and why)
+- **Video and group calls**: not built (voice 1:1 only, see below).
+- Background backup (WorkManager; a second TDLib client on the same database is unsafe), passkeys, topics, stories, mini apps (embedded web view).
+- Needs the owner: Android signing keystore, libmpv / FFmpeg / PDFium licence check from the CI report, native Bangla review.
+
+## Phases 24 and 25 (part of 0.9.0)
+
+### Added - chat
+- **Reactions** (quick row in the message menu, tap a chip to toggle), **forward** to another chat, **pin / unpin** a message.
+- **Archive** (long-press a chat; archived chats page), **mark as unread / read**, **clear history** (for me, or for everyone in private chats).
+- **Drafts**: the unsent text is kept by Telegram and shown as "Draft:" in the list; **auto-delete timer** (1 day / 1 week / 1 month).
+- **Search filters** inside a chat: photos, videos, files, audio, links.
+- **Export a chat** to text or HTML in the download folder (messages and file names; not the media).
+- **Warnings** on shortened, IP-address, look-alike and hidden-host links, and on files that can run code. A warning only, never a guarantee.
+- **Proxy** settings (SOCKS5, HTTP, MTProto) under Privacy and security.
+
+### Added - Drive and app
+- **ZIP**: extract a ZIP from Drive into a folder (zip-slip protected, about 200 MB / 1 GB unpacked limits) and pack local files into a ZIP to upload.
+- **Accent colour** choice (Appearance). Version 0.9.0+9.
+
+### Fixed
+- Chat list no longer needs the app-wide scope object to render (safer in tests and previews).
+
+### Not in this release
+- File versions (Telegram cannot replace a sent file), QR share of Drive files (no public link), voice recording, report, contact sync control, translation, notification settings (Phase 26 / 27).
+
+## Unreleased - Phases 21 to 23 (imports, integrity, notes, vault, app protection, URL upload, folder rules)
+
+### Added
+- **Import from other chats** (Drive -> More -> Import): pick a channel, group or Saved Messages;
+  its documents appear read-only under `Imported/<chat name>` and are rescanned at every refresh.
+  Removing a source forgets the local rows only. Files that were sent as photos, videos or audio
+  (not as documents) are not imported.
+- **Safer delete**: "Delete forever" now deletes Telegram messages only in the Cloudora storage chat.
+  Imported files are only forgotten locally, never deleted on Telegram.
+- **Integrity check** (Drive -> More): lists files that are missing on Telegram or have size 0 and can
+  forget the missing ones (local rows only).
+- **Notes on files**: a private note per file (selection menu), kept on this device only.
+- **Encrypted vault** (Drive -> More -> Add to encrypted vault; selection menu -> Decrypt a copy):
+  files are encrypted on the device with AES-256-GCM (password-derived key, PBKDF2-HMAC-SHA256,
+  1 MiB chunks, tamper and truncation detection) and uploaded as `name.cvault`. The decrypted copy
+  is saved in the download folder. File names are not hidden; a forgotten password cannot be recovered.
+- **Lock now**, **decoy passcode** and **hidden chats** (Settings -> Privacy -> Passcode, chat long-press
+  -> Hide chat, eye button above the chat list). A decoy passcode opens the app with hidden chats
+  concealed and no way to reveal them.
+- **Upload from a link** (Drive -> More): public http/https links, up to 2 GB, downloaded to the
+  device and then uploaded.
+- **Transfers**: pause / resume the queue (running transfers continue) and a parallel limit of 1 to 4
+  that is remembered.
+- **Folder rules** (Drive -> More): move top-level files by extension, category or name into folders when you
+  press Apply. Only the local index changes.
+
+### Not in this release
+- Biometric unlock, hiding the app in the app switcher and blocking screenshots (native Android changes).
+- Wi-Fi-only transfers, background backup, Gallery video thumbnails, low-data mode.
+- Hidden chats are hidden from the chat list only; search, forwarding targets and notifications are not filtered.
+- Several upload channels, index export/import between accounts (not needed: the index is rebuilt from Telegram).
+
 ## Unreleased - Phases 19 and 20 (transfer queue, music player, chat actions, scheduled messages)
 
 ### Added

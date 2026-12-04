@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../app/app_scope.dart';
@@ -5,7 +6,10 @@ import '../../l10n/app_localizations.dart';
 import '../privacy/privacy_page.dart';
 import '../settings/settings_widgets.dart';
 import 'blocked_users_page.dart';
+import 'data_controls_page.dart';
+import 'notification_scopes_page.dart';
 import 'passcode_page.dart';
+import 'proxy_page.dart';
 import 'two_step_page.dart';
 
 /// Hub of everything privacy and security, like Telegram's page of the same
@@ -13,8 +17,8 @@ import 'two_step_page.dart';
 class PrivacySecurityPage extends StatelessWidget {
   const PrivacySecurityPage({super.key});
 
-  void _push(BuildContext context, Widget page) =>
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+  void _push(BuildContext context, Widget page) => Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => page));
 
   @override
   Widget build(BuildContext context) {
@@ -47,8 +51,7 @@ class PrivacySecurityPage extends StatelessWidget {
                   icon: Icons.block,
                   color: SettingsColors.red,
                   title: l.securityBlocked,
-                  onTap: () =>
-                      _push(context, BlockedUsersPage(gateway: security())),
+                  onTap: () => _push(context, BlockedUsersPage(gateway: security())),
                 ),
             ],
           ),
@@ -62,6 +65,53 @@ class PrivacySecurityPage extends StatelessWidget {
                 color: SettingsColors.green,
                 title: l.securityTwoStep,
                 onTap: () => _push(context, TwoStepPage(gateway: security())),
+              ),
+            if (scope.chatFactory != null)
+              SettingsRow(
+                key: const Key('security-data'),
+                icon: Icons.data_saver_on_outlined,
+                color: SettingsColors.red,
+                title: l.dataControlsTitle,
+                onTap: () => _push(
+                  context,
+                  DataControlsPage(gatewayFactory: scope.chatFactory!),
+                ),
+              ),
+            if (scope.chatFactory != null)
+              SettingsRow(
+                key: const Key('security-scopes'),
+                icon: Icons.notifications_outlined,
+                color: SettingsColors.red,
+                title: l.scopeTitle,
+                onTap: () => _push(
+                  context,
+                  NotificationScopesPage(gatewayFactory: scope.chatFactory!),
+                ),
+              ),
+            if (security != null)
+              SettingsRow(
+                key: const Key('security-proxy'),
+                icon: Icons.vpn_lock_outlined,
+                color: SettingsColors.blue,
+                title: l.proxyTitle,
+                onTap: () => _push(context, ProxyPage(gateway: security())),
+              ),
+            if (defaultTargetPlatform == TargetPlatform.android)
+              ListenableBuilder(
+                listenable: scope.settings,
+                builder: (context, _) => SwitchListTile(
+                  key: const Key('security-block-screenshots'),
+                  secondary: const Icon(Icons.screenshot_monitor_outlined),
+                  title: Text(l.screenBlockTitle),
+                  subtitle: Text(l.screenBlockNote),
+                  value: scope.settings.blockScreenshots,
+                  onChanged: (v) async {
+                    final messenger = ScaffoldMessenger.of(context);
+                    if (!await scope.settings.setBlockScreenshots(v)) {
+                      messenger.showSnackBar(SnackBar(content: Text(l.screenBlockFailed)));
+                    }
+                  },
+                ),
               ),
             if (passcode != null)
               ListenableBuilder(

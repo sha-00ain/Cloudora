@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../app/theme/cloudora_theme.dart';
@@ -71,6 +73,21 @@ class _LockScreenState extends State<LockScreen> {
   String _pin = '';
   bool _wrong = false;
 
+  @override
+  void initState() {
+    super.initState();
+    if (widget.service.biometricEnabled) {
+      // Ask once the first frame is up so the prompt has a window to attach to.
+      WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_biometric()));
+    }
+  }
+
+  Future<void> _biometric() async {
+    if (!mounted) return;
+    final reason = AppLocalizations.of(context).biometricReason;
+    await widget.service.unlockWithBiometric(reason: reason);
+  }
+
   Future<void> _submit() async {
     final ok = await widget.service.unlock(_pin);
     if (!mounted) return;
@@ -97,11 +114,7 @@ class _LockScreenState extends State<LockScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.lock_outline,
-                  size: 48,
-                  color: theme.colorScheme.primary,
-                ),
+                Icon(Icons.lock_outline, size: 48, color: theme.colorScheme.primary),
                 const SizedBox(height: Gaps.md),
                 Text(l.passcodeEnter, style: theme.textTheme.titleMedium),
                 const SizedBox(height: Gaps.sm),
@@ -124,6 +137,13 @@ class _LockScreenState extends State<LockScreen> {
                   }),
                   onSubmit: _submit,
                 ),
+                if (widget.service.biometricEnabled)
+                  TextButton.icon(
+                    key: const Key('lock-biometric'),
+                    onPressed: () => unawaited(_biometric()),
+                    icon: const Icon(Icons.fingerprint),
+                    label: Text(l.biometricUse),
+                  ),
                 const SizedBox(height: Gaps.lg),
                 Text(
                   l.passcodeForgot,

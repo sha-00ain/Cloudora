@@ -43,6 +43,25 @@ final class PasswordState {
   final bool hasRecoveryEmail;
 }
 
+enum ProxyKind { socks5, http, mtproto }
+
+/// One saved proxy. Secrets (password, MTProto secret) are never read back.
+final class ProxyInfo {
+  const ProxyInfo({
+    required this.id,
+    required this.server,
+    required this.port,
+    required this.kind,
+    required this.enabled,
+  });
+
+  final int id;
+  final String server;
+  final int port;
+  final ProxyKind kind;
+  final bool enabled;
+}
+
 enum SecurityError { wrongPassword, invalidInput, unknown }
 
 final class SecurityException implements Exception {
@@ -73,6 +92,25 @@ abstract interface class SecurityGateway {
     required String newPassword,
     String hint = '',
   });
+
+  /// Saved proxies. At most one is enabled.
+  Future<List<ProxyInfo>> proxies();
+
+  /// Adds a proxy and turns it on when [enable]. [secret] is the MTProto
+  /// secret; [username] and [password] are for SOCKS5 and HTTP.
+  Future<void> addProxy({
+    required String server,
+    required int port,
+    required ProxyKind kind,
+    String username = '',
+    String password = '',
+    String secret = '',
+    bool enable = true,
+  });
+
+  Future<void> enableProxy(int id);
+  Future<void> disableProxy();
+  Future<void> removeProxy(int id);
 }
 
 typedef SecurityGatewayFactory = SecurityGateway Function();

@@ -11,6 +11,10 @@ ChatSummary summary(
   bool pinned = false,
   bool muted = false,
   bool canSend = true,
+  String draft = '',
+  int autoDeleteSeconds = 0,
+  bool markedUnread = false,
+  bool secret = false,
 }) => ChatSummary(
   id: id,
   title: title,
@@ -24,6 +28,10 @@ ChatSummary summary(
   order: order,
   avatarFileId: null,
   canSend: canSend,
+  draft: draft,
+  autoDeleteSeconds: autoDeleteSeconds,
+  markedUnread: markedUnread,
+  secret: secret,
 );
 
 ChatMessage message(
@@ -102,7 +110,11 @@ class FakeChatGateway implements ChatGateway {
   }
 
   @override
-  Future<ChatMessage> sendText(int chatId, String text, {int? replyTo}) async {
+  Future<ChatMessage> sendText(
+    int chatId,
+    String text, {
+    int? replyTo,
+  }) async {
     if (failSend) throw StateError('no');
     sent.add(text);
     return message(nextId++, chatId: chatId, outgoing: true, text: text);
@@ -135,10 +147,77 @@ class FakeChatGateway implements ChatGateway {
     int chatId,
     String query, {
     int limit = 50,
-  }) async => [
-    for (final m in pages)
-      if (m.text.contains(query)) m,
-  ];
+    MessageFilter filter = MessageFilter.all,
+  }) async {
+    searchFilters.add(filter);
+    return [
+      for (final m in pages)
+        if (m.text.contains(query)) m,
+    ];
+  }
+
+  final searchFilters = <MessageFilter>[];
+
+  final forwarded = <(int, List<int>, int)>[];
+  final pinnedMessages = <(int, int, bool)>[];
+  final reactionCalls = <(int, int, String, bool)>[];
+  final archiveCalls = <(int, bool)>[];
+  final unreadCalls = <(int, bool)>[];
+  final clearCalls = <(int, bool)>[];
+  final drafts = <int, String>{};
+  final autoDeleteCalls = <(int, Duration?)>[];
+  List<ChatSummary> archived = [];
+
+  @override
+  Future<void> forward(int from, List<int> ids, int to) async {
+    if (failAction) throw StateError('no');
+    forwarded.add((from, ids, to));
+  }
+
+  @override
+  Future<void> setMessagePinned(int chatId, int id, bool pinned) async {
+    if (failAction) throw StateError('no');
+    pinnedMessages.add((chatId, id, pinned));
+  }
+
+  @override
+  Future<void> react(int chatId, int id, String emoji, {required bool add}) async {
+    if (failAction) throw StateError('no');
+    reactionCalls.add((chatId, id, emoji, add));
+  }
+
+  @override
+  Future<void> setArchived(int chatId, bool archived) async {
+    if (failAction) throw StateError('no');
+    archiveCalls.add((chatId, archived));
+  }
+
+  @override
+  Future<List<ChatSummary>> archivedChats() async => archived;
+
+  @override
+  Future<void> markUnread(int chatId, bool unread) async {
+    if (failAction) throw StateError('no');
+    unreadCalls.add((chatId, unread));
+  }
+
+  @override
+  Future<void> clearHistory(int chatId, {bool forEveryone = false}) async {
+    if (failAction) throw StateError('no');
+    clearCalls.add((chatId, forEveryone));
+  }
+
+  @override
+  Future<void> setDraft(int chatId, String text) async {
+    if (failAction) throw StateError('no');
+    drafts[chatId] = text;
+  }
+
+  @override
+  Future<void> setAutoDelete(int chatId, Duration? after) async {
+    if (failAction) throw StateError('no');
+    autoDeleteCalls.add((chatId, after));
+  }
 
   @override
   Future<void> markRead(int chatId, List<int> ids) async => read.addAll(ids);
@@ -196,6 +275,323 @@ class FakeChatGateway implements ChatGateway {
   Future<void> deleteScheduled(int chatId, List<int> ids) async {
     if (failSchedule) throw StateError('no');
     scheduledBy[chatId]?.removeWhere((m) => ids.contains(m.id));
+  }
+
+
+  // ---- Phases 26-31
+  var failExtra = false;
+  final translateCalls = <(String, String)>[];
+  int? savedId = 777;
+  final scopes = <NotifyScope, bool>{};
+  final polls = <(int, String, List<String>, bool, bool)>[];
+  final contactsSent = <(int, String, String, String)>[];
+  ChatDetails detailsValue = const ChatDetails(
+    title: 'Group',
+    description: 'About',
+    memberCount: 2,
+    rights: MyChatRights(),
+  );
+  List<ChatMember> memberList = const [];
+  final leaveCalls = <int>[];
+  final titles = <int, String>{};
+  final descriptions = <int, String>{};
+  final removeCalls = <(int, int, bool)>[];
+  final unbanCalls = <(int, int)>[];
+  final slowCalls = <(int, int)>[];
+  final secretCalls = <int>[];
+
+  void _x() {
+    if (failExtra) throw StateError('no');
+  }
+
+  @override
+  Future<String> translate(String text, String languageCode) async {
+    _x();
+    translateCalls.add((text, languageCode));
+    return '[$languageCode] $text';
+  }
+
+  @override
+  Future<int?> savedMessagesId() async {
+    _x();
+    return savedId;
+  }
+
+  @override
+  Future<bool> scopeMuted(NotifyScope scope) async {
+    _x();
+    return scopes[scope] ?? false;
+  }
+
+  @override
+  Future<void> setScopeMuted(NotifyScope scope, bool muted) async {
+    _x();
+    scopes[scope] = muted;
+  }
+
+  @override
+  Future<ChatMessage> sendPoll(
+    int chatId,
+    String question,
+    List<String> options, {
+    bool anonymous = true,
+    bool multiple = false,
+  }) async {
+    _x();
+    polls.add((chatId, question, options, anonymous, multiple));
+    return message(nextId++, chatId: chatId, outgoing: true, text: question);
+  }
+
+  @override
+  Future<ChatMessage> sendContact(
+    int chatId, {
+    required String phone,
+    required String firstName,
+    String lastName = '',
+  }) async {
+    _x();
+    contactsSent.add((chatId, phone, firstName, lastName));
+    return message(nextId++, chatId: chatId, outgoing: true, text: firstName);
+  }
+
+  @override
+  Future<ChatDetails> details(int chatId) async {
+    _x();
+    return detailsValue;
+  }
+
+  @override
+  Future<List<ChatMember>> members(int chatId, {String query = '', int limit = 200}) async {
+    _x();
+    return [
+      for (final m in memberList)
+        if (query.isEmpty || m.name.toLowerCase().contains(query.toLowerCase())) m,
+    ];
+  }
+
+  @override
+  Future<void> leave(int chatId) async {
+    _x();
+    leaveCalls.add(chatId);
+  }
+
+  @override
+  Future<void> setTitle(int chatId, String title) async {
+    _x();
+    titles[chatId] = title;
+  }
+
+  @override
+  Future<void> setDescription(int chatId, String description) async {
+    _x();
+    descriptions[chatId] = description;
+  }
+
+  @override
+  Future<void> removeMember(int chatId, int userId, {bool ban = false}) async {
+    _x();
+    removeCalls.add((chatId, userId, ban));
+  }
+
+  @override
+  Future<void> unbanMember(int chatId, int userId) async {
+    _x();
+    unbanCalls.add((chatId, userId));
+  }
+
+  @override
+  Future<void> setSlowMode(int chatId, int seconds) async {
+    _x();
+    slowCalls.add((chatId, seconds));
+  }
+
+  @override
+  Future<String> createInviteLink(int chatId) async {
+    _x();
+    return 'https://t.me/+example$chatId';
+  }
+
+  @override
+  Future<ChatSummary?> createSecretChat(int userId) async {
+    _x();
+    secretCalls.add(userId);
+    return summary(900 + userId, title: 'Secret', secret: true);
+  }
+
+  List<ReportStep> reportSteps = const [ReportStep.done()];
+  final reportCalls = <(int, String, List<int>, String)>[];
+  final adminCalls = <(int, int, bool)>[];
+  final locations = <(int, double, double)>[];
+  final voiceNotes = <(int, String, int)>[];
+
+  @override
+  Future<ReportStep> report(
+    int chatId, {
+    String optionId = '',
+    List<int> messageIds = const [],
+    String text = '',
+  }) async {
+    _x();
+    reportCalls.add((chatId, optionId, messageIds, text));
+    final i = reportCalls.length - 1;
+    return reportSteps[i < reportSteps.length ? i : reportSteps.length - 1];
+  }
+
+  @override
+  Future<void> setAdmin(int chatId, int userId, {required bool admin}) async {
+    _x();
+    adminCalls.add((chatId, userId, admin));
+  }
+
+  @override
+  Future<ChatMessage> sendLocation(int chatId, double latitude, double longitude) async {
+    _x();
+    locations.add((chatId, latitude, longitude));
+    return message(nextId++, chatId: chatId, outgoing: true, text: '📍');
+  }
+
+  @override
+  Future<ChatMessage> sendVoiceNote(int chatId, String path, int seconds) async {
+    _x();
+    voiceNotes.add((chatId, path, seconds));
+    return message(nextId++, chatId: chatId, outgoing: true, text: '');
+  }
+
+  List<StickerSetInfo> sets = const [];
+  Map<int, List<StickerItem>> stickersBySet = {};
+  List<GifItem> gifs = const [];
+  final stickersSent = <(int, int)>[];
+  final gifsSent = <(int, int)>[];
+  final disappearing = <(int, String, int)>[];
+
+  @override
+  Future<List<StickerSetInfo>> stickerSets() async {
+    _x();
+    return sets;
+  }
+
+  @override
+  Future<List<StickerItem>> stickersOf(int setId) async {
+    _x();
+    return stickersBySet[setId] ?? const [];
+  }
+
+  @override
+  Future<ChatMessage> sendSticker(int chatId, StickerItem sticker) async {
+    _x();
+    stickersSent.add((chatId, sticker.fileId));
+    return message(nextId++, chatId: chatId, outgoing: true, text: sticker.emoji);
+  }
+
+  @override
+  Future<List<GifItem>> savedGifs() async {
+    _x();
+    return gifs;
+  }
+
+  @override
+  Future<ChatMessage> sendGif(int chatId, GifItem gif) async {
+    _x();
+    gifsSent.add((chatId, gif.fileId));
+    return message(nextId++, chatId: chatId, outgoing: true, text: 'gif');
+  }
+
+  @override
+  Future<ChatMessage> sendDisappearingPhoto(int chatId, String path, int seconds) async {
+    _x();
+    disappearing.add((chatId, path, seconds));
+    return message(nextId++, chatId: chatId, outgoing: true, text: 'photo');
+  }
+
+  final folderCalls = <String>[];
+  MemberPermissions permissionsValue = const MemberPermissions(
+    sendMessages: true,
+    sendMedia: true,
+    sendPolls: true,
+    addLinkPreviews: true,
+    inviteUsers: true,
+    pinMessages: false,
+    changeInfo: false,
+  );
+  final permissionWrites = <MemberPermissions>[];
+  final lowDataCalls = <bool>[];
+  var clearedContacts = 0;
+  final liveCalls = <String>[];
+
+  @override
+  Future<void> createFolder(String title, List<int> chatIds) async {
+    _x();
+    folderCalls.add('create:$title:${chatIds.join(',')}');
+  }
+
+  @override
+  Future<void> renameFolder(int folderId, String title) async {
+    _x();
+    folderCalls.add('rename:$folderId:$title');
+  }
+
+  @override
+  Future<void> deleteFolder(int folderId) async {
+    _x();
+    folderCalls.add('delete:$folderId');
+  }
+
+  @override
+  Future<void> setChatInFolder(int folderId, int chatId, {required bool included}) async {
+    _x();
+    folderCalls.add('chat:$folderId:$chatId:$included');
+  }
+
+  @override
+  Future<MemberPermissions> memberPermissions(int chatId) async {
+    _x();
+    return permissionsValue;
+  }
+
+  @override
+  Future<void> setMemberPermissions(int chatId, MemberPermissions permissions) async {
+    _x();
+    permissionWrites.add(permissions);
+    permissionsValue = permissions;
+  }
+
+  @override
+  Future<void> setLowData(bool on) async {
+    _x();
+    lowDataCalls.add(on);
+  }
+
+  @override
+  Future<void> clearImportedContacts() async {
+    _x();
+    clearedContacts++;
+  }
+
+  @override
+  Future<ChatMessage> sendLiveLocation(int chatId, double lat, double lng, int seconds) async {
+    _x();
+    liveCalls.add('send:$chatId:$lat:$lng:$seconds');
+    return message(nextId++, chatId: chatId, outgoing: true, text: '📍');
+  }
+
+  @override
+  Future<void> updateLiveLocation(int chatId, int messageId, double lat, double lng) async {
+    _x();
+    liveCalls.add('update:$messageId:$lat:$lng');
+  }
+
+  @override
+  Future<void> stopLiveLocation(int chatId, int messageId) async {
+    _x();
+    liveCalls.add('stop:$messageId');
+  }
+
+  List<BotCommand> botCommandList = const [];
+
+  @override
+  Future<List<BotCommand>> botCommands(int chatId) async {
+    _x();
+    return botCommandList;
   }
 
   @override

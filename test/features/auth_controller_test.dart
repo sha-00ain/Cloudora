@@ -28,35 +28,27 @@ void main() {
     expect(controller.state, isA<AuthWaitingForPassword>());
   });
 
-  test(
-    'failure is exposed, busy resets, and the next step clears the error',
-    () async {
-      gateway.failNext = const AuthFailure(AuthFailureKind.invalidPhone);
-      await controller.submitPhone('+8801712345678');
-      expect(controller.error?.kind, AuthFailureKind.invalidPhone);
-      expect(controller.busy, isFalse);
+  test('failure is exposed, busy resets, and the next step clears the error', () async {
+    gateway.failNext = const AuthFailure(AuthFailureKind.invalidPhone);
+    await controller.submitPhone('+8801712345678');
+    expect(controller.error?.kind, AuthFailureKind.invalidPhone);
+    expect(controller.busy, isFalse);
 
-      gateway.emit(
-        const AuthWaitingForCode(
-          phoneNumber: '8801712345678',
-          delivery: CodeDelivery.sms,
-          codeLength: 5,
-          canResend: false,
-        ),
-      );
-      await settle();
-      expect(controller.error, isNull);
-    },
-  );
+    gateway.emit(const AuthWaitingForCode(
+      phoneNumber: '8801712345678',
+      delivery: CodeDelivery.sms,
+      codeLength: 5,
+      canResend: false,
+    ));
+    await settle();
+    expect(controller.error, isNull);
+  });
 
-  test(
-    'unexpected exceptions become a generic failure without details',
-    () async {
-      gateway.onSuccess = (_, _) => throw StateError('secret detail');
-      await controller.submitCode('12345');
-      expect(controller.error?.kind, AuthFailureKind.unknown);
-    },
-  );
+  test('unexpected exceptions become a generic failure without details', () async {
+    gateway.onSuccess = (_, _) => throw StateError('secret detail');
+    await controller.submitCode('12345');
+    expect(controller.error?.kind, AuthFailureKind.unknown);
+  });
 
   test('duplicate submissions while busy are ignored', () async {
     gateway.block = Completer<void>();
@@ -83,10 +75,7 @@ void main() {
   test('logout result is handed out exactly once', () async {
     gateway.logoutResult = LogoutResult.localDeletedRemoteUnconfirmed;
     await controller.logOut();
-    expect(
-      controller.takeLogoutResult(),
-      LogoutResult.localDeletedRemoteUnconfirmed,
-    );
+    expect(controller.takeLogoutResult(), LogoutResult.localDeletedRemoteUnconfirmed);
     expect(controller.takeLogoutResult(), isNull);
   });
 

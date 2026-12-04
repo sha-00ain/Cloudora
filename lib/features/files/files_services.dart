@@ -1,6 +1,10 @@
+import '../../domain/transfers/wifi_guard.dart';
 import '../../domain/cache/cache_manager.dart';
 import '../../domain/connectivity/connection_monitor.dart';
+import '../../domain/index/folder_rules.dart';
+import '../../domain/index/import_sources.dart';
 import '../../domain/index/index_reconciler.dart';
+import '../../domain/index/integrity.dart';
 import '../../domain/index/index_repositories.dart';
 import '../../domain/index/index_snapshot.dart';
 import '../../domain/index/trash_service.dart';
@@ -28,6 +32,11 @@ class FilesServices {
     this.indexRecovered = false,
     this.thumbnails,
     this.sharing,
+    this.imports,
+    this.notes,
+    this.meta,
+    this.rules,
+    this.wifiGuard,
   }) : _onDispose = onDispose;
 
   final FolderRepository folders;
@@ -35,7 +44,6 @@ class FilesServices {
   final RemoteStorage remote;
   final IndexReconciler reconciler;
   final IndexSnapshotService snapshots;
-
   /// The local index was damaged or belonged to another account and has been
   /// reset; it is rebuilt from Telegram (stars and tags are lost).
   final bool indexRecovered;
@@ -50,13 +58,29 @@ class FilesServices {
 
   /// Optional: send files and folders to other Telegram chats.
   final ShareService? sharing;
+
+  /// Optional: read-only import of files from other chats.
+  final ImportService? imports;
+
+  /// Optional: private notes on files.
+  final FileNotes? notes;
+
+  /// Optional: small local settings (transfer limit, folder rules).
+  final IndexMetaStore? meta;
+
+  /// Optional: "files like this go to that folder" rules.
+  final FolderRules? rules;
   final TransferManager transfers;
 
   /// Where downloaded files are written.
   final Future<String> Function() downloadDirectory;
   final Future<void> Function() _onDispose;
 
+  /// The "Wi-Fi only" switch; null where the platform cannot tell.
+  final WifiGuard? wifiGuard;
+
   Future<void> dispose() async {
+    await wifiGuard?.dispose();
     await transfers.dispose();
     await _onDispose();
   }

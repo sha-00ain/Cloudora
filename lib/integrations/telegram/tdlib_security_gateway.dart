@@ -22,9 +22,7 @@ class TdlibSecurityGateway implements SecurityGateway {
     if (m.contains('PASSWORD_HASH_INVALID') || m.contains('PASSWORD_INVALID')) {
       return SecurityError.wrongPassword;
     }
-    if (m.contains('NEW_PASSWORD') ||
-        m.contains('HINT') ||
-        m.contains('EMAIL')) {
+    if (m.contains('NEW_PASSWORD') || m.contains('HINT') || m.contains('EMAIL')) {
       return SecurityError.invalidInput;
     }
     return SecurityError.unknown;
@@ -37,18 +35,16 @@ class TdlibSecurityGateway implements SecurityGateway {
   /// Parses a TDLib `session` object.
   static DeviceSession parseSession(Map<String, dynamic> s) {
     String text(String k) => '${s[k] ?? ''}'.trim();
-    final app = [
-      text('application_name'),
-      text('application_version'),
-    ].where((e) => e.isNotEmpty).join(' ');
-    final device = [
-      text('device_model'),
-      text('system_version'),
-    ].where((e) => e.isNotEmpty).join(', ');
-    final place = [
-      text('location'),
-      text('country'),
-    ].where((e) => e.isNotEmpty).toSet().join(', ');
+    final app = [text('application_name'), text('application_version')]
+        .where((e) => e.isNotEmpty)
+        .join(' ');
+    final device = [text('device_model'), text('system_version')]
+        .where((e) => e.isNotEmpty)
+        .join(', ');
+    final place = [text('location'), text('country')]
+        .where((e) => e.isNotEmpty)
+        .toSet()
+        .join(', ');
     return DeviceSession(
       id: '${s['id']}',
       isCurrent: s['is_current'] == true,
@@ -79,10 +75,7 @@ class TdlibSecurityGateway implements SecurityGateway {
 
   @override
   Future<void> terminateSession(String id) async {
-    await _send(<String, dynamic>{
-      '@type': 'terminateSession',
-      'session_id': id,
-    });
+    await _send(<String, dynamic>{'@type': 'terminateSession', 'session_id': id});
   }
 
   @override
@@ -107,10 +100,7 @@ class TdlibSecurityGateway implements SecurityGateway {
       if (id == null) continue;
       var name = '$id';
       try {
-        final u = await _send(<String, dynamic>{
-          '@type': 'getUser',
-          'user_id': id,
-        });
+        final u = await _send(<String, dynamic>{'@type': 'getUser', 'user_id': id});
         final n = '${u['first_name'] ?? ''} ${u['last_name'] ?? ''}'.trim();
         if (n.isNotEmpty) name = n;
       } on SecurityException {
@@ -158,4 +148,81 @@ class TdlibSecurityGateway implements SecurityGateway {
       'new_recovery_email_address': '',
     });
   }
+
+  static ProxyKind _kind(Object? type) {
+    final t = type is Map ? type['@type'] : null;
+    return switch (t) {
+      'proxyTypeHttp' => ProxyKind.http,
+      'proxyTypeMtproto' => ProxyKind.mtproto,
+      _ => ProxyKind.socks5,
+    };
+  }
+
+  /// Parses a TDLib `proxy` object.
+  static ProxyInfo parseProxy(Map<String, dynamic> p) => ProxyInfo(
+    id: (p['id'] as num?)?.toInt() ?? 0,
+    server: '${p['server'] ?? ''}',
+    port: (p['port'] as num?)?.toInt() ?? 0,
+    kind: _kind(p['type']),
+    enabled: p['is_enabled'] == true,
+  );
+
+  @override
+  Future<List<ProxyInfo>> proxies() async {
+    final r = await _send(<String, dynamic>{'@type': 'getProxies'});
+    final list = r['proxies'];
+    return [
+      if (list is List)
+        for (final p in list)
+          if (p is Map<String, dynamic>) parseProxy(p),
+    ];
+  }
+
+  @override
+  Future<void> addProxy({
+    required String server,
+    required int port,
+    required ProxyKind kind,
+    String username = '',
+    String password = '',
+    String secret = '',
+    bool enable = true,
+  }) async {
+    final type = switch (kind) {
+      ProxyKind.socks5 => <String, dynamic>{
+        '@type': 'proxyTypeSocks5',
+        'username': username,
+        'password': password,
+      },
+      ProxyKind.http => <String, dynamic>{
+        '@type': 'proxyTypeHttp',
+        'username': username,
+        'password': password,
+        'http_only': false,
+      },
+      ProxyKind.mtproto => <String, dynamic>{
+        '@type': 'proxyTypeMtproto',
+        'secret': secret,
+      },
+    };
+    await _send(<String, dynamic>{
+      '@type': 'addProxy',
+      'server': server.trim(),
+      'port': port,
+      'enable': enable,
+      'type': type,
+    });
+  }
+
+  @override
+  Future<void> enableProxy(int id) =>
+      _send(<String, dynamic>{'@type': 'enableProxy', 'proxy_id': id});
+
+  @override
+  Future<void> disableProxy() =>
+      _send(<String, dynamic>{'@type': 'disableProxy'});
+
+  @override
+  Future<void> removeProxy(int id) =>
+      _send(<String, dynamic>{'@type': 'removeProxy', 'proxy_id': id});
 }

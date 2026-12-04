@@ -9,6 +9,7 @@ final class TdConfig {
     required this.deviceModel,
     required this.systemVersion,
     required this.applicationVersion,
+    this.useSecretChats = false,
   });
 
   /// Application credentials from https://my.telegram.org (not user secrets,
@@ -22,6 +23,10 @@ final class TdConfig {
   final String deviceModel;
   final String systemVersion;
   final String applicationVersion;
+
+  /// Lets TDLib keep secret-chat keys. Only the full edition (which has chat)
+  /// turns this on.
+  final bool useSecretChats;
 
   bool get hasCredentials => apiId > 0 && apiHash.trim().isNotEmpty;
 }

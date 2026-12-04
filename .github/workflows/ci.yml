@@ -13,6 +13,12 @@ on:
           (PRIVATE repositories only).
         type: boolean
         default: false
+      with_calls:
+        description: >-
+          Also build the voice-call engine into the full-edition Android app
+          (slow, experimental; see docs/CALLS.md).
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -52,6 +58,7 @@ jobs:
       # Download this artifact once and commit it to pin exact versions.
       - name: Upload resolved pubspec.lock
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        continue-on-error: true  # a full artifact quota must not fail the checks
         with:
           name: pubspec-lock
           path: pubspec.lock
@@ -74,6 +81,7 @@ jobs:
       - name: Upload format patch
         if: failure() && hashFiles('format.patch') != ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        continue-on-error: true  # a full artifact quota must not fail the checks
         with:
           name: format-patch
           path: format.patch
@@ -90,6 +98,7 @@ jobs:
       - name: Upload test report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        continue-on-error: true  # a full artifact quota must not fail the checks
         with:
           name: test-report
           path: test-report.json
@@ -105,6 +114,7 @@ jobs:
       - name: Upload licence report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        continue-on-error: true  # a full artifact quota must not fail the checks
         with:
           name: license-report
           path: license-report.md
@@ -149,6 +159,7 @@ jobs:
     with:
       embed_credentials: ${{ inputs.embed_credentials || false }}
       edition: full
+      with_calls: ${{ inputs.with_calls || false }}
     secrets: inherit
 
   windows:

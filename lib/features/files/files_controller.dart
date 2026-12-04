@@ -395,8 +395,7 @@ class FilesController extends ChangeNotifier {
       descending = !descending;
     } else {
       sort = value;
-      descending =
-          desc ?? (value == FileSort.recent || value == FileSort.added);
+      descending = desc ?? (value == FileSort.recent || value == FileSort.added);
     }
     await _loadFolder();
   }
@@ -516,9 +515,7 @@ class FilesController extends ChangeNotifier {
     try {
       final r = await services.trash.emptyTrash();
       await _loadFolder();
-      _notify(
-        r.hasFailures ? FilesNotice.partialFailure : FilesNotice.deletedForever,
-      );
+      _notify(r.hasFailures ? FilesNotice.partialFailure : FilesNotice.deletedForever);
     } on Object {
       _notify(FilesNotice.actionFailed);
     }
@@ -548,6 +545,22 @@ class FilesController extends ChangeNotifier {
 
   Future<List<Folder>> allFolders() => services.folders.all();
 
+  /// Removes index rows of files that are missing on Telegram. Nothing on
+  /// Telegram changes.
+  Future<BatchResult> forgetMissingFiles(List<String> ids) async {
+    try {
+      final r = await services.trash.forgetMissing(ids);
+      await _loadFolder();
+      return r;
+    } on Object {
+      _notify(FilesNotice.actionFailed);
+      return const BatchResult();
+    }
+  }
+
+  /// Re-reads the open folder from the local index.
+  Future<void> reloadFolder() => _loadFolder();
+
   /// Every file record, for the analytics and duplicate pages.
   Future<List<FileRecord>> allRecords() => services.files.all();
 
@@ -557,9 +570,7 @@ class FilesController extends ChangeNotifier {
       final r = await services.trash.trash(ids);
       selection.removeAll(r.done);
       await _loadFolder();
-      _notify(
-        r.hasFailures ? FilesNotice.partialFailure : FilesNotice.movedToTrash,
-      );
+      _notify(r.hasFailures ? FilesNotice.partialFailure : FilesNotice.movedToTrash);
       return r;
     } on Object {
       _notify(FilesNotice.actionFailed);
@@ -584,6 +595,51 @@ class FilesController extends ChangeNotifier {
     // The rename page reports the result itself; only failures need a notice.
     _notify(failed.isEmpty ? null : FilesNotice.partialFailure);
     return BatchResult(done: done, failed: failed);
+  }
+
+  // ------------------------------------------------- queue controls (P23)
+
+  static const parallelKey = 'transfer_parallel';
+
+  /// Whether new transfers are held back. Running ones are not interrupted.
+  bool get queuePaused => services.transfers.paused;
+
+  void setQueuePaused(bool value) {
+    services.transfers.paused = value;
+    notifyListeners();
+  }
+
+  static const wifiOnlyKey = 'transfer_wifi_only';
+
+  /// Null when this device cannot tell Wi-Fi from mobile data.
+  bool get wifiOnlyAvailable => services.wifiGuard != null;
+  bool get wifiOnly => services.wifiGuard?.enabled ?? false;
+
+  /// True while queued transfers wait for Wi-Fi.
+  bool get waitingForWifi => services.wifiGuard?.waiting ?? false;
+
+  Future<void> setWifiOnly(bool value) async {
+    final g = services.wifiGuard;
+    if (g == null) return;
+    await g.setEnabled(value);
+    notifyListeners();
+    try {
+      await services.meta?.write(wifiOnlyKey, value ? '1' : '0');
+    } on Object {
+      // Applies for this session even when it cannot be saved.
+    }
+  }
+
+  int get parallelLimit => services.transfers.maxConcurrent;
+
+  Future<void> setParallelLimit(int value) async {
+    services.transfers.maxConcurrent = value;
+    notifyListeners();
+    try {
+      await services.meta?.write(parallelKey, '${services.transfers.maxConcurrent}');
+    } on Object {
+      // Applies for this session even when it cannot be saved.
+    }
   }
 
   Future<void> downloadSelected() async {
@@ -640,11 +696,7 @@ class FilesController extends ChangeNotifier {
     final s = services.sharing;
     if (s == null) return null;
     try {
-      return await s.share(
-        fileIds: fileIds,
-        folderIds: folderIds,
-        targets: targets,
-      );
+      return await s.share(fileIds: fileIds, folderIds: folderIds, targets: targets);
     } on Object {
       return null;
     }
@@ -687,6 +739,13 @@ class FilesController extends ChangeNotifier {
     try {
       final listing = await services.remote.listAll();
       final report = await services.reconciler.reconcile(listing);
+      // Chats the user imported from are read again; a failure there must not
+      // fail the refresh of the Drive itself.
+      try {
+        await services.imports?.scanAll();
+      } on Object {
+        // keep going
+      }
       lastAdded = report.added;
       lastMissing = report.markedMissing;
       refreshing = false;
@@ -725,8 +784,9 @@ class FilesController extends ChangeNotifier {
     await _loadFolder();
   }
 
-  Future<void> createFolder(String name) =>
-      _guard(() => services.folders.create(parentId: folderId, name: name));
+  Future<void> createFolder(String name) => _guard(
+    () => services.folders.create(parentId: folderId, name: name),
+  );
 
   Future<void> renameFolder(String id, String name) =>
       _guard(() => services.folders.rename(id, name));
@@ -739,8 +799,7 @@ class FilesController extends ChangeNotifier {
 
   Future<void> trashFile(String id) => _guard(() => services.files.trash(id));
 
-  Future<void> restoreFile(String id) =>
-      _guard(() => services.files.restore(id));
+  Future<void> restoreFile(String id) => _guard(() => services.files.restore(id));
 
   // -------------------------------------------------------------- transfers
 
@@ -763,8 +822,10 @@ class FilesController extends ChangeNotifier {
 
   /// Uploads local files into a named Drive folder (created when missing),
   /// e.g. "From chat" for files saved from a conversation.
-  Future<void> uploadPathsToFolder(List<String> paths, List<String> segments) =>
-      _enqueueAll(paths, () => services.folders.ensurePath(segments));
+  Future<void> uploadPathsToFolder(
+    List<String> paths,
+    List<String> segments,
+  ) => _enqueueAll(paths, () => services.folders.ensurePath(segments));
 
   Future<void> _enqueueAll(
     List<String> paths,

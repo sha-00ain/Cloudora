@@ -37,6 +37,61 @@ class FakeSecurity implements SecurityGateway {
   String? currentPassword;
   final calls = <String>[];
   bool failSessions = false;
+  List<ProxyInfo> proxyList = [];
+  var _proxyId = 0;
+
+  @override
+  Future<List<ProxyInfo>> proxies() async {
+    if (failSessions) throw StateError('offline');
+    return [...proxyList];
+  }
+
+  @override
+  Future<void> addProxy({
+    required String server,
+    required int port,
+    required ProxyKind kind,
+    String username = '',
+    String password = '',
+    String secret = '',
+    bool enable = true,
+  }) async {
+    calls.add('addProxy:$server:$port:${kind.name}:$enable');
+    if (enable) {
+      proxyList = [
+        for (final p in proxyList)
+          ProxyInfo(id: p.id, server: p.server, port: p.port, kind: p.kind, enabled: false),
+      ];
+    }
+    proxyList = [
+      ...proxyList,
+      ProxyInfo(id: ++_proxyId, server: server, port: port, kind: kind, enabled: enable),
+    ];
+  }
+
+  @override
+  Future<void> enableProxy(int id) async {
+    calls.add('enableProxy:$id');
+    proxyList = [
+      for (final p in proxyList)
+        ProxyInfo(id: p.id, server: p.server, port: p.port, kind: p.kind, enabled: p.id == id),
+    ];
+  }
+
+  @override
+  Future<void> disableProxy() async {
+    calls.add('disableProxy');
+    proxyList = [
+      for (final p in proxyList)
+        ProxyInfo(id: p.id, server: p.server, port: p.port, kind: p.kind, enabled: false),
+    ];
+  }
+
+  @override
+  Future<void> removeProxy(int id) async {
+    calls.add('removeProxy:$id');
+    proxyList = [for (final p in proxyList) if (p.id != id) p];
+  }
 
   @override
   Future<List<DeviceSession>> sessions() async {
@@ -47,19 +102,13 @@ class FakeSecurity implements SecurityGateway {
   @override
   Future<void> terminateSession(String id) async {
     calls.add('end:$id');
-    devices = [
-      for (final d in devices)
-        if (d.id != id) d,
-    ];
+    devices = [for (final d in devices) if (d.id != id) d];
   }
 
   @override
   Future<void> terminateOtherSessions() async {
     calls.add('end-others');
-    devices = [
-      for (final d in devices)
-        if (d.isCurrent) d,
-    ];
+    devices = [for (final d in devices) if (d.isCurrent) d];
   }
 
   @override
@@ -68,10 +117,7 @@ class FakeSecurity implements SecurityGateway {
   @override
   Future<void> unblock(int userId) async {
     calls.add('unblock:$userId');
-    blocked = [
-      for (final b in blocked)
-        if (b.id != userId) b,
-    ];
+    blocked = [for (final b in blocked) if (b.id != userId) b];
   }
 
   @override
@@ -88,6 +134,9 @@ class FakeSecurity implements SecurityGateway {
     }
     calls.add('password:${newPassword.isEmpty ? 'removed' : 'set'}:$hint');
     currentPassword = newPassword.isEmpty ? null : newPassword;
-    password = PasswordState(hasPassword: newPassword.isNotEmpty, hint: hint);
+    password = PasswordState(
+      hasPassword: newPassword.isNotEmpty,
+      hint: hint,
+    );
   }
 }

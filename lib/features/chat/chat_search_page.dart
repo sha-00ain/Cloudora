@@ -32,6 +32,8 @@ class _ChatSearchPageState extends State<ChatSearchPage> {
   var _searched = false;
   Timer? _debounce;
   var _generation = 0;
+  var _filter = MessageFilter.all;
+  var _text = '';
 
   @override
   void dispose() {
@@ -40,13 +42,14 @@ class _ChatSearchPageState extends State<ChatSearchPage> {
   }
 
   void _onChanged(String text) {
+    _text = text;
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 400), () => _run(text));
   }
 
   Future<void> _run(String text) async {
     final mine = ++_generation;
-    if (text.trim().isEmpty) {
+    if (text.trim().isEmpty && _filter == MessageFilter.all) {
       setState(() {
         _results = const [];
         _searched = false;
@@ -59,7 +62,11 @@ class _ChatSearchPageState extends State<ChatSearchPage> {
       _failed = false;
     });
     try {
-      final found = await widget.gateway.search(widget.chat.id, text.trim());
+      final found = await widget.gateway.search(
+        widget.chat.id,
+        text.trim(),
+        filter: _filter,
+      );
       if (!mounted || mine != _generation) return;
       setState(() {
         _results = found;
@@ -72,6 +79,15 @@ class _ChatSearchPageState extends State<ChatSearchPage> {
       if (mounted && mine == _generation) setState(() => _loading = false);
     }
   }
+
+  String _filterLabel(AppLocalizations l, MessageFilter f) => switch (f) {
+    MessageFilter.all => l.chatFilterAll,
+    MessageFilter.photos => l.chatFilterPhotos,
+    MessageFilter.videos => l.chatFilterVideos,
+    MessageFilter.files => l.chatFilterFiles,
+    MessageFilter.audio => l.chatFilterAudio,
+    MessageFilter.links => l.chatFilterLinks,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -108,12 +124,40 @@ class _ChatSearchPageState extends State<ChatSearchPage> {
             border: InputBorder.none,
           ),
         ),
-        bottom: _loading
-            ? const PreferredSize(
-                preferredSize: Size.fromHeight(2),
-                child: LinearProgressIndicator(),
-              )
-            : null,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(52),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                height: 48,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  children: [
+                    for (final f in MessageFilter.values)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          key: Key('search-filter-${f.name}'),
+                          label: Text(_filterLabel(l, f)),
+                          selected: _filter == f,
+                          onSelected: (_) {
+                            setState(() => _filter = f);
+                            unawaited(_run(_text));
+                          },
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (_loading)
+                const SizedBox(height: 4, child: LinearProgressIndicator())
+              else
+                const SizedBox(height: 4),
+            ],
+          ),
+        ),
       ),
       body: body,
     );

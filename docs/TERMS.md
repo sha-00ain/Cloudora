@@ -1,6 +1,6 @@
 # Cloudora Terms of Use
 
-Version for app 0.8.0 · 31 October 2026 · *Draft: have it reviewed by a lawyer before a public release.*
+Version for app 0.9.0 · 22 November 2026 · *Draft: have it reviewed by a lawyer before a public release.*
 
 1. **What this is.** Cloudora is free, independent software provided "as is", without warranty, under
    the licence in `LICENSE`. It is not affiliated with, endorsed by or supported by Telegram.

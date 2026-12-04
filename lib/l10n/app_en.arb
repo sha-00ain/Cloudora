@@ -563,14 +563,32 @@
   "galleryAutoBackupOn": "New photos are saved to your Telegram cloud while Cloudora is open.",
   "galleryAutoBackupOff": "Turn on to save your device photos to your Telegram cloud.",
   "galleryNotBackedUp": "{count} not backed up yet",
-  "@galleryNotBackedUp": {"placeholders": {"count": {"type": "int"}}},
+  "@galleryNotBackedUp": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "galleryBackUpNow": "Back up now",
   "galleryBackUpSelected": "Back up",
   "gallerySelected": "{count} selected",
-  "@gallerySelected": {"placeholders": {"count": {"type": "int"}}},
+  "@gallerySelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "gallerySelectAll": "Select all",
   "galleryQueued": "{count} added to the upload queue",
-  "@galleryQueued": {"placeholders": {"count": {"type": "int"}}},
+  "@galleryQueued": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "galleryOnThisDay": "On this day",
   "galleryOnlyCloud": "Only in the cloud",
   "galleryBackedUp": "Backed up",
@@ -581,7 +599,13 @@
   "gallerySize": "Size",
   "galleryPath": "Location",
   "galleryCount": "{count} items",
-  "@galleryCount": {"placeholders": {"count": {"type": "int"}}},
+  "@galleryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "galleryNotAvailable": "Gallery needs the Drive to be ready. Please wait a moment.",
   "galleryNoMatches": "Nothing matches",
   "navProfileSettings": "Settings",
@@ -633,13 +657,28 @@
   "accountTtlTitle": "If away for",
   "accountTtlHint": "Telegram deletes your account, with all its data, if you do not log in for this long.",
   "accountTtlMonths": "{count, plural, =1{1 month} other{{count} months}}",
-  "@accountTtlMonths": {"placeholders": {"count": {"type": "int"}}},
+  "@accountTtlMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "accountTtlLoadFailed": "Could not load this setting.",
   "accountTtlSaveFailed": "Could not save this setting.",
   "dataTitle": "Data and Storage",
   "dataCacheTitle": "Telegram cache",
   "dataCacheSize": "{size} in {count} files",
-  "@dataCacheSize": {"placeholders": {"size": {"type": "String"}, "count": {"type": "int"}}},
+  "@dataCacheSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "dataCacheHint": "Copies kept for speed. Clearing them never deletes your files in Telegram.",
   "dataClear": "Clear cache",
   "dataCleared": "Cache cleared",
@@ -687,7 +726,13 @@
   "devicesTerminateOthers": "End all other sessions",
   "devicesTerminateOthersConfirm": "End every session except this one? Those devices will have to log in again.",
   "devicesLastActive": "Last active {date}",
-  "@devicesLastActive": {"placeholders": {"date": {"type": "String"}}},
+  "@devicesLastActive": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "devicesLoadFailed": "Could not load your devices.",
   "devicesFailed": "That did not work. Try again.",
   "devicesNone": "No other sessions.",
@@ -703,7 +748,13 @@
   "passcodeWrong": "Wrong passcode.",
   "passcodeTooShort": "Use 4 to 8 digits.",
   "passcodeWait": "Too many attempts. Try again in {seconds} seconds.",
-  "@passcodeWait": {"placeholders": {"seconds": {"type": "int"}}},
+  "@passcodeWait": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "passcodeAutoLock": "Auto-lock",
   "passcodeNow": "Immediately",
   "passcode1m": "After 1 minute",
@@ -719,21 +770,54 @@
   "toolsStorageFolders": "Biggest folders",
   "toolsStorageEmpty": "No files in the Drive yet.",
   "toolsStorageTrash": "{count} files · {size} in the trash",
-  "@toolsStorageTrash": {"placeholders": {"count": {"type": "int"}, "size": {"type": "String"}}},
+  "@toolsStorageTrash": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "toolsStorageNote": "Worked out from the local index. Nothing is downloaded.",
   "toolsRoot": "Drive root",
   "toolsDupTitle": "Duplicate finder",
   "toolsDupNote": "Files with the same name and size are treated as copies. Contents are not compared, so check before removing.",
   "toolsDupNone": "No duplicates found.",
   "toolsDupSummary": "{size} could be freed in {count} groups",
-  "@toolsDupSummary": {"placeholders": {"size": {"type": "String"}, "count": {"type": "int"}}},
+  "@toolsDupSummary": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "toolsDupGroup": "{count} copies · {size} each",
-  "@toolsDupGroup": {"placeholders": {"count": {"type": "int"}, "size": {"type": "String"}}},
+  "@toolsDupGroup": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "toolsDupKeep": "Keeps the oldest copy",
   "toolsDupTrashGroup": "Move extras to trash",
   "toolsDupTrashAll": "Move all extras to trash",
   "toolsDupConfirm": "Move {count} files to the trash? They stay on Telegram until you delete them from the trash.",
-  "@toolsDupConfirm": {"placeholders": {"count": {"type": "int"}}},
+  "@toolsDupConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "toolsRenameTitle": "Rename files",
   "toolsRenameReplace": "Find and replace",
   "toolsRenameAffix": "Prefix / suffix",
@@ -745,14 +829,41 @@
   "toolsRenameBase": "Name",
   "toolsRenameStart": "Start at",
   "toolsRenameApply": "Rename {count} files",
-  "@toolsRenameApply": {"placeholders": {"count": {"type": "int"}}},
+  "@toolsRenameApply": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "toolsRenameConflict": "Name already used",
   "toolsRenameInvalid": "Not a valid name",
   "toolsRenameUnchanged": "No change",
   "toolsRenameResult": "{done} renamed, {failed} failed",
-  "@toolsRenameResult": {"placeholders": {"done": {"type": "int"}, "failed": {"type": "int"}}},
+  "@toolsRenameResult": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
   "transfersSummary": "{running} running · {queued} waiting · {failed} failed",
-  "@transfersSummary": {"placeholders": {"running": {"type": "int"}, "queued": {"type": "int"}, "failed": {"type": "int"}}},
+  "@transfersSummary": {
+    "placeholders": {
+      "running": {
+        "type": "int"
+      },
+      "queued": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
   "transferRetryAll": "Retry failed",
   "transferCancelAll": "Cancel all",
   "musicTitle": "Music player",
@@ -768,7 +879,13 @@
   "chatScheduledNote": "Telegram sends these at the set time, even when the app is closed.",
   "chatScheduledMedia": "Media message",
   "chatScheduledOk": "Scheduled for {when}",
-  "@chatScheduledOk": {"placeholders": {"when": {"type": "String"}}},
+  "@chatScheduledOk": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
   "chatScheduleFailed": "Could not schedule the message.",
   "chatScheduleTooSoon": "Pick a time at least a minute from now and within a year.",
   "chatMute": "Mute",
@@ -777,7 +894,450 @@
   "chatMute8h": "For 8 hours",
   "chatMute2d": "For 2 days",
   "chatMuteForever": "Until I unmute",
-  "chatPin": "Pin to top",
-  "chatUnpin": "Unpin",
-  "chatActionFailed": "Could not change this chat. Telegram allows only a few pinned chats."
+  "chatPin": "Pin message",
+  "chatUnpin": "Unpin message",
+  "chatActionFailed": "Telegram did not allow this",
+  "importTitle": "Import from chats",
+  "importNote": "Shows documents from other channels, groups and Saved Messages in your Drive under \"Imported\". The chats are only read: nothing is copied, changed or deleted on Telegram.",
+  "importEmpty": "No chats added yet.",
+  "importAdd": "Add a chat",
+  "importPick": "Choose a chat",
+  "importSearch": "Search chats",
+  "importNoChats": "No other chats found.",
+  "importScan": "Scan now",
+  "importResult": "{added} new files found",
+  "@importResult": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      }
+    }
+  },
+  "importFailed": "Could not read {title}.",
+  "@importFailed": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "importRemoveTitle": "Stop importing from {title}?",
+  "@importRemoveTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "importRemoveBody": "Its files are removed from the Drive list only. Nothing is deleted on Telegram.",
+  "importRemove": "Stop importing",
+  "importKindChannel": "Channel",
+  "importKindGroup": "Group",
+  "importKindSaved": "Saved Messages",
+  "importKindPerson": "Chat",
+  "importIncomplete": "Telegram stopped the list early; the next scan will continue.",
+  "importBusy": "Reading...",
+  "integrityTitle": "File check",
+  "integrityCheck": "Check now",
+  "integrityChecking": "Checking with Telegram...",
+  "integrityHealthy": "No problems found in {count} files.",
+  "@integrityHealthy": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "integrityProblems": "{problems} problems in {checked} files",
+  "@integrityProblems": {
+    "placeholders": {
+      "problems": {
+        "type": "int"
+      },
+      "checked": {
+        "type": "int"
+      }
+    }
+  },
+  "integrityMissing": "Missing on Telegram ({count})",
+  "@integrityMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "integrityMissingNote": "These files were deleted on Telegram or can no longer be read. If they come back, the next refresh restores them. Telegram cannot give a deleted file back.",
+  "integrityForget": "Remove from the list",
+  "integrityZero": "Empty files ({count})",
+  "@integrityZero": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "integrityZeroNote": "Telegram reports a size of 0. This is often an upload that failed; upload the file again and move the empty one to the trash.",
+  "integrityForgotten": "Removed from the list. Nothing was changed on Telegram.",
+  "noteMenu": "Note",
+  "noteTitle": "Note for {name}",
+  "@noteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noteHint": "Private note (kept on this device only)",
+  "noteSave": "Save",
+  "noteSaved": "Note saved",
+  "noteRemoved": "Note removed",
+  "vaultAdd": "Add to encrypted vault",
+  "vaultDecrypt": "Decrypt a copy",
+  "vaultPassword": "Password",
+  "vaultPasswordAgain": "Repeat the password",
+  "vaultMismatch": "The passwords do not match",
+  "vaultContinue": "Continue",
+  "vaultWarning": "The file content is encrypted on this device before upload. File names stay visible. If you forget the password nobody can recover the content, not even Cloudora.",
+  "vaultEncrypting": "Encrypting…",
+  "vaultQueued": "{count, plural, =1{1 encrypted file queued for upload} other{{count} encrypted files queued for upload}}",
+  "@vaultQueued": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vaultDecrypting": "Downloading and decrypting…",
+  "vaultSaved": "Decrypted copy saved: {path}",
+  "@vaultSaved": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "vaultWrongPassword": "Wrong password, or the file was changed or damaged",
+  "vaultNotVault": "This is not a Cloudora vault file",
+  "vaultNewerVersion": "This vault file was made by a newer version of the app",
+  "vaultTruncated": "The vault file is incomplete",
+  "vaultFailed": "The vault action failed",
+  "passcodeLockNow": "Lock now",
+  "passcodeLockNowNote": "Locks the app immediately",
+  "passcodeDecoySet": "Set a decoy passcode",
+  "passcodeDecoyChange": "Change the decoy passcode",
+  "passcodeDecoyOff": "Remove the decoy passcode",
+  "passcodeDecoyNote": "A second passcode that opens the app with hidden chats kept hidden",
+  "passcodeDecoySame": "The decoy passcode must differ from your passcode",
+  "chatHide": "Hide chat",
+  "chatUnhide": "Stop hiding this chat",
+  "chatHidden": "Chat hidden. Use the eye button above the list to show hidden chats.",
+  "chatShowHidden": "Show hidden chats",
+  "chatHideAgain": "Hide hidden chats again",
+  "transferPauseQueue": "Pause queue",
+  "transferResumeQueue": "Resume queue",
+  "transferParallel": "At a time:",
+  "rulesTitle": "Folder rules",
+  "rulesNote": "Files at the top level that match a rule are moved into its folder when you press Apply. The first matching rule wins. Only this app's index changes; nothing is sent to Telegram.",
+  "rulesAdd": "Add a rule",
+  "rulesApply": "Apply rules now",
+  "rulesEmpty": "No rules yet",
+  "rulesKindExtension": "Extension",
+  "rulesKindCategory": "Category",
+  "rulesKindName": "Name contains",
+  "rulesValue": "Value (for example pdf)",
+  "rulesFolder": "Folder (use / for sub-folders)",
+  "rulesInvalid": "This rule is not valid",
+  "rulesResult": "Files moved: {moved}, failed: {failed}",
+  "@rulesResult": {
+    "placeholders": {
+      "moved": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
+  "urlTitle": "Upload from a link",
+  "urlNote": "Public http or https links only. The file is downloaded to this device first, then uploaded.",
+  "urlStart": "Download and upload",
+  "urlDownloading": "Downloading…",
+  "urlQueued": "Downloaded; upload queued",
+  "urlBad": "Enter a link that starts with http:// or https://",
+  "urlHttp": "The server refused the download",
+  "urlTooLarge": "The file is larger than 2 GB",
+  "urlNetwork": "The download failed. Check the link and your connection",
+  "chatReact": "React",
+  "chatForward": "Forward",
+  "chatForwardTo": "Forward to…",
+  "chatForwarded": "Forwarded to {name}",
+  "@chatForwarded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatMore": "More",
+  "chatLinkShortener": "Shortened link: you cannot see where it leads. Be careful.",
+  "chatLinkIp": "This link uses a number address instead of a website name. Be careful.",
+  "chatLinkLookalike": "The website name may imitate another site. Be careful.",
+  "chatLinkHidden": "The real site is the part after @ in this link. Be careful.",
+  "chatLinkProgram": "This link downloads a program. Only open it if you trust the sender.",
+  "chatFileWarning": "This file can run code on your device. Only open it if you trust the sender.",
+  "chatFilterAll": "All",
+  "chatFilterPhotos": "Photos",
+  "chatFilterVideos": "Videos",
+  "chatFilterFiles": "Files",
+  "chatFilterAudio": "Audio",
+  "chatFilterLinks": "Links",
+  "chatExport": "Export chat",
+  "chatExportText": "Plain text (.txt)",
+  "chatExportHtml": "Web page (.html)",
+  "chatExporting": "Exporting…",
+  "chatExportDone": "Saved {count} messages to {path}",
+  "@chatExportDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "chatExportCut": "Saved the newest {count} messages to {path}; older ones were left out",
+  "@chatExportCut": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "chatExportFailed": "The export failed",
+  "chatAutoDelete": "Auto-delete messages",
+  "chatAutoDeleteOff": "Off",
+  "chatAutoDeleteDay": "After 1 day",
+  "chatAutoDeleteWeek": "After 1 week",
+  "chatAutoDeleteMonth": "After 1 month",
+  "chatClearHistory": "Clear history",
+  "chatClearTitle": "Clear the history?",
+  "chatClearBody": "The messages disappear from this chat. This cannot be undone.",
+  "chatClearForMe": "Clear for me",
+  "chatClearEveryone": "Clear for everyone",
+  "chatArchive": "Archive",
+  "chatUnarchive": "Move back to chats",
+  "chatArchived": "Chat archived",
+  "chatArchivedTitle": "Archived chats",
+  "chatArchivedEmpty": "No archived chats",
+  "chatMarkUnread": "Mark as unread",
+  "chatMarkRead": "Mark as read",
+  "chatDraftLabel": "Draft:",
+  "proxyTitle": "Proxy",
+  "proxyNote": "A proxy relays Telegram's connection through another server. Add only proxies you trust: its owner can see that you connect to Telegram. Cloudora does not provide or recommend proxies.",
+  "proxyAdd": "Add a proxy",
+  "proxyEmpty": "No proxy saved",
+  "proxyInUse": "In use",
+  "proxyServer": "Server",
+  "proxyPort": "Port",
+  "proxyUser": "Username (optional)",
+  "proxyPassword": "Password (optional)",
+  "proxySecret": "MTProto secret",
+  "proxyFailed": "The proxy action failed",
+  "settingsAccent": "Accent colour",
+  "settingsAccentDefault": "Default",
+  "zipCompress": "Compress files to ZIP and upload",
+  "zipExtract": "Extract ZIP to a folder",
+  "zipCompressing": "Compressing…",
+  "zipExtracting": "Downloading and extracting…",
+  "zipQueued": "{count, plural, =1{1 file packed; ZIP queued for upload} other{{count} files packed; ZIP queued for upload}}",
+  "@zipQueued": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "zipExtracted": "{count, plural, =1{1 file extracted to {path}} other{{count} files extracted to {path}}}",
+  "@zipExtracted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "zipTooLarge": "Too large. ZIP handling is limited to about 200 MB (1 GB unpacked) so the device does not run out of memory",
+  "zipTooMany": "The ZIP has too many files",
+  "zipNotZip": "This is not a valid ZIP file",
+  "zipUnsafe": "The ZIP contains unsafe file paths, so nothing was extracted",
+  "zipFailed": "The ZIP action failed",
+  "chatTranslate": "Translate",
+  "chatTranslated": "Translation",
+  "chatTranslateFailed": "Could not translate this message. Telegram may limit translations on your account.",
+  "chatSaveToSaved": "Save to Saved Messages",
+  "chatSavedOk": "Saved to Saved Messages",
+  "chatPoll": "Poll",
+  "pollQuestion": "Question",
+  "pollOption": "Option {n}",
+  "@pollOption": {"placeholders": {"n": {"type": "int"}}},
+  "pollAddOption": "Add option",
+  "pollAnonymous": "Anonymous votes",
+  "pollMultiple": "Allow several answers",
+  "pollSend": "Send",
+  "chatContactCard": "Contact card",
+  "contactFirstName": "First name",
+  "contactLastName": "Last name (optional)",
+  "contactPhone": "Phone number",
+  "chatRepeatSchedule": "Repeating scheduled message",
+  "repeatDaily": "Every day",
+  "repeatWeekly": "Every week",
+  "repeatCount": "{count} times in total",
+  "@repeatCount": {"placeholders": {"count": {"type": "int"}}},
+  "repeatNote": "Telegram has no repeat option, so Cloudora schedules each copy separately. You can delete them in the scheduled list.",
+  "repeatNeedsText": "Type the message first, then choose a repeating schedule.",
+  "repeatScheduledOk": "{count} messages scheduled",
+  "@repeatScheduledOk": {"placeholders": {"count": {"type": "int"}}},
+  "scopeTitle": "Notifications by chat type",
+  "scopePrivate": "Private chats",
+  "scopeGroups": "Groups",
+  "scopeChannels": "Channels",
+  "scopeNote": "These are your Telegram defaults. A chat you muted by hand stays muted.",
+  "groupInfo": "Group info",
+  "groupLoadFailed": "Could not load the details.",
+  "groupMemberCount": "{count} members",
+  "@groupMemberCount": {"placeholders": {"count": {"type": "int"}}},
+  "groupRename": "Change name",
+  "groupDescription": "Description",
+  "groupNoDescription": "No description",
+  "slowModeTitle": "Slow mode",
+  "slowModeOff": "Off",
+  "slowModeSeconds": "{seconds} seconds",
+  "@slowModeSeconds": {"placeholders": {"seconds": {"type": "int"}}},
+  "slowModeMinutes": "{minutes} minutes",
+  "@slowModeMinutes": {"placeholders": {"minutes": {"type": "int"}}},
+  "slowModeHours": "{hours} hour",
+  "@slowModeHours": {"placeholders": {"hours": {"type": "int"}}},
+  "inviteLinkCreate": "Create invite link",
+  "inviteLinkCopied": "Invite link copied",
+  "leaveChat": "Leave",
+  "leaveChatTitle": "Leave this chat?",
+  "leaveChatBody": "You will stop receiving its messages. You can join again later if the chat allows it.",
+  "memberRemove": "Remove from group",
+  "memberBan": "Ban from group",
+  "membersSearch": "Search members",
+  "roleOwner": "Owner",
+  "roleAdmin": "Admin",
+  "roleRestricted": "Restricted",
+  "channelMembersHidden": "Only admins can see the member list of a channel.",
+  "secretChatStart": "Start secret chat",
+  "secretChatNote": "End-to-end encrypted and tied to this device. Only one-to-one, no forwarding.",
+  "botCommands": "Bot commands",
+  "screenBlockTitle": "Hide app in screenshots",
+  "screenBlockNote": "Blocks screenshots, screen recording and the recent-apps preview of Cloudora on this phone. Other apps are not affected.",
+  "screenBlockFailed": "This device did not allow it.",
+  "wifiOnly": "Wi-Fi only",
+  "wifiOnlyWaiting": "Waiting for Wi-Fi",
+  "chatLocation": "Location",
+  "locationLatitude": "Latitude (-90 to 90)",
+  "locationLongitude": "Longitude (-180 to 180)",
+  "locationNote": "Sends a map pin for these coordinates. Cloudora never reads your location by itself.",
+  "reportChat": "Report chat",
+  "reportMessage": "Report message",
+  "reportTitle": "Report",
+  "reportDetails": "Tell Telegram what is wrong",
+  "reportSend": "Send report",
+  "reportThanks": "Thank you. Telegram received your report.",
+  "reportPickMessages": "Telegram needs specific messages for this report. Long-press a message and choose Report.",
+  "memberMakeAdmin": "Make admin",
+  "memberRemoveAdmin": "Remove admin rights",
+  "voiceRecord": "Record voice message",
+  "voiceStopSend": "Stop and send",
+  "voiceCancel": "Discard recording",
+  "voiceUnavailable": "Recording is not possible: microphone permission is missing or this phone cannot record in the Telegram format.",
+  "voiceTooShort": "The recording was too short.",
+  "chatReadAloud": "Read aloud",
+  "readAloudUnavailable": "This phone has no voice for this language. Install one in the system text-to-speech settings.",
+  "biometricTitle": "Fingerprint / face",
+  "biometricUse": "Unlock with fingerprint or face",
+  "biometricNote": "The phone does the check; Cloudora never sees your fingerprint. It opens the real app, never the decoy. The passcode still works.",
+  "biometricReason": "Unlock Cloudora",
+  "biometricFailed": "Could not turn this on. Check that a fingerprint or face is set up on the phone.",
+  "chatExportPdf": "Document (.pdf, pictures of pages)",
+  "locationShareHere": "Share my current location",
+  "locationLive15": "Live location - 15 minutes",
+  "locationLive60": "Live location - 1 hour",
+  "locationLive480": "Live location - 8 hours",
+  "locationLiveNote": "Updates while Cloudora stays open. Ask to stop any time.",
+  "locationTyped": "Type coordinates",
+  "locationLiveStop": "Stop live location",
+  "locationUnavailable": "Could not get your location. Allow location access and turn on location on the phone.",
+  "callOpenTelegram": "Call in Telegram",
+  "callOpenNote": "Opens this person in the official Telegram app, where the call button is. Cloudora itself cannot make calls.",
+  "callOpenFailed": "The official Telegram app could not be opened.",
+  "foldersManage": "Chat folders",
+  "foldersEmpty": "No folders yet. Folders group chats such as Work or Family and also show in the official Telegram apps.",
+  "folderCreate": "New folder",
+  "folderName": "Folder name (up to 12 letters)",
+  "folderPickChats": "Chats in this folder",
+  "folderDelete": "Delete",
+  "folderDeleteTitle": "Delete folder \"{name}\"?",
+  "@folderDeleteTitle": {"placeholders": {"name": {"type": "String"}}},
+  "folderDeleteBody": "The chats stay; only the folder goes away, on all your Telegram apps.",
+  "permissionsTitle": "What members can do",
+  "permSendMessages": "Send messages",
+  "permSendMedia": "Send photos, videos, files and voice",
+  "permSendPolls": "Send polls",
+  "permLinkPreviews": "Show link previews",
+  "permInvite": "Add members",
+  "permPin": "Pin messages",
+  "permChangeInfo": "Change group name and photo",
+  "folderMoveChat": "Folders",
+  "folderAddHere": "Add this chat to the folder",
+  "folderRemoveHere": "Take this chat out of the folder",
+  "dataControlsTitle": "Data and contacts",
+  "lowDataTitle": "Low-data mode",
+  "lowDataNote": "Stops automatic photo, video and file downloads on mobile data (including roaming). You can still tap to download. Uses Telegram's own \"low\" preset, so it also applies to your other Telegram apps.",
+  "contactsClear": "Delete uploaded contacts",
+  "contactsClearTitle": "Delete uploaded contacts?",
+  "contactsClearBody": "Removes phone-book contacts that were uploaded to Telegram by an app on your account. Your Telegram contact list is not changed.",
+  "contactsCleared": "Uploaded contacts were deleted.",
+  "contactsSyncNote": "Cloudora never uploads your phone book.",
+  "stickersAndGifs": "Stickers and GIFs",
+  "stickersTab": "Stickers",
+  "gifsTab": "Saved GIFs",
+  "stickersEmpty": "No still stickers here. Animated stickers cannot be shown yet.",
+  "gifsEmpty": "You have no saved GIFs. Save one in the official Telegram app and it will appear here.",
+  "disappearingPhoto": "Disappearing photo",
+  "disappearingNote": "One-to-one chats only. The receiver sees it once or for a few seconds.",
+  "disappearOnce": "View once",
+  "disappearSeconds": "{seconds} seconds",
+  "@disappearSeconds": {"placeholders": {"seconds": {"type": "int"}}},
+  "callIncoming": "Incoming call",
+  "callOutgoing": "Calling…",
+  "callConnecting": "Connecting…",
+  "callEnded": "Call ended",
+  "callDeclined": "Call declined",
+  "callMissedLabel": "Missed call",
+  "callFailedLabel": "Call failed",
+  "callAccept": "Answer",
+  "callDecline": "Decline",
+  "callHangUp": "End call",
+  "callMute": "Mute",
+  "callUnmute": "Unmute",
+  "callSpeakerOn": "Speaker",
+  "callSpeakerOff": "Earpiece",
+  "callEmojiNote": "If {name} sees the same four emoji, nobody is listening in.",
+  "callNoticeMic": "Allow the microphone to make or answer calls.",
+  "callNoticeStart": "The call could not be started.",
+  "callNoticeVersion": "This call needs a newer call engine than this app has.",
+  "callNoticeEngine": "The call connection failed.",
+  "chatCallVoice": "Voice call",
+  "@callEmojiNote": {"placeholders": {"name": {"type": "String"}}}
 }

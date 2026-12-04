@@ -154,14 +154,10 @@ void main() {
     };
 
     test('reads the send time from scheduling_state', () {
-      final m = mapScheduled(
-        msg(
-          state: {
-            '@type': 'messageSchedulingStateSendAtDate',
-            'send_date': 1800000000,
-          },
-        ),
-      )!;
+      final m = mapScheduled(msg(state: {
+        '@type': 'messageSchedulingStateSendAtDate',
+        'send_date': 1800000000,
+      }))!;
       expect(m.id, 77);
       expect(m.chatId, 5);
       expect(m.text, 'later');
@@ -176,15 +172,109 @@ void main() {
 
     test('"send when online" messages are not supported', () {
       expect(
-        mapScheduled(
-          msg(state: {'@type': 'messageSchedulingStateSendWhenOnline'}),
-        ),
+        mapScheduled(msg(state: {'@type': 'messageSchedulingStateSendWhenOnline'})),
         isNull,
       );
     });
 
     test('a message without ids is dropped', () {
       expect(mapScheduled({'content': {}}), isNull);
+    });
+  });
+
+  group('Phase 24 mapping', () {
+    test('reactions in the new and old TDLib shapes', () {
+      final fresh = mapReactions({
+        'reactions': [
+          {
+            'type': {'@type': 'reactionTypeEmoji', 'emoji': '👍'},
+            'total_count': 3,
+            'is_chosen': true,
+          },
+          {
+            'type': {'@type': 'reactionTypeCustomEmoji', 'custom_emoji_id': '1'},
+            'total_count': 2,
+          },
+          {
+            'type': {'@type': 'reactionTypeEmoji', 'emoji': '❤️'},
+            'total_count': 0,
+          },
+        ],
+      });
+      expect(fresh, hasLength(1));
+      expect(fresh.single.emoji, '👍');
+      expect(fresh.single.count, 3);
+      expect(fresh.single.mine, isTrue);
+      final old = mapReactions({
+        'reactions': [
+          {'reaction': '😂', 'total_count': 1, 'is_chosen': false},
+        ],
+      });
+      expect(old.single.emoji, '😂');
+      expect(old.single.mine, isFalse);
+      expect(mapReactions(null), isEmpty);
+    });
+
+    test('a message carries reactions and the pin flag', () {
+      final m = mapMessage({
+        'id': 1,
+        'chat_id': 2,
+        'is_pinned': true,
+        'interaction_info': {
+          'reactions': {
+            'reactions': [
+              {
+                'type': {'@type': 'reactionTypeEmoji', 'emoji': '🙏'},
+                'total_count': 1,
+                'is_chosen': true,
+              },
+            ],
+          },
+        },
+        'content': {
+          '@type': 'messageText',
+          'text': {'@type': 'formattedText', 'text': 'x'},
+        },
+      }, senderName: 'A')!;
+      expect(m.pinned, isTrue);
+      expect(m.reactions.single.emoji, '🙏');
+      expect(m.copyWith(text: 'y').reactions, hasLength(1));
+    });
+
+    test('chat draft, auto-delete and unread mark', () {
+      final chat = {
+        'id': 9,
+        'title': 'T',
+        'type': {'@type': 'chatTypePrivate', 'user_id': 5},
+        'positions': [
+          {'list': {'@type': 'chatListMain'}, 'order': '10', 'is_pinned': false},
+        ],
+        'draft_message': {
+          'input_message_text': {
+            'text': {'text': 'half written'},
+          },
+        },
+        'message_auto_delete_time': 86400,
+        'is_marked_as_unread': true,
+      };
+      final s = mapChat(chat, meId: 1)!;
+      expect(s.draft, 'half written');
+      expect(s.autoDeleteSeconds, 86400);
+      expect(s.markedUnread, isTrue);
+      expect(draftText(null), '');
+    });
+
+    test('an archived chat is read through the archive position', () {
+      final chat = {
+        'id': 9,
+        'title': 'T',
+        'type': {'@type': 'chatTypePrivate', 'user_id': 5},
+        'positions': [
+          {'list': {'@type': 'chatListArchive'}, 'order': '7', 'is_pinned': false},
+        ],
+      };
+      expect(mapChat(chat, meId: 1), isNull);
+      expect(mapChat(chat, meId: 1, listType: 'chatListArchive')!.order, 7);
     });
   });
 }

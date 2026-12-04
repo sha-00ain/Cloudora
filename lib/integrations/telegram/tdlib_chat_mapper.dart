@@ -37,11 +37,10 @@ DateTime _date(Object? seconds) =>
       );
     case 'messagePhoto':
       final photo = _map(content['photo']);
-      final sizes =
-          (photo?['sizes'] is List ? photo!['sizes'] as List : const [])
-              .map(_map)
-              .whereType<Map<String, dynamic>>()
-              .toList();
+      final sizes = (photo?['sizes'] is List ? photo!['sizes'] as List : const [])
+          .map(_map)
+          .whereType<Map<String, dynamic>>()
+          .toList();
       if (sizes.isEmpty) {
         return (kind: MessageKind.photo, text: caption(), attachment: null);
       }
@@ -86,9 +85,7 @@ DateTime _date(Object? seconds) =>
         text: caption(),
         attachment: ChatAttachment(
           fileId: id,
-          name: _str(v['file_name']).isEmpty
-              ? 'video.mp4'
-              : _str(v['file_name']),
+          name: _str(v['file_name']).isEmpty ? 'video.mp4' : _str(v['file_name']),
           size: _int(f?['size']) ?? 0,
           mime: _str(v['mime_type']),
           previewFileId: _int(_map(_map(v['thumbnail'])?['file'])?['id']),
@@ -153,25 +150,88 @@ DateTime _date(Object? seconds) =>
           previewFileId: _int(_map(_map(d['thumbnail'])?['file'])?['id']),
         ),
       );
-    case 'messageSticker':
-      final s = _map(content['sticker']);
+    case 'messagePoll':
+      final poll = _map(content['poll']);
+      final q = _str(_map(poll?['question'])?['text']).isNotEmpty
+          ? _str(_map(poll?['question'])?['text'])
+          : _str(poll?['question']);
+      final options = <String>[];
+      for (final o in poll?['options'] is List ? poll!['options'] as List : const []) {
+        final om = _map(o);
+        final t = _str(_map(om?['text'])?['text']).isNotEmpty
+            ? _str(_map(om?['text'])?['text'])
+            : _str(om?['text']);
+        final pct = _int(om?['vote_percentage']);
+        if (t.isNotEmpty) options.add(pct == null ? '• $t' : '• $t ($pct%)');
+      }
       return (
-        kind: MessageKind.sticker,
-        text: _str(s?['emoji']),
+        kind: MessageKind.text,
+        text: ['📊 $q', ...options].join('\n'),
         attachment: null,
       );
+    case 'messageLocation':
+      final loc = _map(content['location']);
+      final lat = loc?['latitude'];
+      final lng = loc?['longitude'];
+      return (
+        kind: MessageKind.text,
+        text: '📍 ${lat is num ? lat.toStringAsFixed(5) : ''}, ${lng is num ? lng.toStringAsFixed(5) : ''}',
+        attachment: null,
+      );
+    case 'messageVenue':
+      final v = _map(content['venue']);
+      final loc = _map(v?['location']);
+      final lat = loc?['latitude'];
+      final lng = loc?['longitude'];
+      return (
+        kind: MessageKind.text,
+        text:
+            '📍 ${_str(v?['title'])}\n${_str(v?['address'])}\n${lat is num ? lat.toStringAsFixed(5) : ''}, ${lng is num ? lng.toStringAsFixed(5) : ''}',
+        attachment: null,
+      );
+    case 'messageCall':
+      final video = content['is_video'] == true;
+      final secs = _int(content['duration']) ?? 0;
+      final reason = _map(content['discard_reason'])?['@type'];
+      final status = switch (reason) {
+        'callDiscardReasonMissed' => 'missed',
+        'callDiscardReasonDeclined' => 'declined',
+        'callDiscardReasonDisconnected' => 'disconnected',
+        _ => 'ended',
+      };
+      final mm = secs ~/ 60;
+      final ss = (secs % 60).toString().padLeft(2, '0');
+      return (
+        kind: MessageKind.text,
+        text: '${video ? '📹' : '📞'} ${video ? 'Video call' : 'Call'} ($status${secs > 0 ? ', $mm:$ss' : ''})',
+        attachment: null,
+      );
+    case 'messageContact':
+      final c = _map(content['contact']);
+      final name = '${_str(c?['first_name'])} ${_str(c?['last_name'])}'.trim();
+      return (
+        kind: MessageKind.text,
+        text: '👤 $name\n${_str(c?['phone_number'])}',
+        attachment: null,
+      );
+    case 'messageSticker':
+      final s = _map(content['sticker']);
+      return (kind: MessageKind.sticker, text: _str(s?['emoji']), attachment: null);
   }
   return (kind: MessageKind.other, text: '', attachment: null);
 }
 
 /// Position order and pin flag in the main chat list, or null when the chat is
 /// not in it (archived, hidden).
-({int order, bool pinned})? mainPosition(Object? positions) {
+({int order, bool pinned})? mainPosition(
+  Object? positions, {
+  String listType = 'chatListMain',
+}) {
   if (positions is! List) return null;
   for (final p in positions) {
     final m = _map(p);
     final list = _map(m?['list']);
-    if (m != null && list?['@type'] == 'chatListMain') {
+    if (m != null && list?['@type'] == listType) {
       final order = _order(m['order']);
       if (order == 0) return null;
       return (order: order, pinned: m['is_pinned'] == true);
@@ -186,17 +246,17 @@ ChatSummary? mapChat(
   Map<String, dynamic> chat, {
   required int? meId,
   bool requireMainList = true,
+  String listType = 'chatListMain',
 }) {
   final type = _map(chat['type']);
   final id = _int(chat['id']);
   if (type == null || id == null) return null;
   ChatKind kind;
   var canSend = true;
+  var secret = false;
   switch (type['@type']) {
     case 'chatTypePrivate':
-      kind = _int(type['user_id']) == meId
-          ? ChatKind.savedMessages
-          : ChatKind.person;
+      kind = _int(type['user_id']) == meId ? ChatKind.savedMessages : ChatKind.person;
     case 'chatTypeBasicGroup':
       kind = ChatKind.group;
     case 'chatTypeSupergroup':
@@ -206,10 +266,13 @@ ChatSummary? mapChat(
       } else {
         kind = ChatKind.group;
       }
+    case 'chatTypeSecret':
+      kind = ChatKind.person;
+      secret = true;
     default:
-      return null; // secret chats are not supported
+      return null; // other chat types are not supported
   }
-  final position = mainPosition(chat['positions']);
+  final position = mainPosition(chat['positions'], listType: listType);
   if (position == null && requireMainList) return null;
   final last = _map(chat['last_message']);
   final content = last == null ? null : mapContent(last['content']);
@@ -227,7 +290,37 @@ ChatSummary? mapChat(
     order: position?.order ?? 0,
     avatarFileId: _int(_map(_map(chat['photo'])?['small'])?['id']),
     canSend: canSend,
+    draft: draftText(chat['draft_message']),
+    autoDeleteSeconds: _int(chat['message_auto_delete_time']) ?? 0,
+    markedUnread: chat['is_marked_as_unread'] == true,
+    secret: secret,
+    userId: (secret || kind == ChatKind.person) ? _int(type['user_id']) : null,
   );
+}
+
+/// Text of a TDLib `draftMessage`, or '' when there is none.
+String draftText(Object? draft) {
+  final input = _map(_map(draft)?['input_message_text']);
+  return _str(_map(input?['text'])?['text']);
+}
+
+/// Reactions of a TDLib `messageInteractionInfo` (new and old TDLib shapes).
+List<MessageReaction> mapReactions(Object? interactionInfo) {
+  final raw = _map(interactionInfo)?['reactions'];
+  final list = raw is List ? raw : (_map(raw)?['reactions'] is List ? _map(raw)!['reactions'] as List : const []);
+  final out = <MessageReaction>[];
+  for (final r in list) {
+    final m = _map(r);
+    if (m == null) continue;
+    final type = _map(m['type']);
+    final emoji = type?['@type'] == 'reactionTypeEmoji'
+        ? _str(type?['emoji'])
+        : _str(m['reaction']); // old TDLib: a plain emoji string
+    final count = _int(m['total_count']) ?? 0;
+    if (emoji.isEmpty || count <= 0) continue;
+    out.add(MessageReaction(emoji: emoji, count: count, mine: m['is_chosen'] == true));
+  }
+  return out;
 }
 
 /// Maps a TDLib `message`; [senderName] is resolved by the caller.
@@ -247,14 +340,14 @@ ChatMessage? mapMessage(Map<String, dynamic> m, {required String senderName}) {
     kind: content.kind,
     text: content.text,
     attachment: content.attachment,
-    replyToId: reply?['@type'] == 'messageReplyToMessage'
-        ? _int(reply?['message_id'])
-        : null,
+    replyToId: reply?['@type'] == 'messageReplyToMessage' ? _int(reply?['message_id']) : null,
     state: sending == 'messageSendingStateFailed'
         ? SendState.failed
         : sending == 'messageSendingStatePending'
         ? SendState.sending
         : SendState.sent,
+    reactions: mapReactions(m['interaction_info']),
+    pinned: m['is_pinned'] == true,
   );
 }
 

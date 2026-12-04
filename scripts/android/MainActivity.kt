@@ -4,10 +4,12 @@ import android.content.ClipData
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.provider.OpenableColumns
-import io.flutter.embedding.android.FlutterActivity
+import android.view.WindowManager
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
@@ -21,7 +23,7 @@ import java.io.FileOutputStream
  * channel. Dart then uploads them like any other local file.
  * Installed by scripts/ci/generate_platforms.sh (replaces the generated file).
  */
-class MainActivity : FlutterActivity() {
+class MainActivity : FlutterFragmentActivity() {
     private var channel: MethodChannel? = null
     private var dartReady = false
     private val pending = mutableListOf<String>()
@@ -78,6 +80,57 @@ class MainActivity : FlutterActivity() {
                             mediaResult = result
                             requestPermissions(mediaPermissions(), mediaRequestCode)
                         }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        // Screenshot block (lib/data/io/screen_protection.dart): FLAG_SECURE on our own window.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "cloudora/window")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "setSecure" -> {
+                        val secure = call.argument<Boolean>("secure") ?: false
+                        runOnUiThread {
+                            if (secure) {
+                                window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                            } else {
+                                window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                            }
+                            result.success(true)
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        // Voice calls (lib/data/io/call_platform.dart): foreground service and audio route.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "cloudora/call")
+            .setMethodCallHandler { call, result ->
+                val audio = getSystemService(AUDIO_SERVICE) as AudioManager
+                when (call.method) {
+                    "begin" -> {
+                        val intent = Intent(this, CallService::class.java)
+                            .putExtra(CallService.EXTRA_TITLE, call.argument<String>("title") ?: "Call")
+                        if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
+                        audio.mode = AudioManager.MODE_IN_COMMUNICATION
+                        result.success(true)
+                    }
+                    "end" -> {
+                        startService(Intent(this, CallService::class.java).setAction(CallService.ACTION_STOP))
+                        audio.isSpeakerphoneOn = false
+                        audio.mode = AudioManager.MODE_NORMAL
+                        result.success(true)
+                    }
+                    "setSpeaker" -> {
+                        audio.isSpeakerphoneOn = call.argument<Boolean>("on") ?: false
+                        result.success(true)
+                    }
+                    "requestNotifications" -> {
+                        if (Build.VERSION.SDK_INT >= 33 &&
+                            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                        ) {
+                            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4712)
+                        }
+                        result.success(true)
                     }
                     else -> result.notImplemented()
                 }

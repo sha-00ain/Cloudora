@@ -18,9 +18,12 @@ import '../features/backup/backup_hub.dart';
 import '../features/files/drive_inbox.dart';
 import '../features/auth/auth_controller.dart';
 import '../features/auth/auth_flow.dart';
+import '../features/calls/call_controller.dart';
+import '../features/calls/call_host.dart';
 import '../features/files/file_picker_port.dart';
 import '../features/files/files_services.dart';
 import '../features/files/share_intake.dart';
+import '../data/io/screen_protection.dart';
 import '../features/settings/settings_controller.dart';
 import '../features/settings/settings_store.dart';
 import '../l10n/app_localizations.dart';
@@ -34,6 +37,7 @@ class CloudoraApp extends StatefulWidget {
     required this.gateway,
     this.filesFactory,
     this.chatFactory,
+    this.calls,
     this.privacyFactory,
     this.accounts,
     this.profileFactory,
@@ -55,6 +59,9 @@ class CloudoraApp extends StatefulWidget {
   final AuthGateway gateway;
   final FilesServicesFactory? filesFactory;
   final ChatGatewayFactory? chatFactory;
+
+  /// Voice calls; `null` when this edition or build has none.
+  final CallController? calls;
   final PrivacyGatewayFactory? privacyFactory;
   final AccountsController? accounts;
   final ProfileGatewayFactory? profileFactory;
@@ -81,6 +88,7 @@ class _CloudoraAppState extends State<CloudoraApp> {
   late final AuthController _auth = AuthController(widget.gateway);
   late final SettingsController _settings = SettingsController(
     store: widget.settingsStore,
+    protection: const ScreenProtection(),
   );
 
   @override
@@ -105,6 +113,7 @@ class _CloudoraAppState extends State<CloudoraApp> {
       settings: _settings,
       filesFactory: widget.filesFactory,
       chatFactory: widget.chatFactory,
+      calls: widget.calls,
       privacyFactory: widget.privacyFactory,
       accounts: widget.accounts,
       profileFactory: widget.profileFactory,
@@ -123,15 +132,26 @@ class _CloudoraAppState extends State<CloudoraApp> {
         builder: (context, _) => MaterialApp(
           onGenerateTitle: (context) => AppEdition.current.title,
           debugShowCheckedModeBanner: false,
-          theme: CloudoraTheme.light(),
-          darkTheme: CloudoraTheme.dark(amoled: _settings.amoled),
-          highContrastTheme: CloudoraTheme.light(highContrast: true),
+          theme: CloudoraTheme.light(accent: _settings.accent),
+          darkTheme: CloudoraTheme.dark(
+            amoled: _settings.amoled,
+            accent: _settings.accent,
+          ),
+          highContrastTheme: CloudoraTheme.light(
+            highContrast: true,
+            accent: _settings.accent,
+          ),
           highContrastDarkTheme: CloudoraTheme.dark(
             highContrast: true,
             amoled: _settings.amoled,
+            accent: _settings.accent,
           ),
           builder: (context, child) {
             var content = child ?? const SizedBox.shrink();
+            final calls = widget.calls;
+            if (calls != null) {
+              content = CallHost(controller: calls, child: content);
+            }
             final lock = widget.passcode;
             if (lock != null) {
               content = AppLockGate(service: lock, child: content);

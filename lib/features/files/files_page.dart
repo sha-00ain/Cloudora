@@ -11,6 +11,7 @@ import '../../domain/connectivity/connection_monitor.dart';
 import '../../domain/index/file_categories.dart';
 import '../../domain/index/file_query.dart';
 import '../../domain/index/index_models.dart';
+import '../../domain/index/integrity.dart';
 import '../../domain/index/tags.dart';
 import '../../domain/preview/file_preview_service.dart';
 import '../../l10n/app_localizations.dart';
@@ -20,11 +21,19 @@ import 'drive_home.dart';
 import 'drive_tools_pages.dart';
 import 'file_preview_page.dart';
 import 'file_thumb.dart';
+import 'folder_rules_page.dart';
+import 'import_page.dart';
+import 'url_upload.dart';
+import 'zip_actions.dart';
+import '../../data/io/zip_tool.dart';
+import 'integrity_page.dart';
 import 'music_controller.dart';
 import 'music_page.dart';
 import 'share_dialog.dart';
 import 'files_controller.dart';
 import 'transfers_sheet.dart';
+import 'vault_actions.dart';
+import '../../data/io/vault_cipher.dart';
 
 /// The Files tab: virtual folders, uploads and downloads.
 class FilesPage extends StatefulWidget {
@@ -258,8 +267,7 @@ class _FilesPageState extends State<FilesPage> {
         title: Text(l.moveToTitle),
         children: [
           SimpleDialogOption(
-            onPressed: () =>
-                Navigator.of(context).pop(const _FolderChoice(null)),
+            onPressed: () => Navigator.of(context).pop(const _FolderChoice(null)),
             child: Text(l.filesRoot),
           ),
           for (final f in all)
@@ -529,9 +537,9 @@ class _FilesPageState extends State<FilesPage> {
             if (_dragging)
               IgnorePointer(
                 child: ColoredBox(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.primary.withValues(alpha: 0.12),
+                  color: Theme.of(context).colorScheme.primary.withValues(
+                    alpha: 0.12,
+                  ),
                   child: Center(
                     child: Chip(
                       avatar: const Icon(Icons.upload_file),
@@ -636,30 +644,30 @@ class _FilesPageState extends State<FilesPage> {
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: box.maxHeight),
           child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(Gaps.lg),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.folder_open_outlined,
-                    size: 56,
-                    color: theme.colorScheme.outline,
-                  ),
-                  const SizedBox(height: Gaps.sm),
-                  Text(
-                    folderView ? l.filesEmptyTitle : l.noResultsTitle,
-                    style: theme.textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: Gaps.xs),
-                  Text(
-                    folderView ? l.filesEmptyHint : l.noResultsHint,
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
+      child: Padding(
+        padding: const EdgeInsets.all(Gaps.lg),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.folder_open_outlined,
+              size: 56,
+              color: theme.colorScheme.outline,
             ),
-          ),
+            const SizedBox(height: Gaps.sm),
+            Text(
+              folderView ? l.filesEmptyTitle : l.noResultsTitle,
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: Gaps.xs),
+            Text(
+              folderView ? l.filesEmptyHint : l.noResultsHint,
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    ),
         ),
       ),
     );
@@ -773,6 +781,24 @@ class _FilesPageState extends State<FilesPage> {
               if (v == 'music') {
                 _openMusic();
               }
+              if (v == 'imports') {
+                _openTool(ImportPage(controller: c));
+              }
+              if (v == 'integrity') {
+                _openTool(IntegrityPage(controller: c));
+              }
+              if (v == 'vault') {
+                _addToVault();
+              }
+              if (v == 'rules') {
+                _openTool(FolderRulesPage(controller: c));
+              }
+              if (v == 'url') {
+                _uploadFromUrl();
+              }
+              if (v == 'zip') {
+                _compressToZip();
+              }
             },
             itemBuilder: (context) => [
               if (c.inFolderView)
@@ -784,6 +810,14 @@ class _FilesPageState extends State<FilesPage> {
               PopupMenuItem(value: 'storage', child: Text(l.toolsStorageTitle)),
               PopupMenuItem(value: 'duplicates', child: Text(l.toolsDupTitle)),
               PopupMenuItem(value: 'music', child: Text(l.musicTitle)),
+              if (c.services.imports != null)
+                PopupMenuItem(value: 'imports', child: Text(l.importTitle)),
+              PopupMenuItem(value: 'integrity', child: Text(l.integrityTitle)),
+              PopupMenuItem(value: 'vault', child: Text(l.vaultAdd)),
+              PopupMenuItem(value: 'url', child: Text(l.urlTitle)),
+              PopupMenuItem(value: 'zip', child: Text(l.zipCompress)),
+              if (c.services.rules != null)
+                PopupMenuItem(value: 'rules', child: Text(l.rulesTitle)),
               PopupMenuItem(value: 'cache', child: Text(l.storageCacheTitle)),
               PopupMenuItem(value: 'keys', child: Text(l.shortcutsTitle)),
             ],
@@ -813,6 +847,245 @@ class _FilesPageState extends State<FilesPage> {
       MusicPage(
         controller: MusicController(tracks: tracks, open: c.openPreview),
       ),
+    );
+  }
+
+  late final VaultActions _vault = VaultActions(c);
+  late final UrlUpload _url = UrlUpload(c);
+  late final ZipActions _zip = ZipActions(c);
+
+  Future<void> _compressToZip() async {
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final List<String> paths;
+    try {
+      paths = await c.picker.pickFiles();
+    } on Object {
+      return;
+    }
+    if (paths.isEmpty || !mounted) return;
+    final now = DateTime.now();
+    String two(int n) => n.toString().padLeft(2, '0');
+    final name = 'Cloudora-${now.year}${two(now.month)}${two(now.day)}-${two(now.hour)}${two(now.minute)}.zip';
+    messenger.showSnackBar(SnackBar(content: Text(l.zipCompressing)));
+    try {
+      final n = await _zip.compressAndUpload(paths, name);
+      messenger.showSnackBar(SnackBar(content: Text(l.zipQueued(n))));
+    } on ZipException {
+      messenger.showSnackBar(SnackBar(content: Text(l.zipTooLarge)));
+    } on Object {
+      messenger.showSnackBar(SnackBar(content: Text(l.zipFailed)));
+    }
+  }
+
+  Future<void> _extractSelected() async {
+    final files = c.selectedFiles;
+    if (files.length != 1) return;
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    c.selection.clear();
+    messenger.showSnackBar(SnackBar(content: Text(l.zipExtracting)));
+    final r = await _zip.extract(files.single);
+    final text = switch (r) {
+      ZipExtracted(:final path, :final count) => l.zipExtracted(count, path),
+      ZipExtractFailed(failure: ZipFailure.tooLarge) => l.zipTooLarge,
+      ZipExtractFailed(failure: ZipFailure.tooManyFiles) => l.zipTooMany,
+      ZipExtractFailed(failure: ZipFailure.notZip) => l.zipNotZip,
+      ZipExtractFailed(failure: ZipFailure.unsafe) => l.zipUnsafe,
+      ZipExtractFailed() => l.zipFailed,
+    };
+    messenger.showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<void> _uploadFromUrl() async {
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final text = TextEditingController();
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l.urlTitle),
+        content: TextField(
+          key: const Key('url-field'),
+          controller: text,
+          autofocus: true,
+          keyboardType: TextInputType.url,
+          decoration: InputDecoration(
+            hintText: 'https://…',
+            helperText: l.urlNote,
+            helperMaxLines: 3,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            key: const Key('url-go'),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l.urlStart),
+          ),
+        ],
+      ),
+    );
+    if (go != true) return;
+    messenger.showSnackBar(SnackBar(content: Text(l.urlDownloading)));
+    final r = await _url.start(text.text);
+    final msg = switch (r) {
+      UrlUploadResult.started => l.urlQueued,
+      UrlUploadResult.badUrl => l.urlBad,
+      UrlUploadResult.http => l.urlHttp,
+      UrlUploadResult.tooLarge => l.urlTooLarge,
+      UrlUploadResult.network => l.urlNetwork,
+    };
+    messenger.showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  /// Asks for a password. [confirm] adds a second field that must match.
+  Future<String?> _askPassword({required String title, bool confirm = false}) {
+    final l = AppLocalizations.of(context);
+    final first = TextEditingController();
+    final second = TextEditingController();
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) {
+          final mismatch = confirm && second.text.isNotEmpty && first.text != second.text;
+          final ok = first.text.isNotEmpty && (!confirm || first.text == second.text);
+          return AlertDialog(
+            title: Text(title),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (confirm)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text(l.vaultWarning),
+                  ),
+                TextField(
+                  key: const Key('vault-password'),
+                  controller: first,
+                  obscureText: true,
+                  autofocus: true,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(labelText: l.vaultPassword),
+                ),
+                if (confirm)
+                  TextField(
+                    key: const Key('vault-password-confirm'),
+                    controller: second,
+                    obscureText: true,
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      labelText: l.vaultPasswordAgain,
+                      errorText: mismatch ? l.vaultMismatch : null,
+                    ),
+                  ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(l.cancel),
+              ),
+              FilledButton(
+                key: const Key('vault-confirm'),
+                onPressed: ok ? () => Navigator.pop(ctx, first.text) : null,
+                child: Text(l.vaultContinue),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _addToVault() async {
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final List<String> paths;
+    try {
+      paths = await c.picker.pickFiles();
+    } on Object {
+      return;
+    }
+    if (paths.isEmpty || !mounted) return;
+    final password = await _askPassword(title: l.vaultAdd, confirm: true);
+    if (password == null) return;
+    messenger.showSnackBar(SnackBar(content: Text(l.vaultEncrypting)));
+    try {
+      final n = await _vault.encryptAndUpload(paths, password);
+      messenger.showSnackBar(SnackBar(content: Text(l.vaultQueued(n))));
+    } on Object {
+      messenger.showSnackBar(SnackBar(content: Text(l.vaultFailed)));
+    }
+  }
+
+  Future<void> _decryptSelected() async {
+    final files = c.selectedFiles;
+    if (files.length != 1) return;
+    final file = files.single;
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final password = await _askPassword(title: l.vaultDecrypt);
+    if (password == null) return;
+    c.selection.clear();
+    messenger.showSnackBar(SnackBar(content: Text(l.vaultDecrypting)));
+    final result = await _vault.decrypt(file, password);
+    final text = switch (result) {
+      VaultDecrypted(:final path) => l.vaultSaved(path),
+      VaultDecryptFailed(failure: VaultFailure.wrongPasswordOrDamaged) =>
+        l.vaultWrongPassword,
+      VaultDecryptFailed(failure: VaultFailure.notVault) => l.vaultNotVault,
+      VaultDecryptFailed(failure: VaultFailure.unsupportedVersion) =>
+        l.vaultNewerVersion,
+      VaultDecryptFailed(failure: VaultFailure.truncated) => l.vaultTruncated,
+      VaultDecryptFailed() => l.vaultFailed,
+    };
+    messenger.showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<void> _editNote() async {
+    final notes = c.services.notes;
+    final files = c.selectedFiles;
+    if (notes == null || files.length != 1) return;
+    final file = files.single;
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final text = TextEditingController(text: await notes.read(file.id));
+    if (!mounted) return;
+    final save = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l.noteTitle(file.name)),
+        content: TextField(
+          key: const Key('note-field'),
+          controller: text,
+          autofocus: true,
+          maxLines: 6,
+          maxLength: FileNotes.maxLength,
+          decoration: InputDecoration(hintText: l.noteHint),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            key: const Key('note-save'),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l.noteSave),
+          ),
+        ],
+      ),
+    );
+    final value = text.text;
+    text.dispose();
+    if (save != true) return;
+    final stored = await notes.write(file.id, value);
+    messenger.showSnackBar(
+      SnackBar(content: Text(stored.isEmpty ? l.noteRemoved : l.noteSaved)),
     );
   }
 
@@ -870,12 +1143,18 @@ class _FilesPageState extends State<FilesPage> {
                     _addTag(const [], selection: true);
                   case 'move':
                     _moveSelected();
+                  case 'note':
+                    _editNote();
                   case 'rename':
                     _openTool(
                       BulkRenamePage(controller: c, files: c.selectedFiles),
                     );
                   case 'download':
                     c.downloadSelected();
+                  case 'decrypt':
+                    _decryptSelected();
+                  case 'extract':
+                    _extractSelected();
                   case 'share':
                     shareFlow(context, c, fileIds: c.selection.toList());
                   case 'forget':
@@ -887,14 +1166,16 @@ class _FilesPageState extends State<FilesPage> {
                 if (!inTrash) ...[
                   PopupMenuItem(value: 'tag', child: Text(l.addTagLabel)),
                   PopupMenuItem(value: 'move', child: Text(l.moveLabel)),
-                  PopupMenuItem(
-                    value: 'rename',
-                    child: Text(l.toolsRenameTitle),
-                  ),
-                  PopupMenuItem(
-                    value: 'download',
-                    child: Text(l.downloadLabel),
-                  ),
+                  PopupMenuItem(value: 'rename', child: Text(l.toolsRenameTitle)),
+                  if (c.selectedFiles.length == 1 && c.services.notes != null)
+                    PopupMenuItem(value: 'note', child: Text(l.noteMenu)),
+                  PopupMenuItem(value: 'download', child: Text(l.downloadLabel)),
+                  if (c.selectedFiles.length == 1 &&
+                      ZipActions.isZipName(c.selectedFiles.single.name))
+                    PopupMenuItem(value: 'extract', child: Text(l.zipExtract)),
+                  if (c.selectedFiles.length == 1 &&
+                      VaultCipher.isVaultName(c.selectedFiles.single.name))
+                    PopupMenuItem(value: 'decrypt', child: Text(l.vaultDecrypt)),
                   if (c.canShare)
                     PopupMenuItem(value: 'share', child: Text(l.shareLabel)),
                 ],
@@ -944,30 +1225,30 @@ class _FilesPageState extends State<FilesPage> {
                   child: SizedBox(
                     width: 150,
                     child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        FileThumb(
-                          service: c.services.thumbnails,
-                          file: f,
-                          size: 64,
-                          fallback: Icon(_iconFor(f), size: 40),
-                        ),
-                        const SizedBox(height: Gaps.xs),
-                        Text(
-                          f.name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                        ),
-                        Text(
-                          f.state == FileState.missing
-                              ? l.fileMissingBadge
-                              : formatBytes(f.size),
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                        if (f.starred) const Icon(Icons.star, size: 16),
-                      ],
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    FileThumb(
+                      service: c.services.thumbnails,
+                      file: f,
+                      size: 64,
+                      fallback: Icon(_iconFor(f), size: 40),
                     ),
+                    const SizedBox(height: Gaps.xs),
+                    Text(
+                      f.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                    ),
+                    Text(
+                      f.state == FileState.missing
+                          ? l.fileMissingBadge
+                          : formatBytes(f.size),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    if (f.starred) const Icon(Icons.star, size: 16),
+                  ],
+                ),
                   ),
                 ),
               ),

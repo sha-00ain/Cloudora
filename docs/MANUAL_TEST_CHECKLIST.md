@@ -216,3 +216,62 @@ starred (*) items once in Bangla.
 5. Scheduled messages: type text, tap the clock, pick a time two minutes ahead: "Scheduled for ..." appears. Close the app completely; at that time the message arrives (check the other device). The header "scheduled" button lists pending messages; delete one and confirm it is gone in the official app too.
 6. A time less than a minute ahead or past is refused with a message; channels (read-only) show no clock button.
 
+
+## Phases 21 to 23 - import, integrity, notes, vault, protection, URL upload, rules
+1. Import: Drive -> More -> Import -> Add; pick a channel that has documents. After the scan `Imported/<name>` holds them; they open and download. Add a document in that chat, pull to refresh: it appears. Remove the source: the rows go, the chat is untouched. The Cloudora storage chat is not offered.
+2. Delete forever on an imported file does nothing on Telegram (check the chat). On a normal Drive file it deletes the message as before.
+3. Integrity: delete one Drive file's message in the official app, More -> Integrity -> Check now: it is listed as missing; "Remove from list" removes only the local row.
+4. Notes: select one file -> Note; text is kept after restart; an empty note removes it.
+5. Vault: More -> Add to encrypted vault, pick a file, password twice (a mismatch blocks Continue). A `.cvault` file uploads; the original is unchanged. Select it -> Decrypt a copy: wrong password gives "Wrong password..." and no file; the right one saves the original in the download folder; a second decrypt does not overwrite (`name (1)`). Test one file over 5 MB. On a second device with the same password it also opens.
+6. Passcode page: Lock now locks at once. Set a decoy passcode (it cannot equal the passcode). Lock, open with the decoy: hidden chats are not shown, the eye button and decoy settings are absent. Open with the real passcode: everything is back.
+7. Chats: long-press a chat -> Hide chat; it leaves the list and the unread badge. Eye button -> passcode -> it shows; Lock now hides it again. Unhide from the long-press menu.
+8. Upload from a link: a public PDF link uploads under its own name; a 404 link, a `ftp://` link and a text that is not a link show clear messages.
+9. Transfers sheet: Pause queue with 3 queued uploads: running ones finish, no new one starts; Resume starts them. Set "At a time" to 1 and 4; the choice is still there after restart.
+10. Folder rules: add `pdf` -> `Documents/PDF`, press Apply: top-level PDFs move, files already in folders stay. Rules survive a restart.
+
+## Phases 24 and 25 - chat completion, ZIP, accent
+1. Message menu: tap a quick reaction; the chip appears with a count; tapping it again removes it; choosing another emoji replaces yours. In a channel you cannot post in, the reaction row is absent.
+2. Forward a message to another chat; check the chat in the official app. Pin a message (in a chat where you may): the pin mark shows; unpin works. In a chat where pinning is not allowed a message says Telegram did not allow it.
+3. Long-press a chat -> Archive: it leaves the list; the archive button above the list opens it; the restore button moves it back. Mark as unread shows a dot; Mark as read removes it.
+4. Chat menu (three dots): Auto-delete -> 1 day (check in the official app); Clear history for me; in a private chat Clear for everyone. Export chat -> text and HTML: open both files and compare with the chat; a chat with more than 5000 messages says it was cut.
+5. Type text in a chat, leave without sending: the list shows "Draft:"; the draft appears in the official app. Send it: the draft goes.
+6. Search in a chat: tap Photos / Links with an empty query; results match. Send yourself `https://bit.ly/x`, `http://1.2.3.4/` and a file named `setup.exe`: each shows a warning.
+7. Privacy and security -> Proxy: add a proxy you control; it shows "In use"; switch off; remove. A wrong server shows no crash.
+8. Drive: More -> Compress files to ZIP: pick two files; a `.zip` uploads. Select a ZIP in Drive -> Extract ZIP: a folder with the files appears in the download folder. A ZIP with `../` entries (made by hand) extracts nothing and says so.
+9. Appearance: pick each accent colour; the app recolours in light, dark and true black; Default restores the edition colour; it survives a restart.
+
+## Phases 26 to 31 - chat extras, groups, bots, secret chats, screenshot block
+1. Long-press a message with text -> Translate: a dialog shows the translation in the app language. If Telegram refuses (limits), a clear message appears.
+2. Long-press a message -> Save to Saved Messages: it appears in Saved Messages in the official app.
+3. Type text, three dots -> Repeating scheduled message: pick a date and time, Every day, 3 times. The scheduled list shows three entries on three days at the same clock time; delete one; the official app agrees.
+4. Three dots -> Poll: needs a question and two options. Send an anonymous poll, then one with several answers; check both in the official app. In a channel you cannot post in, the entry is absent.
+5. Three dots -> Contact card: send a name and number; the chat shows "👤 name / number". Received polls, locations and venues show as text.
+6. Privacy and security -> Notifications by chat type: switch Groups off; a new group message is silent; the official app shows the same default. A chat you muted by hand stays muted. A failed save puts the switch back.
+7. In a group: three dots -> Group info. Members list, search works. As admin: rename, description, slow mode (check in the official app), Create invite link (copied). Long-press a normal member -> Remove from group (they can be re-added) and Ban. Owners and admins have no menu. As a plain member none of the admin tools show. Leave asks first and closes the chat.
+8. In a channel you do not own: Group info shows a note that the member list is for admins only; Leave works.
+9. Open a chat with a bot (for example @BotFather): the terminal button lists its commands; picking one fills the message box with `/command `.
+10. Contacts: long-press a contact -> Start secret chat. The chat shows a lock; forward, reactions, pin and the clock button are missing. Open the official app on the same phone: the secret chat exists. It is not on other devices (Telegram rule).
+11. Android: Privacy and security -> Hide app in screenshots: take a screenshot (blocked or black), open the recent-apps screen (blank preview). Switch off: both work. After a restart the choice is kept and active. On Windows the switch is not shown.
+12. Poll creation shows the poll as a poll in the official app. If it fails with an error about the question format, tell the developer: this is the TDLib 1.8.69 shape that could not be checked without a device.
+
+## Second round - report, Wi-Fi only, voice, fingerprint, admin, location, read aloud
+1. Chat menu -> Report chat: Telegram's options appear; pick one; if asked, type details; "Thank you..." appears. Long-press a received message -> Report message: same, for that message. Own messages have no Report. Stop half-way: nothing is sent.
+2. Transfers sheet -> Wi-Fi only on, switch Wi-Fi off (mobile data): a new upload stays queued ("Waiting for Wi-Fi"); Wi-Fi on: it starts; off again while one runs: the running one finishes. The choice survives a restart. On a phone that cannot tell, the chip is absent.
+3. Android: record a voice message (microphone button): first time the permission prompt appears; stop sends it; the official app plays it. Cancel (bin) sends nothing; a 0-second tap says too short. If sending fails with a format error, tell the developer (Ogg Opus support differs by phone, Android 10+ expected).
+4. Android: Passcode page -> Unlock with fingerprint: the system prompt appears; wrong finger keeps it off. Lock now: the prompt shows on the lock screen; success opens the app; the button and the passcode still work. With a decoy set, the fingerprint opens the real mode. After 5 wrong passcodes the fingerprint is refused until the wait ends. If the prompt never appears, tell the developer (AppCompat theme patch).
+5. In a group where you are owner/admin with promote right: long-press a member -> Make admin; the role label changes; check in the official app. Long-press an admin -> Remove admin rights. Owners have no menu.
+6. Three dots -> Location: wrong numbers (95 latitude) keep Send disabled; valid numbers send a map pin that the official app shows.
+7. Long-press a text message -> Read aloud: the phone speaks in the app language; with no voice installed a hint appears.
+8. A call made from the official app shows in the chat as "Call (ended, 2:05)" / "(missed)".
+
+9. Export a chat -> PDF: open the file; Bangla text must look correct (joined letters).
+10. Chats -> Folders: create, rename, pick chats, delete; check in the official app. Chat action -> Folder adds/removes.
+11. Group info -> Member permissions (admin): toggle, save, check in the official app.
+12. Privacy and security -> Data controls: Low-data on/off (official app's auto-download changes); Clear imported contacts.
+13. More -> Stickers: send a sticker and a GIF; the official app shows them.
+14. More -> Location: "Here" asks permission and sends a pin; Live 15 min updates while the app is open and Stop (top bar) ends it.
+15. Private chat -> More -> Disappearing photo: the receiver sees a timer photo. Not offered in secret chats.
+16. Person chat -> More -> Call in Telegram: official app opens that profile.
+17. Install both editions: launcher icons differ (teal Drive, blue full).
+18. (Only for a build made with `with_calls`.) Chat menu -> Voice call between two phones: ring, answer, hear both ways, mute, speaker, background (notification shown), hang up from each side, emoji identical on both screens.
+19. Missed / declined call: the caller sees the right label. Microphone refused: a notice, no call.

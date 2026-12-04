@@ -1,5 +1,8 @@
 enum ChatKind { person, group, channel, savedMessages }
 
+/// Which kind of chats a notification default applies to.
+enum NotifyScope { privateChats, groups, channels }
+
 enum MessageKind { text, photo, video, audio, voice, document, sticker, other }
 
 enum SendState { sent, sending, failed }
@@ -19,11 +22,32 @@ final class ChatSummary {
     required this.order,
     required this.avatarFileId,
     required this.canSend,
+    this.draft = '',
+    this.autoDeleteSeconds = 0,
+    this.markedUnread = false,
+    this.secret = false,
+    this.userId,
   });
 
   final int id;
   final String title;
+
+  /// An end-to-end encrypted secret chat (tied to this device).
+  final bool secret;
+
+  /// The other person's user id in a private or secret chat.
+  final int? userId;
   final ChatKind kind;
+
+  /// Unsent text left in the message box (kept by Telegram, so it follows
+  /// the account to other devices).
+  final String draft;
+
+  /// Telegram's auto-delete timer for the chat in seconds; 0 = off.
+  final int autoDeleteSeconds;
+
+  /// The user marked the chat as unread by hand.
+  final bool markedUnread;
 
   /// What the newest message is (for the "Photo" style label) and its text.
   final MessageKind? lastKind;
@@ -81,7 +105,15 @@ final class ChatMessage {
     this.attachment,
     this.replyToId,
     this.state = SendState.sent,
+    this.reactions = const [],
+    this.pinned = false,
   });
+
+  /// Emoji reactions with their counts, most used first.
+  final List<MessageReaction> reactions;
+
+  /// Pinned in its chat.
+  final bool pinned;
 
   final int id;
   final int chatId;
@@ -96,20 +128,72 @@ final class ChatMessage {
   final int? replyToId;
   final SendState state;
 
-  ChatMessage copyWith({int? id, SendState? state, String? text}) =>
-      ChatMessage(
-        id: id ?? this.id,
-        chatId: chatId,
-        senderName: senderName,
-        outgoing: outgoing,
-        date: date,
-        kind: kind,
-        text: text ?? this.text,
-        attachment: attachment,
-        replyToId: replyToId,
-        state: state ?? this.state,
-      );
+  ChatMessage withReactions(List<MessageReaction> r) => ChatMessage(
+    id: id,
+    chatId: chatId,
+    senderName: senderName,
+    outgoing: outgoing,
+    date: date,
+    kind: kind,
+    text: text,
+    attachment: attachment,
+    replyToId: replyToId,
+    state: state,
+    reactions: r,
+    pinned: pinned,
+  );
+
+  ChatMessage withPinned(bool value) => ChatMessage(
+    id: id,
+    chatId: chatId,
+    senderName: senderName,
+    outgoing: outgoing,
+    date: date,
+    kind: kind,
+    text: text,
+    attachment: attachment,
+    replyToId: replyToId,
+    state: state,
+    reactions: reactions,
+    pinned: value,
+  );
+
+  ChatMessage copyWith({int? id, SendState? state, String? text}) => ChatMessage(
+    id: id ?? this.id,
+    chatId: chatId,
+    senderName: senderName,
+    outgoing: outgoing,
+    date: date,
+    kind: kind,
+    text: text ?? this.text,
+    attachment: attachment,
+    replyToId: replyToId,
+    state: state ?? this.state,
+    reactions: reactions,
+    pinned: pinned,
+  );
 }
+
+/// One emoji reaction on a message.
+final class MessageReaction {
+  const MessageReaction({
+    required this.emoji,
+    required this.count,
+    required this.mine,
+  });
+
+  final String emoji;
+  final int count;
+
+  /// The user chose this reaction.
+  final bool mine;
+}
+
+/// Which messages a chat search should return.
+enum MessageFilter { all, photos, videos, files, audio, links }
+
+/// The emoji offered in the quick reaction row.
+const quickReactions = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
 
 /// A person from the user's Telegram contacts.
 final class ContactSummary {
@@ -153,4 +237,202 @@ final class ScheduledMessage {
   /// Text or caption; empty for media without a caption.
   final String text;
   final DateTime sendAt;
+}
+
+/// One member of a group or channel.
+final class ChatMember {
+  const ChatMember({
+    required this.userId,
+    required this.name,
+    required this.role,
+    this.avatarFileId,
+  });
+
+  final int userId;
+  final String name;
+  final MemberRole role;
+  final int? avatarFileId;
+}
+
+enum MemberRole { owner, admin, member, restricted }
+
+/// What the user may do in a group or channel.
+final class MyChatRights {
+  const MyChatRights({
+    this.isMember = true,
+    this.isAdmin = false,
+    this.canEditInfo = false,
+    this.canRestrict = false,
+    this.canInvite = false,
+    this.canPromote = false,
+  });
+
+  final bool isMember;
+  final bool isAdmin;
+  final bool canEditInfo;
+  final bool canRestrict;
+  final bool canInvite;
+  final bool canPromote;
+}
+
+/// Group or channel details shown on the info page.
+final class ChatDetails {
+  const ChatDetails({
+    required this.title,
+    required this.description,
+    required this.memberCount,
+    required this.rights,
+    this.slowModeSeconds = 0,
+  });
+
+  final String title;
+  final String description;
+  final int memberCount;
+  final MyChatRights rights;
+  final int slowModeSeconds;
+}
+
+/// One command a bot offers ("/start", "/help"...).
+final class BotCommand {
+  const BotCommand({required this.command, required this.description});
+
+  /// Without the leading slash.
+  final String command;
+  final String description;
+}
+
+/// One thing the user can pick when reporting a chat.
+final class ReportOption {
+  const ReportOption({required this.id, required this.text});
+
+  /// Opaque id from Telegram (base64), sent back unchanged.
+  final String id;
+  final String text;
+}
+
+enum ReportStepKind { done, options, textRequired, messagesRequired }
+
+/// Telegram guides a report through several steps; this is one of them.
+final class ReportStep {
+  const ReportStep.done() : this._(ReportStepKind.done);
+  const ReportStep.messagesRequired() : this._(ReportStepKind.messagesRequired);
+  const ReportStep.options(String title, List<ReportOption> options)
+    : this._(ReportStepKind.options, title: title, options: options);
+  const ReportStep.textRequired(String optionId, {bool optional = false})
+    : this._(ReportStepKind.textRequired, optionId: optionId, optional: optional);
+
+  const ReportStep._(
+    this.kind, {
+    this.title = '',
+    this.options = const [],
+    this.optionId = '',
+    this.optional = false,
+  });
+
+  final ReportStepKind kind;
+  final String title;
+  final List<ReportOption> options;
+  final String optionId;
+  final bool optional;
+}
+
+/// What ordinary members may do in a group (Telegram's default permissions).
+final class MemberPermissions {
+  const MemberPermissions({
+    required this.sendMessages,
+    required this.sendMedia,
+    required this.sendPolls,
+    required this.addLinkPreviews,
+    required this.inviteUsers,
+    required this.pinMessages,
+    required this.changeInfo,
+  });
+
+  final bool sendMessages;
+  final bool sendMedia;
+  final bool sendPolls;
+  final bool addLinkPreviews;
+  final bool inviteUsers;
+  final bool pinMessages;
+  final bool changeInfo;
+
+  MemberPermissions copyWith({
+    bool? sendMessages,
+    bool? sendMedia,
+    bool? sendPolls,
+    bool? addLinkPreviews,
+    bool? inviteUsers,
+    bool? pinMessages,
+    bool? changeInfo,
+  }) => MemberPermissions(
+    sendMessages: sendMessages ?? this.sendMessages,
+    sendMedia: sendMedia ?? this.sendMedia,
+    sendPolls: sendPolls ?? this.sendPolls,
+    addLinkPreviews: addLinkPreviews ?? this.addLinkPreviews,
+    inviteUsers: inviteUsers ?? this.inviteUsers,
+    pinMessages: pinMessages ?? this.pinMessages,
+    changeInfo: changeInfo ?? this.changeInfo,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is MemberPermissions &&
+      other.sendMessages == sendMessages &&
+      other.sendMedia == sendMedia &&
+      other.sendPolls == sendPolls &&
+      other.addLinkPreviews == addLinkPreviews &&
+      other.inviteUsers == inviteUsers &&
+      other.pinMessages == pinMessages &&
+      other.changeInfo == changeInfo;
+
+  @override
+  int get hashCode => Object.hash(
+    sendMessages,
+    sendMedia,
+    sendPolls,
+    addLinkPreviews,
+    inviteUsers,
+    pinMessages,
+    changeInfo,
+  );
+}
+
+/// An installed sticker set (only the name and id; its stickers load on demand).
+final class StickerSetInfo {
+  const StickerSetInfo({required this.id, required this.title});
+
+  final int id;
+  final String title;
+}
+
+/// A still (WebP) sticker. Animated and video stickers are not offered.
+final class StickerItem {
+  const StickerItem({
+    required this.fileId,
+    required this.emoji,
+    this.width = 0,
+    this.height = 0,
+  });
+
+  final int fileId;
+  final String emoji;
+  final int width;
+  final int height;
+}
+
+/// A GIF the user saved in Telegram.
+final class GifItem {
+  const GifItem({
+    required this.fileId,
+    this.previewFileId,
+    this.durationSeconds = 0,
+    this.width = 0,
+    this.height = 0,
+  });
+
+  final int fileId;
+  final int? previewFileId;
+  final int durationSeconds;
+  final int width;
+  final int height;
 }
