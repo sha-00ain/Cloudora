@@ -125,9 +125,7 @@ class _FilesTabState extends State<FilesTab> {
     final driveHub = hub?.drive;
     final ctl = _controller;
     if (driveHub != null && driveHub.value == ctl) {
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => driveHub.value = null,
-      );
+      WidgetsBinding.instance.addPostFrameCallback((_) => driveHub.value = null);
     }
     if (hub != null && hub.value == runner) {
       WidgetsBinding.instance.addPostFrameCallback((_) => hub.value = null);

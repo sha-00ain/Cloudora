@@ -1,6 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
-
 import 'package:flutter/foundation.dart';
 
 import '../../data/io/call_engine.dart';
@@ -123,9 +121,7 @@ class CallController extends ChangeNotifier {
     } on Object {
       // Telegram will still tell us the final state; end locally anyway.
     }
-    _finish(
-      call.phase == CallPhase.ringingIn ? CallEnd.declined : CallEnd.hungUp,
-    );
+    _finish(call.phase == CallPhase.ringingIn ? CallEnd.declined : CallEnd.hungUp);
   }
 
   void toggleMute() {

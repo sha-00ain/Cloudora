@@ -164,7 +164,11 @@ enum SmartCollection {
           text: text,
         );
       case missing:
-        return FileQuery(anyFolder: true, state: FileState.missing, text: text);
+        return FileQuery(
+          anyFolder: true,
+          state: FileState.missing,
+          text: text,
+        );
       case trash:
         return FileQuery(
           anyFolder: true,

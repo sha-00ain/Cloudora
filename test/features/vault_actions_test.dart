@@ -9,17 +9,14 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/files_fixture.dart';
 import '../support/index_harness.dart';
+import '../support/transfer_fakes.dart';
 
 void main() {
   late FilesFixture fx;
   late FilesController c;
   late Directory dir;
   late VaultActions vault;
-  final cipher = VaultCipher(
-    iterations: 1000,
-    chunkSize: 512,
-    random: Random(3),
-  );
+  final cipher = VaultCipher(iterations: 1000, chunkSize: 512, random: Random(3));
 
   setUp(() {
     fx = FilesFixture();
@@ -45,10 +42,7 @@ void main() {
     c.takeNotice();
   }
 
-  Future<VaultDecryptResult> decryptWith(
-    String password,
-    File vaultFile,
-  ) async {
+  Future<VaultDecryptResult> decryptWith(String password, File vaultFile) async {
     await fx.h.addFile('secret.txt.cvault', message: 5);
     await startReady();
     final fut = vault.decrypt(c.files.single, password);
@@ -103,15 +97,13 @@ void main() {
   test('encrypt skips missing files and leaves originals unchanged', () async {
     await startReady();
     final src = File('${dir.path}/doc.txt')..writeAsStringSync('hello');
-    final n = await vault.encryptAndUpload([
-      '${dir.path}/none',
-      src.path,
-    ], 'pw');
+    final n = await vault.encryptAndUpload(['${dir.path}/none', src.path], 'pw');
     expect(n, 1);
     expect(src.readAsStringSync(), 'hello');
-    final made = Directory(
-      '${dir.path}/work',
-    ).listSync(recursive: true).whereType<File>().single;
+    final made = Directory('${dir.path}/work')
+        .listSync(recursive: true)
+        .whereType<File>()
+        .single;
     expect(made.path, endsWith('doc.txt.cvault'));
     final back = File('${dir.path}/back.txt');
     await cipher.decryptFile(made, back, 'pw');

@@ -64,11 +64,7 @@ class ShareService {
   }) async {
     final files = await collect(fileIds: fileIds, folderIds: folderIds);
     if (files.isEmpty || targets.isEmpty) {
-      return ShareOutcome(
-        files: files.length,
-        deliveredTo: const [],
-        failedTo: const [],
-      );
+      return ShareOutcome(files: files.length, deliveredTo: const [], failedTo: const []);
     }
     final byChat = <int, List<int>>{};
     for (final f in files) {
@@ -97,10 +93,6 @@ class ShareService {
       }
       (ok ? delivered : failed).add(target);
     }
-    return ShareOutcome(
-      files: files.length,
-      deliveredTo: delivered,
-      failedTo: failed,
-    );
+    return ShareOutcome(files: files.length, deliveredTo: delivered, failedTo: failed);
   }
 }

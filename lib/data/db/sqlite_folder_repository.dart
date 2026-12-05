@@ -11,9 +11,12 @@ import 'cloudora_database.dart';
 /// Every operation here changes only local rows. No method can reach
 /// Telegram, so folder removal can never delete a remote message.
 class SqliteFolderRepository implements FolderRepository {
-  SqliteFolderRepository(this._db, {IdGenerator? ids, Clock? clock})
-    : _ids = ids ?? generateId,
-      _clock = clock ?? DateTime.now;
+  SqliteFolderRepository(
+    this._db, {
+    IdGenerator? ids,
+    Clock? clock,
+  }) : _ids = ids ?? generateId,
+       _clock = clock ?? DateTime.now;
 
   final CloudoraDatabase _db;
   final IdGenerator _ids;
@@ -40,14 +43,19 @@ class SqliteFolderRepository implements FolderRepository {
   int _now() => _clock().toUtc().millisecondsSinceEpoch;
 
   Folder _getSync(String id) {
-    final rows = _raw.select('SELECT $_columns FROM folders WHERE id = ?', [
-      id,
-    ]);
+    final rows = _raw.select(
+      'SELECT $_columns FROM folders WHERE id = ?',
+      [id],
+    );
     if (rows.isEmpty) throw NotFoundException('Folder $id does not exist.');
     return _map(rows.first);
   }
 
-  bool _siblingFolderExists(String? parentId, String name, {String? exceptId}) {
+  bool _siblingFolderExists(
+    String? parentId,
+    String name, {
+    String? exceptId,
+  }) {
     final rows = _raw.select(
       'SELECT 1 FROM folders '
       "WHERE IFNULL(parent_id, '') = ? AND name = ? COLLATE NOCASE "
@@ -73,9 +81,10 @@ class SqliteFolderRepository implements FolderRepository {
 
   @override
   Future<Folder?> get(String id) async {
-    final rows = _raw.select('SELECT $_columns FROM folders WHERE id = ?', [
-      id,
-    ]);
+    final rows = _raw.select(
+      'SELECT $_columns FROM folders WHERE id = ?',
+      [id],
+    );
     return rows.isEmpty ? null : _map(rows.first);
   }
 
@@ -156,11 +165,10 @@ class SqliteFolderRepository implements FolderRepository {
       if (_siblingFolderExists(folder.parentId, clean, exceptId: id)) {
         throw NameConflictException('A folder named "$clean" already exists.');
       }
-      _raw.execute('UPDATE folders SET name = ?, updated_at = ? WHERE id = ?', [
-        clean,
-        _now(),
-        id,
-      ]);
+      _raw.execute(
+        'UPDATE folders SET name = ?, updated_at = ? WHERE id = ?',
+        [clean, _now(), id],
+      );
       return _getSync(id);
     });
   }
@@ -183,9 +191,10 @@ class SqliteFolderRepository implements FolderRepository {
           );
         }
         if (!seen.add(cursor)) break;
-        final rows = _raw.select('SELECT parent_id FROM folders WHERE id = ?', [
-          cursor,
-        ]);
+        final rows = _raw.select(
+          'SELECT parent_id FROM folders WHERE id = ?',
+          [cursor],
+        );
         cursor = rows.isEmpty ? null : rows.first['parent_id'] as String?;
       }
       if (_siblingFolderExists(newParentId, folder.name, exceptId: id)) {
@@ -275,9 +284,10 @@ SELECT id FROM sub ORDER BY depth DESC''',
         [now, now, fid],
       );
       // Files already in the trash keep their record but lose the reference.
-      _raw.execute('UPDATE files SET folder_id = NULL WHERE folder_id = ?', [
-        fid,
-      ]);
+      _raw.execute(
+        'UPDATE files SET folder_id = NULL WHERE folder_id = ?',
+        [fid],
+      );
       _raw.execute('DELETE FROM folders WHERE id = ?', [fid]);
     }
   }

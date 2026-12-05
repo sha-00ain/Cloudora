@@ -24,6 +24,7 @@ import '../data/db/sqlite_file_repository.dart';
 import '../data/db/sqlite_folder_repository.dart';
 import '../data/db/sqlite_tag_repository.dart';
 import '../data/io/io_preview_reader.dart';
+import '../domain/index/folder_rules.dart';
 import '../domain/index/trash_service.dart';
 import '../domain/preview/file_preview_service.dart';
 import '../integrations/telegram/tdlib_cache_manager.dart';
@@ -70,10 +71,7 @@ Future<void> wipeAccountData(String accountId) async {
   if (await dir.exists()) await dir.delete(recursive: true);
   // Its encryption key goes with it.
   try {
-    await SessionKeyStore(
-      PlatformSecretStore(),
-      accountId: accountId,
-    ).deleteAll();
+    await SessionKeyStore(PlatformSecretStore(), accountId: accountId).deleteAll();
   } on Object {
     // A leftover key protects nothing once the files are gone.
   }
@@ -229,8 +227,7 @@ Future<FilesServices> createFilesServices(
   }
   var parallel = 2;
   try {
-    parallel =
-        int.tryParse(await db.read(FilesController.parallelKey) ?? '') ?? 2;
+    parallel = int.tryParse(await db.read(FilesController.parallelKey) ?? '') ?? 2;
   } on Object {
     // Default.
   }
@@ -245,13 +242,9 @@ Future<FilesServices> createFilesServices(
   );
   WifiGuard? wifiGuard;
   if (Platform.isAndroid || Platform.isWindows) {
-    wifiGuard = WifiGuard(
-      manager: manager,
-      watcher: ConnectivityNetworkWatcher(),
-    );
+    wifiGuard = WifiGuard(manager: manager, watcher: ConnectivityNetworkWatcher());
     try {
-      if (await db.read(FilesController.wifiOnlyKey) == '1')
-        await wifiGuard.setEnabled(true);
+      if (await db.read(FilesController.wifiOnlyKey) == '1') await wifiGuard.setEnabled(true);
     } on Object {
       // Off by default.
     }
@@ -287,13 +280,13 @@ Future<FilesServices> createFilesServices(
     ),
     imports: ImportService(
       meta: db,
-      rules: FolderRules(meta: db, files: files, folders: folders),
       chats: TdlibImportGateway(gateway.request, remote.storedChatId, remote),
       reconciler: IndexReconciler(folders: folders, files: files),
       files: files,
       storageChatId: remote.storedChatId,
     ),
     notes: FileNotes(db),
+    rules: FolderRules(meta: db, files: files, folders: folders),
     meta: db,
     transfers: manager,
     downloadDirectory: defaultDownloadDirectory,

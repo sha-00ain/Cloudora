@@ -90,11 +90,7 @@ class AppearancePage extends StatelessWidget {
                                   ),
                                 ),
                                 child: settings.accentIndex == i
-                                    ? const Icon(
-                                        Icons.check,
-                                        color: Colors.white,
-                                        size: 18,
-                                      )
+                                    ? const Icon(Icons.check, color: Colors.white, size: 18)
                                     : null,
                               ),
                             ),

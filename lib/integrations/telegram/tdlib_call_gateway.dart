@@ -155,14 +155,14 @@ class TdlibCallGateway implements CallGateway {
       case 'callStateExchangingKeys':
         return make(CallPhase.connecting);
       case 'callStateReady':
-        final ready = _mapReady(state as Map);
+        final ready = _mapReady(state as Map<String, dynamic>);
         return ready == null
             ? make(CallPhase.ended, end: CallEnd.failed, error: 'bad ready')
             : make(CallPhase.connecting, ready: ready);
       case 'callStateHangingUp':
         return make(CallPhase.ended, end: CallEnd.hungUp);
       case 'callStateDiscarded':
-        return make(CallPhase.ended, end: _mapReason(state as Map));
+        return make(CallPhase.ended, end: _mapReason(state as Map<String, dynamic>));
       case 'callStateError':
         final e = (state as Map)['error'];
         return make(
@@ -174,7 +174,7 @@ class TdlibCallGateway implements CallGateway {
     return null;
   }
 
-  static CallEnd _mapReason(Map state) {
+  static CallEnd _mapReason(Map<String, dynamic> state) {
     final reason = state['reason'];
     final type = reason is Map ? reason['@type'] : null;
     return switch (type) {
@@ -185,7 +185,7 @@ class TdlibCallGateway implements CallGateway {
     };
   }
 
-  static CallReady? _mapReady(Map state) {
+  static CallReady? _mapReady(Map<String, dynamic> state) {
     final key = state['encryption_key'];
     if (key is! String) return null;
     final Uint8List bytes;

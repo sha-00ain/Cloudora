@@ -24,11 +24,8 @@ SELECT t.id AS id, t.name AS name,
    WHERE ft.tag_id = t.id AND f.trashed_at IS NULL) AS n
 FROM tags t''';
 
-  static Tag _map(Row r) => Tag(
-    id: r['id'] as String,
-    name: r['name'] as String,
-    fileCount: r['n'] as int,
-  );
+  static Tag _map(Row r) =>
+      Tag(id: r['id'] as String, name: r['name'] as String, fileCount: r['n'] as int);
 
   Tag _getSync(String id) {
     final rows = _raw.select('$_selectWithCount WHERE t.id = ?', [id]);
@@ -38,9 +35,7 @@ FROM tags t''';
 
   @override
   Future<List<Tag>> all() async {
-    final rows = _raw.select(
-      '$_selectWithCount ORDER BY t.name COLLATE NOCASE',
-    );
+    final rows = _raw.select('$_selectWithCount ORDER BY t.name COLLATE NOCASE');
     return rows.map(_map).toList(growable: false);
   }
 
