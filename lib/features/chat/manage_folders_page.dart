@@ -9,11 +9,7 @@ import '../../l10n/app_localizations.dart';
 /// Create, rename and delete the user's Telegram chat folders. Folders belong
 /// to the Telegram account, so the official apps show the same ones.
 class ManageFoldersPage extends StatefulWidget {
-  const ManageFoldersPage({
-    super.key,
-    required this.gateway,
-    required this.chats,
-  });
+  const ManageFoldersPage({super.key, required this.gateway, required this.chats});
 
   final ChatGateway gateway;
 
@@ -32,8 +28,7 @@ class _ManageFoldersPageState extends State<ManageFoldersPage> {
   void initState() {
     super.initState();
     _sub = widget.gateway.events.listen((e) {
-      if (e is ChatFoldersChanged && mounted)
-        setState(() => _folders = e.folders);
+      if (e is ChatFoldersChanged && mounted) setState(() => _folders = e.folders);
     });
   }
 
@@ -68,10 +63,7 @@ class _ManageFoldersPageState extends State<ManageFoldersPage> {
           maxLength: 12,
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(l.cancel),
-          ),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
           FilledButton(
             key: const Key('folder-name-save'),
             onPressed: () => Navigator.pop(context, c.text.trim()),
@@ -105,10 +97,7 @@ class _ManageFoldersPageState extends State<ManageFoldersPage> {
         title: Text(l.folderDeleteTitle(f.title)),
         content: Text(l.folderDeleteBody),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l.cancel),
-          ),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.cancel)),
           FilledButton(
             key: const Key('folder-delete-confirm'),
             onPressed: () => Navigator.pop(context, true),
@@ -150,9 +139,7 @@ class _ManageFoldersPageState extends State<ManageFoldersPage> {
                           onPressed: () async {
                             final t = await _askTitle(f.title);
                             if (t != null) {
-                              await _run(
-                                () => widget.gateway.renameFolder(f.id, t),
-                              );
+                              await _run(() => widget.gateway.renameFolder(f.id, t));
                             }
                           },
                         ),
@@ -199,18 +186,13 @@ class _ChatChooserState extends State<_ChatChooser> {
                 key: Key('folder-chat-${c.id}'),
                 value: _picked.contains(c.id),
                 title: Text(c.title),
-                onChanged: (v) => setState(
-                  () => v == true ? _picked.add(c.id) : _picked.remove(c.id),
-                ),
+                onChanged: (v) => setState(() => v == true ? _picked.add(c.id) : _picked.remove(c.id)),
               ),
           ],
         ),
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l.cancel),
-        ),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
         FilledButton(
           key: const Key('folder-chats-done'),
           onPressed: () => Navigator.pop(context, _picked.toList()),

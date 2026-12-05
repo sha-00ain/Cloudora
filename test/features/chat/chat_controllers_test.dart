@@ -28,7 +28,10 @@ void main() {
 
     test('counts unread of unmuted chats and reacts to updates', () async {
       final g = FakeChatGateway()
-        ..chats = [summary(1, unread: 2), summary(2, unread: 5, muted: true)];
+        ..chats = [
+          summary(1, unread: 2),
+          summary(2, unread: 5, muted: true),
+        ];
       final c = ChatListController(g);
       await c.start();
       expect(c.totalUnread, 2);
@@ -40,20 +43,22 @@ void main() {
   });
 
   group('ConversationController', () {
-    test(
-      'loads oldest first, marks incoming read, closes on dispose',
-      () async {
-        final g = FakeChatGateway()
-          ..pages = [message(3, outgoing: true), message(2), message(1)];
-        final c = ConversationController(g, summary(1));
-        await c.start();
-        expect(c.messages.map((m) => m.id).toList(), [1, 2, 3]);
-        expect(g.read, [2, 1]);
-        c.dispose();
-        await pump();
-        expect(g.closed, 1);
-      },
-    );
+    test('loads oldest first, marks incoming read, closes on dispose',
+        () async {
+      final g = FakeChatGateway()
+        ..pages = [
+          message(3, outgoing: true),
+          message(2),
+          message(1),
+        ];
+      final c = ConversationController(g, summary(1));
+      await c.start();
+      expect(c.messages.map((m) => m.id).toList(), [1, 2, 3]);
+      expect(g.read, [2, 1]);
+      c.dispose();
+      await pump();
+      expect(g.closed, 1);
+    });
 
     test('shows an error state and can retry', () async {
       final g = FakeChatGateway()..failHistory = true;
@@ -80,7 +85,8 @@ void main() {
       c.dispose();
     });
 
-    test('sends text, ignores blanks, and does not send to channels', () async {
+    test('sends text, ignores blanks, and does not send to channels',
+        () async {
       final g = FakeChatGateway();
       final c = ConversationController(g, summary(1));
       await c.start();
@@ -160,27 +166,24 @@ void main() {
   });
 
   group('Phase 24 - chat list', () {
-    test(
-      'archive removes the chat at once; unarchive brings it back',
-      () async {
-        final g = FakeChatGateway()
-          ..chats = [summary(1, title: 'A'), summary(2, title: 'B')];
-        final c = ChatListController(g);
-        await c.start();
-        expect(await c.archive(c.chats.first), isTrue);
-        expect(g.archiveCalls, hasLength(1));
-        expect(c.chats, hasLength(1));
-        final gone = summary(1, title: 'A');
-        g.archived = [gone];
-        final shown = await c.loadArchived();
-        expect(shown!.single.id, 1);
-        expect(await c.unarchive(gone), isTrue);
-        await pump();
-        expect(g.archiveCalls.last, (1, false));
-        expect(c.chats.map((e) => e.id), contains(1));
-        c.dispose();
-      },
-    );
+    test('archive removes the chat at once; unarchive brings it back', () async {
+      final g = FakeChatGateway()
+        ..chats = [summary(1, title: 'A'), summary(2, title: 'B')];
+      final c = ChatListController(g);
+      await c.start();
+      expect(await c.archive(c.chats.first), isTrue);
+      expect(g.archiveCalls, hasLength(1));
+      expect(c.chats, hasLength(1));
+      final gone = summary(1, title: 'A');
+      g.archived = [gone];
+      final shown = await c.loadArchived();
+      expect(shown!.single.id, 1);
+      expect(await c.unarchive(gone), isTrue);
+      await pump();
+      expect(g.archiveCalls.last, (1, false));
+      expect(c.chats.map((e) => e.id), contains(1));
+      c.dispose();
+    });
 
     test('a refused action reports false and changes nothing', () async {
       final g = FakeChatGateway()..chats = [summary(1)];
@@ -210,8 +213,7 @@ void main() {
     late FakeChatGateway g;
     late ConversationController c;
     setUp(() async {
-      g = FakeChatGateway()
-        ..pages = [message(2, text: 'two'), message(1, text: 'one')];
+      g = FakeChatGateway()..pages = [message(2, text: 'two'), message(1, text: 'one')];
       c = ConversationController(g, summary(1));
       await c.start();
     });

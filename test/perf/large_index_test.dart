@@ -33,11 +33,7 @@ void main() {
           [
             'f$i',
             folderIds[i % _folders],
-            'file-$i.${i % 3 == 0
-                ? 'jpg'
-                : i % 3 == 1
-                ? 'pdf'
-                : 'zip'}',
+            'file-$i.${i % 3 == 0 ? 'jpg' : i % 3 == 1 ? 'pdf' : 'zip'}',
             i * 1000,
             'application/octet-stream',
             IndexHarness.chatId,
@@ -55,11 +51,7 @@ void main() {
   });
   tearDownAll(() => h.dispose());
 
-  Future<T> timed<T>(
-    String label,
-    Future<T> Function() body,
-    int ceilingMs,
-  ) async {
+  Future<T> timed<T>(String label, Future<T> Function() body, int ceilingMs) async {
     final sw = Stopwatch()..start();
     final r = await body();
     // ignore: avoid_print
@@ -91,7 +83,9 @@ void main() {
   test('category filter and count agree', () async {
     final images = await timed(
       'count images',
-      () => h.files.count(SmartCollection.images.toQuery(DateTime.utc(2026))),
+      () => h.files.count(
+        SmartCollection.images.toQuery(DateTime.utc(2026)),
+      ),
       5000,
     );
     expect(images, (_files + 2) ~/ 3);
@@ -122,11 +116,7 @@ void main() {
       await tags.assign('f$i', tag.id);
     }
     final ids = [for (var i = 0; i < 1000; i++) 'f$i'];
-    final map = await timed(
-      'tagsOfFiles x1000',
-      () => tags.tagsOfFiles(ids),
-      5000,
-    );
+    final map = await timed('tagsOfFiles x1000', () => tags.tagsOfFiles(ids), 5000);
     expect(map, hasLength(500));
     expect((await tags.all()).single.fileCount, 500);
   });
