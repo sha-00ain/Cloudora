@@ -50,8 +50,7 @@ class AuthController extends ChangeNotifier {
   Future<void> submitPhone(String e164) =>
       _run(() => _gateway.submitPhoneNumber(e164));
 
-  Future<void> submitCode(String code) =>
-      _run(() => _gateway.submitCode(code));
+  Future<void> submitCode(String code) => _run(() => _gateway.submitCode(code));
 
   Future<void> submitPassword(String password) =>
       _run(() => _gateway.submitPassword(password));
