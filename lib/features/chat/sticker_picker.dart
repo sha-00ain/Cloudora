@@ -22,17 +22,15 @@ final class PickedGif extends StickerChoice {
   final GifItem gif;
 }
 
-Future<StickerChoice?> pickStickerOrGif(
-  BuildContext context,
-  ChatGateway gateway,
-) => showModalBottomSheet<StickerChoice>(
-  context: context,
-  isScrollControlled: true,
-  builder: (_) => FractionallySizedBox(
-    heightFactor: 0.6,
-    child: StickerPicker(gateway: gateway),
-  ),
-);
+Future<StickerChoice?> pickStickerOrGif(BuildContext context, ChatGateway gateway) =>
+    showModalBottomSheet<StickerChoice>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => FractionallySizedBox(
+        heightFactor: 0.6,
+        child: StickerPicker(gateway: gateway),
+      ),
+    );
 
 /// Still stickers from the installed sets, and the saved GIFs. Animated and
 /// video stickers are left out because the app has no player for them yet.
@@ -156,10 +154,7 @@ class _StickerPickerState extends State<StickerPicker> {
     if (_loading) return const Center(child: CircularProgressIndicator());
     if (_failed) {
       return Center(
-        child: TextButton(
-          onPressed: () => unawaited(_loadSets()),
-          child: Text(l.tryAgain),
-        ),
+        child: TextButton(onPressed: () => unawaited(_loadSets()), child: Text(l.tryAgain)),
       );
     }
     if (_gifs) {
@@ -191,9 +186,7 @@ class _StickerPickerState extends State<StickerPicker> {
             child: _Preview(
               gateway: widget.gateway,
               fileId: s.fileId,
-              fallback: Center(
-                child: Text(s.emoji, style: const TextStyle(fontSize: 32)),
-              ),
+              fallback: Center(child: Text(s.emoji, style: const TextStyle(fontSize: 32))),
             ),
           ),
       ],
@@ -202,11 +195,7 @@ class _StickerPickerState extends State<StickerPicker> {
 }
 
 class _Preview extends StatelessWidget {
-  const _Preview({
-    required this.gateway,
-    required this.fileId,
-    required this.fallback,
-  });
+  const _Preview({required this.gateway, required this.fileId, required this.fallback});
 
   final ChatGateway gateway;
   final int? fileId;
@@ -223,11 +212,7 @@ class _Preview extends StatelessWidget {
         if (path == null) return fallback;
         return Padding(
           padding: const EdgeInsets.all(4),
-          child: Image.file(
-            File(path),
-            fit: BoxFit.contain,
-            errorBuilder: (_, _, _) => fallback,
-          ),
+          child: Image.file(File(path), fit: BoxFit.contain, errorBuilder: (_, _, _) => fallback),
         );
       },
     );
