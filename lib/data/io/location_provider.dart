@@ -21,8 +21,10 @@ class SystemLocationProvider implements LocationProvider {
     try {
       if (!await Geolocator.isLocationServiceEnabled()) return false;
       var p = await Geolocator.checkPermission();
-      if (p == LocationPermission.denied) p = await Geolocator.requestPermission();
-      return p == LocationPermission.always || p == LocationPermission.whileInUse;
+      if (p == LocationPermission.denied)
+        p = await Geolocator.requestPermission();
+      return p == LocationPermission.always ||
+          p == LocationPermission.whileInUse;
     } on Object {
       return false;
     }
@@ -33,7 +35,9 @@ class SystemLocationProvider implements LocationProvider {
     if (!await _allowed()) return null;
     try {
       final pos = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(timeLimit: Duration(seconds: 20)),
+        locationSettings: const LocationSettings(
+          timeLimit: Duration(seconds: 20),
+        ),
       );
       return (lat: pos.latitude, lng: pos.longitude);
     } on Object {
