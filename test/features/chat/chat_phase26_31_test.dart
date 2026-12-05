@@ -30,7 +30,9 @@ void tall(WidgetTester tester) {
 }
 
 Future<void> longPressBubble(WidgetTester tester, String text) async {
-  final card = find.ancestor(of: find.text(text), matching: find.byType(Card)).first;
+  final card = find
+      .ancestor(of: find.text(text), matching: find.byType(Card))
+      .first;
   await tester.longPressAt(tester.getTopLeft(card) + const Offset(3, 3));
 }
 
@@ -42,7 +44,10 @@ void main() {
         'poll': {
           'question': {'text': 'Lunch?'},
           'options': [
-            {'text': {'text': 'Rice'}, 'vote_percentage': 60},
+            {
+              'text': {'text': 'Rice'},
+              'vote_percentage': 60,
+            },
             {'text': 'Noodles', 'vote_percentage': 40},
           ],
         },
@@ -65,7 +70,11 @@ void main() {
       expect(venue.text, startsWith('📍 Cafe\nRoad 1'));
       final contact = mapContent({
         '@type': 'messageContact',
-        'contact': {'first_name': 'Ann', 'last_name': 'Lee', 'phone_number': '+880123'},
+        'contact': {
+          'first_name': 'Ann',
+          'last_name': 'Lee',
+          'phone_number': '+880123',
+        },
       });
       expect(contact.text, '👤 Ann Lee\n+880123');
     });
@@ -76,7 +85,11 @@ void main() {
         'title': 'Ann',
         'type': {'@type': 'chatTypeSecret', 'secret_chat_id': 1, 'user_id': 9},
         'positions': [
-          {'list': {'@type': 'chatListMain'}, 'order': '10', 'is_pinned': false},
+          {
+            'list': {'@type': 'chatListMain'},
+            'order': '10',
+            'is_pinned': false,
+          },
         ],
       }, meId: 1);
       expect(s, isNotNull);
@@ -86,18 +99,32 @@ void main() {
     });
 
     test('rights are read for creator, admin and plain member', () {
-      expect(TdlibChatGateway.rightsOf({'@type': 'chatMemberStatusCreator'}).canEditInfo, isTrue);
+      expect(
+        TdlibChatGateway.rightsOf({
+          '@type': 'chatMemberStatusCreator',
+        }).canEditInfo,
+        isTrue,
+      );
       final admin = TdlibChatGateway.rightsOf({
         '@type': 'chatMemberStatusAdministrator',
-        'rights': {'can_change_info': false, 'can_restrict_members': true, 'can_invite_users': true},
+        'rights': {
+          'can_change_info': false,
+          'can_restrict_members': true,
+          'can_invite_users': true,
+        },
       });
       expect(admin.isAdmin, isTrue);
       expect(admin.canEditInfo, isFalse);
       expect(admin.canRestrict, isTrue);
-      final member = TdlibChatGateway.rightsOf({'@type': 'chatMemberStatusMember'});
+      final member = TdlibChatGateway.rightsOf({
+        '@type': 'chatMemberStatusMember',
+      });
       expect(member.isAdmin, isFalse);
       expect(member.canInvite, isFalse);
-      expect(TdlibChatGateway.rightsOf({'@type': 'chatMemberStatusLeft'}).isMember, isFalse);
+      expect(
+        TdlibChatGateway.rightsOf({'@type': 'chatMemberStatusLeft'}).isMember,
+        isFalse,
+      );
     });
   });
 
@@ -117,9 +144,15 @@ void main() {
 
     test('count is capped and copies beyond a year are dropped', () {
       final now = DateTime(2026, 3, 1, 8);
-      expect(ScheduleRules.occurrences(DateTime(2026, 3, 2), Repeat.daily, 99, now), hasLength(10));
+      expect(
+        ScheduleRules.occurrences(DateTime(2026, 3, 2), Repeat.daily, 99, now),
+        hasLength(10),
+      );
       final late = DateTime(2027, 2, 20, 9);
-      expect(ScheduleRules.occurrences(late, Repeat.weekly, 5, now).length, lessThan(5));
+      expect(
+        ScheduleRules.occurrences(late, Repeat.weekly, 5, now).length,
+        lessThan(5),
+      );
       expect(ScheduleRules.occurrences(now, Repeat.daily, 3, now), isEmpty);
     });
   });
@@ -155,7 +188,13 @@ void main() {
 
     test('repeating schedule creates one message per occurrence', () async {
       final now = DateTime(2026, 3, 1, 8);
-      final n = await c.scheduleRepeating('hi', DateTime(2026, 3, 2, 9), Repeat.daily, 3, now: now);
+      final n = await c.scheduleRepeating(
+        'hi',
+        DateTime(2026, 3, 2, 9),
+        Repeat.daily,
+        3,
+        now: now,
+      );
       expect(n, 3);
       expect(g.scheduledBy[1], hasLength(3));
       expect(c.scheduledMessages, hasLength(3));
@@ -163,7 +202,10 @@ void main() {
 
     test('repeating schedule too close in time is refused', () async {
       final now = DateTime(2026, 3, 1, 8);
-      expect(await c.scheduleRepeating('hi', now, Repeat.daily, 3, now: now), 0);
+      expect(
+        await c.scheduleRepeating('hi', now, Repeat.daily, 3, now: now),
+        0,
+      );
       expect(c.notice, ConversationNotice.scheduleTooSoon);
       expect(g.scheduledBy[1], isNull);
     });
@@ -188,9 +230,17 @@ void main() {
   group('group info controller', () {
     late FakeChatGateway g;
     late GroupInfoController c;
-    const admin = MyChatRights(isAdmin: true, canEditInfo: true, canRestrict: true, canInvite: true);
-    ChatMember member(int id, String name, [MemberRole role = MemberRole.member]) =>
-        ChatMember(userId: id, name: name, role: role);
+    const admin = MyChatRights(
+      isAdmin: true,
+      canEditInfo: true,
+      canRestrict: true,
+      canInvite: true,
+    );
+    ChatMember member(
+      int id,
+      String name, [
+      MemberRole role = MemberRole.member,
+    ]) => ChatMember(userId: id, name: name, role: role);
 
     setUp(() {
       g = FakeChatGateway()
@@ -200,7 +250,11 @@ void main() {
           memberCount: 3,
           rights: admin,
         )
-        ..memberList = [member(1, 'Ann'), member(2, 'Bob'), member(3, 'Cy', MemberRole.admin)];
+        ..memberList = [
+          member(1, 'Ann'),
+          member(2, 'Bob'),
+          member(3, 'Cy', MemberRole.admin),
+        ];
       c = GroupInfoController(g, summary(10, title: 'Team'));
     });
     tearDown(() => c.dispose());
@@ -273,7 +327,12 @@ void main() {
       sent = [];
       replies = {
         'getMe': {'@type': 'user', 'id': 42},
-        'createPrivateChat': {'@type': 'chat', 'id': 42, 'title': 'Me', 'type': {'@type': 'chatTypePrivate', 'user_id': 42}},
+        'createPrivateChat': {
+          '@type': 'chat',
+          'id': 42,
+          'title': 'Me',
+          'type': {'@type': 'chatTypePrivate', 'user_id': 42},
+        },
       };
       updates = StreamController<Map<String, dynamic>>.broadcast();
       g = TdlibChatGateway(
@@ -302,7 +361,10 @@ void main() {
 
     test('saved messages id comes from our own private chat', () async {
       expect(await g.savedMessagesId(), 42);
-      expect(sent.map((r) => r['@type']), containsAll(['getMe', 'createPrivateChat']));
+      expect(
+        sent.map((r) => r['@type']),
+        containsAll(['getMe', 'createPrivateChat']),
+      );
     });
 
     test('scope notification settings keep the other fields', () async {
@@ -312,13 +374,18 @@ void main() {
         'show_preview': true,
       };
       expect(await g.scopeMuted(NotifyScope.groups), isFalse);
-      expect(sent.last['scope'], {'@type': 'notificationSettingsScopeGroupChats'});
+      expect(sent.last['scope'], {
+        '@type': 'notificationSettingsScopeGroupChats',
+      });
       await g.setScopeMuted(NotifyScope.channels, true);
       final set = sent.last;
       expect(set['@type'], 'setScopeNotificationSettings');
       expect(set['scope'], {'@type': 'notificationSettingsScopeChannelChats'});
       expect((set['notification_settings'] as Map)['show_preview'], true);
-      expect((set['notification_settings'] as Map)['mute_for'], muteForever.inSeconds);
+      expect(
+        (set['notification_settings'] as Map)['mute_for'],
+        muteForever.inSeconds,
+      );
     });
 
     test('poll and contact use their input message types', () async {
@@ -328,7 +395,10 @@ void main() {
         'chat_id': 1,
         'is_outgoing': true,
         'date': 1,
-        'content': {'@type': 'messageText', 'text': {'text': 'x'}},
+        'content': {
+          '@type': 'messageText',
+          'text': {'text': 'x'},
+        },
       };
       await g.sendPoll(1, 'Q', ['a', 'b'], anonymous: false, multiple: true);
       var content = sent.last['input_message_content'] as Map;
@@ -347,14 +417,24 @@ void main() {
         '@type': 'chat',
         'id': 10,
         'title': 'T',
-        'type': {'@type': 'chatTypeSupergroup', 'supergroup_id': 3, 'is_channel': false},
+        'type': {
+          '@type': 'chatTypeSupergroup',
+          'supergroup_id': 3,
+          'is_channel': false,
+        },
       };
       await g.removeMember(10, 5);
       final types = sent.map((r) => r['@type']).toList();
-      expect(types.where((t) => t == 'setChatMemberStatus'), hasLength(2)); // ban then lift
+      expect(
+        types.where((t) => t == 'setChatMemberStatus'),
+        hasLength(2),
+      ); // ban then lift
       sent.clear();
       await g.removeMember(10, 5, ban: true);
-      expect(sent.where((r) => r['@type'] == 'setChatMemberStatus'), hasLength(1));
+      expect(
+        sent.where((r) => r['@type'] == 'setChatMemberStatus'),
+        hasLength(1),
+      );
       expect((sent.last['status'] as Map)['@type'], 'chatMemberStatusBanned');
       await g.unbanMember(10, 5);
       expect((sent.last['status'] as Map)['@type'], 'chatMemberStatusLeft');
@@ -370,7 +450,10 @@ void main() {
     });
 
     test('invite link and secret chat', () async {
-      replies['createChatInviteLink'] = {'@type': 'chatInviteLink', 'invite_link': 'https://t.me/+abc'};
+      replies['createChatInviteLink'] = {
+        '@type': 'chatInviteLink',
+        'invite_link': 'https://t.me/+abc',
+      };
       expect(await g.createInviteLink(10), 'https://t.me/+abc');
       replies['createNewSecretChat'] = {
         '@type': 'chat',
@@ -384,35 +467,44 @@ void main() {
       expect(sent.last['user_id'], 9);
     });
 
-    test('details of a supergroup read description, count and rights', () async {
-      replies['getChat'] = {
-        '@type': 'chat',
-        'id': 10,
-        'title': 'T',
-        'type': {'@type': 'chatTypeSupergroup', 'supergroup_id': 3, 'is_channel': false},
-      };
-      replies['getSupergroup'] = {
-        '@type': 'supergroup',
-        'status': {'@type': 'chatMemberStatusCreator', 'is_member': true},
-      };
-      replies['getSupergroupFullInfo'] = {
-        '@type': 'supergroupFullInfo',
-        'description': 'About',
-        'member_count': 12,
-        'slow_mode_delay': 30,
-      };
-      final d = await g.details(10);
-      expect(d.description, 'About');
-      expect(d.memberCount, 12);
-      expect(d.slowModeSeconds, 30);
-      expect(d.rights.canRestrict, isTrue);
-    });
+    test(
+      'details of a supergroup read description, count and rights',
+      () async {
+        replies['getChat'] = {
+          '@type': 'chat',
+          'id': 10,
+          'title': 'T',
+          'type': {
+            '@type': 'chatTypeSupergroup',
+            'supergroup_id': 3,
+            'is_channel': false,
+          },
+        };
+        replies['getSupergroup'] = {
+          '@type': 'supergroup',
+          'status': {'@type': 'chatMemberStatusCreator', 'is_member': true},
+        };
+        replies['getSupergroupFullInfo'] = {
+          '@type': 'supergroupFullInfo',
+          'description': 'About',
+          'member_count': 12,
+          'slow_mode_delay': 30,
+        };
+        final d = await g.details(10);
+        expect(d.description, 'About');
+        expect(d.memberCount, 12);
+        expect(d.slowModeSeconds, 30);
+        expect(d.rights.canRestrict, isTrue);
+      },
+    );
   });
 
   group('bot commands', () {
     test('controller loads commands and survives a failure', () async {
       final g = FakeChatGateway()
-        ..botCommandList = const [BotCommand(command: 'start', description: 'Begin')];
+        ..botCommandList = const [
+          BotCommand(command: 'start', description: 'Begin'),
+        ];
       final c = ConversationController(g, summary(1));
       await c.start();
       await Future<void>.delayed(Duration.zero);
@@ -428,7 +520,9 @@ void main() {
 
     test('secret chats and groups never ask for bot commands', () async {
       final g = FakeChatGateway()
-        ..botCommandList = const [BotCommand(command: 'start', description: '')];
+        ..botCommandList = const [
+          BotCommand(command: 'start', description: ''),
+        ];
       final c = ConversationController(g, summary(1, secret: true));
       await c.start();
       await Future<void>.delayed(Duration.zero);
@@ -445,7 +539,10 @@ void main() {
           'title': 'Bot',
           'type': {'@type': 'chatTypePrivate', 'user_id': 77},
         },
-        'getUser': {'@type': 'user', 'type': {'@type': 'userTypeBot'}},
+        'getUser': {
+          '@type': 'user',
+          'type': {'@type': 'userTypeBot'},
+        },
         'getUserFullInfo': {
           '@type': 'userFullInfo',
           'bot_info': {
@@ -467,7 +564,10 @@ void main() {
       );
       final cmds = await g.botCommands(5);
       expect(cmds.map((c) => c.command), ['help']);
-      replies['getUser'] = {'@type': 'user', 'type': {'@type': 'userTypeRegular'}};
+      replies['getUser'] = {
+        '@type': 'user',
+        'type': {'@type': 'userTypeRegular'},
+      };
       expect(await g.botCommands(5), isEmpty);
       await g.dispose();
       await updates.close();
@@ -476,8 +576,14 @@ void main() {
     testWidgets('picking a command fills the message box', (tester) async {
       tall(tester);
       final g = FakeChatGateway()
-        ..botCommandList = const [BotCommand(command: 'start', description: 'Begin')];
-      await tester.pumpWidget(host(ConversationView(gateway: g, chat: summary(1), picker: FakePicker())));
+        ..botCommandList = const [
+          BotCommand(command: 'start', description: 'Begin'),
+        ];
+      await tester.pumpWidget(
+        host(
+          ConversationView(gateway: g, chat: summary(1), picker: FakePicker()),
+        ),
+      );
       await tester.pump();
       await tester.pump();
       await tester.pump();
@@ -493,7 +599,11 @@ void main() {
     testWidgets('message menu: translate shows the result', (tester) async {
       tall(tester);
       final g = FakeChatGateway()..pages = [message(1, text: 'hola')];
-      await tester.pumpWidget(host(ConversationView(gateway: g, chat: summary(1), picker: FakePicker())));
+      await tester.pumpWidget(
+        host(
+          ConversationView(gateway: g, chat: summary(1), picker: FakePicker()),
+        ),
+      );
       await tester.pump();
       await tester.pump();
       await longPressBubble(tester, 'hola');
@@ -504,10 +614,16 @@ void main() {
       expect(find.text('[en] hola'), findsOneWidget);
     });
 
-    testWidgets('message menu: save to Saved Messages forwards', (tester) async {
+    testWidgets('message menu: save to Saved Messages forwards', (
+      tester,
+    ) async {
       tall(tester);
       final g = FakeChatGateway()..pages = [message(1, text: 'hola')];
-      await tester.pumpWidget(host(ConversationView(gateway: g, chat: summary(1), picker: FakePicker())));
+      await tester.pumpWidget(
+        host(
+          ConversationView(gateway: g, chat: summary(1), picker: FakePicker()),
+        ),
+      );
       await tester.pump();
       await tester.pump();
       await longPressBubble(tester, 'hola');
@@ -517,11 +633,19 @@ void main() {
       expect(g.forwarded.single.$3, 777);
     });
 
-    testWidgets('secret chat hides forward, reactions and schedule', (tester) async {
+    testWidgets('secret chat hides forward, reactions and schedule', (
+      tester,
+    ) async {
       tall(tester);
       final g = FakeChatGateway()..pages = [message(1, text: 'hola')];
       await tester.pumpWidget(
-        host(ConversationView(gateway: g, chat: summary(1, secret: true), picker: FakePicker())),
+        host(
+          ConversationView(
+            gateway: g,
+            chat: summary(1, secret: true),
+            picker: FakePicker(),
+          ),
+        ),
       );
       await tester.pump();
       await tester.pump();
@@ -538,14 +662,23 @@ void main() {
     testWidgets('poll dialog sends a poll', (tester) async {
       tall(tester);
       final g = FakeChatGateway();
-      await tester.pumpWidget(host(ConversationView(gateway: g, chat: summary(1), picker: FakePicker())));
+      await tester.pumpWidget(
+        host(
+          ConversationView(gateway: g, chat: summary(1), picker: FakePicker()),
+        ),
+      );
       await tester.pump();
       await tester.pump();
       await tester.tap(find.byKey(const Key('chat-more')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('chat-poll')));
       await tester.pumpAndSettle();
-      expect(tester.widget<FilledButton>(find.byKey(const Key('poll-send'))).onPressed, isNull);
+      expect(
+        tester
+            .widget<FilledButton>(find.byKey(const Key('poll-send')))
+            .onPressed,
+        isNull,
+      );
       await tester.enterText(find.byKey(const Key('poll-question')), 'Lunch?');
       await tester.enterText(find.byKey(const Key('poll-option-0')), 'Rice');
       await tester.enterText(find.byKey(const Key('poll-option-1')), 'Noodles');
@@ -559,7 +692,11 @@ void main() {
     testWidgets('contact dialog sends a contact card', (tester) async {
       tall(tester);
       final g = FakeChatGateway();
-      await tester.pumpWidget(host(ConversationView(gateway: g, chat: summary(1), picker: FakePicker())));
+      await tester.pumpWidget(
+        host(
+          ConversationView(gateway: g, chat: summary(1), picker: FakePicker()),
+        ),
+      );
       await tester.pump();
       await tester.pump();
       await tester.tap(find.byKey(const Key('chat-more')));
@@ -574,14 +711,21 @@ void main() {
       expect(g.contactsSent.single, (1, '+8801', 'Ann', ''));
     });
 
-    testWidgets('group info page shows members and admin tools', (tester) async {
+    testWidgets('group info page shows members and admin tools', (
+      tester,
+    ) async {
       tall(tester);
       final g = FakeChatGateway()
         ..detailsValue = const ChatDetails(
           title: 'Team',
           description: 'About us',
           memberCount: 2,
-          rights: MyChatRights(isAdmin: true, canEditInfo: true, canRestrict: true, canInvite: true),
+          rights: MyChatRights(
+            isAdmin: true,
+            canEditInfo: true,
+            canRestrict: true,
+            canInvite: true,
+          ),
         )
         ..memberList = const [
           ChatMember(userId: 1, name: 'Ann', role: MemberRole.member),
@@ -639,7 +783,11 @@ void main() {
             builder: (context) => TextButton(
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => GroupInfoPage(gateway: g, chat: chat, onLeft: () => left = true),
+                  builder: (_) => GroupInfoPage(
+                    gateway: g,
+                    chat: chat,
+                    onLeft: () => left = true,
+                  ),
                 ),
               ),
               child: const Text('go'),
@@ -658,26 +806,46 @@ void main() {
       expect(left, isTrue);
     });
 
-    testWidgets('notification scopes page loads and saves, rolls back on failure', (tester) async {
-      tall(tester);
-      final g = FakeChatGateway()..scopes[NotifyScope.groups] = true;
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: NotificationScopesPage(gatewayFactory: () => g),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(tester.widget<SwitchListTile>(find.byKey(const Key('scope-groups'))).value, isFalse);
-      expect(tester.widget<SwitchListTile>(find.byKey(const Key('scope-privateChats'))).value, isTrue);
-      await tester.tap(find.byKey(const Key('scope-privateChats')));
-      await tester.pumpAndSettle();
-      expect(g.scopes[NotifyScope.privateChats], isTrue);
-      g.failExtra = true;
-      await tester.tap(find.byKey(const Key('scope-channels')));
-      await tester.pumpAndSettle();
-      expect(tester.widget<SwitchListTile>(find.byKey(const Key('scope-channels'))).value, isTrue);
-    });
+    testWidgets(
+      'notification scopes page loads and saves, rolls back on failure',
+      (tester) async {
+        tall(tester);
+        final g = FakeChatGateway()..scopes[NotifyScope.groups] = true;
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: NotificationScopesPage(gatewayFactory: () => g),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<SwitchListTile>(find.byKey(const Key('scope-groups')))
+              .value,
+          isFalse,
+        );
+        expect(
+          tester
+              .widget<SwitchListTile>(
+                find.byKey(const Key('scope-privateChats')),
+              )
+              .value,
+          isTrue,
+        );
+        await tester.tap(find.byKey(const Key('scope-privateChats')));
+        await tester.pumpAndSettle();
+        expect(g.scopes[NotifyScope.privateChats], isTrue);
+        g.failExtra = true;
+        await tester.tap(find.byKey(const Key('scope-channels')));
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<SwitchListTile>(find.byKey(const Key('scope-channels')))
+              .value,
+          isTrue,
+        );
+      },
+    );
   });
 }

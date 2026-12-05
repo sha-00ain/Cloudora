@@ -162,7 +162,10 @@ class TdlibCallGateway implements CallGateway {
       case 'callStateHangingUp':
         return make(CallPhase.ended, end: CallEnd.hungUp);
       case 'callStateDiscarded':
-        return make(CallPhase.ended, end: _mapReason(state as Map<String, dynamic>));
+        return make(
+          CallPhase.ended,
+          end: _mapReason(state as Map<String, dynamic>),
+        );
       case 'callStateError':
         final e = (state as Map)['error'];
         return make(

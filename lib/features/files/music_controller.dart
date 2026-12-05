@@ -15,8 +15,7 @@ class MusicController extends ChangeNotifier {
   }) : assert(tracks.isNotEmpty),
        _byId = {for (final t in tracks) t.id: t},
        queue =
-           queue ??
-           PlaylistQueue([for (final t in tracks) t.id], start: start);
+           queue ?? PlaylistQueue([for (final t in tracks) t.id], start: start);
 
   /// Opens a track for playback (normally `FilesController.openPreview`).
   final Future<FilePreview?> Function(FileRecord) open;

@@ -13,23 +13,26 @@ void main() {
   final now = DateTime(2026, 11, 9, 10);
 
   group('ChatListController actions', () {
-    test('mute, unmute and pin go to the gateway; a refusal returns false', () async {
-      final g = FakeChatGateway()..chats = [summary(1)];
-      final c = ChatListController(g);
-      await c.start();
-      final chat = c.chats.single;
+    test(
+      'mute, unmute and pin go to the gateway; a refusal returns false',
+      () async {
+        final g = FakeChatGateway()..chats = [summary(1)];
+        final c = ChatListController(g);
+        await c.start();
+        final chat = c.chats.single;
 
-      expect(await c.setMuted(chat, const Duration(hours: 8)), isTrue);
-      expect(await c.setMuted(chat, null), isTrue);
-      expect(await c.setPinned(chat, true), isTrue);
-      expect(g.muteCalls, [(1, const Duration(hours: 8)), (1, null)]);
-      expect(g.pinCalls, [(1, true)]);
+        expect(await c.setMuted(chat, const Duration(hours: 8)), isTrue);
+        expect(await c.setMuted(chat, null), isTrue);
+        expect(await c.setPinned(chat, true), isTrue);
+        expect(g.muteCalls, [(1, const Duration(hours: 8)), (1, null)]);
+        expect(g.pinCalls, [(1, true)]);
 
-      g.failAction = true;
-      expect(await c.setPinned(chat, false), isFalse);
-      expect(await c.setMuted(chat, muteForever), isFalse);
-      c.dispose();
-    });
+        g.failAction = true;
+        expect(await c.setPinned(chat, false), isFalse);
+        expect(await c.setMuted(chat, muteForever), isFalse);
+        c.dispose();
+      },
+    );
   });
 
   group('ConversationController scheduling', () {
@@ -54,17 +57,20 @@ void main() {
       c.dispose();
     });
 
-    test('a time that is too close is refused without calling Telegram', () async {
-      final g = FakeChatGateway();
-      final c = make(g);
-      expect(
-        await c.schedule('x', now.add(const Duration(seconds: 20)), now: now),
-        isFalse,
-      );
-      expect(c.takeNotice(), ConversationNotice.scheduleTooSoon);
-      expect(g.scheduledBy, isEmpty);
-      c.dispose();
-    });
+    test(
+      'a time that is too close is refused without calling Telegram',
+      () async {
+        final g = FakeChatGateway();
+        final c = make(g);
+        expect(
+          await c.schedule('x', now.add(const Duration(seconds: 20)), now: now),
+          isFalse,
+        );
+        expect(c.takeNotice(), ConversationNotice.scheduleTooSoon);
+        expect(g.scheduledBy, isEmpty);
+        c.dispose();
+      },
+    );
 
     test('empty text and read-only chats are ignored', () async {
       final g = FakeChatGateway();
@@ -78,18 +84,21 @@ void main() {
       ro.dispose();
     });
 
-    test('a Telegram failure is a notice, and loading failure is flagged', () async {
-      final g = FakeChatGateway()..failSchedule = true;
-      final c = make(g);
-      expect(
-        await c.schedule('x', now.add(const Duration(hours: 2)), now: now),
-        isFalse,
-      );
-      expect(c.takeNotice(), ConversationNotice.scheduleFailed);
-      await c.loadScheduled();
-      expect(c.scheduledFailed, isTrue);
-      c.dispose();
-    });
+    test(
+      'a Telegram failure is a notice, and loading failure is flagged',
+      () async {
+        final g = FakeChatGateway()..failSchedule = true;
+        final c = make(g);
+        expect(
+          await c.schedule('x', now.add(const Duration(hours: 2)), now: now),
+          isFalse,
+        );
+        expect(c.takeNotice(), ConversationNotice.scheduleFailed);
+        await c.loadScheduled();
+        expect(c.scheduledFailed, isTrue);
+        c.dispose();
+      },
+    );
   });
 
   Widget host(Widget child) => MaterialApp(
@@ -120,13 +129,17 @@ void main() {
     expect(find.text('first'), findsNothing);
     expect(find.text('second'), findsOneWidget);
 
-    await tester.tap(find.byKey(Key('scheduled-delete-${c.scheduledMessages.single.id}')));
+    await tester.tap(
+      find.byKey(Key('scheduled-delete-${c.scheduledMessages.single.id}')),
+    );
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('scheduled-empty')), findsOneWidget);
     c.dispose();
   });
 
-  testWidgets('long-press on a chat: pin, and mute for 8 hours', (tester) async {
+  testWidgets('long-press on a chat: pin, and mute for 8 hours', (
+    tester,
+  ) async {
     final g = FakeChatGateway()..chats = [summary(1, title: 'Ann')];
     final c = ChatListController(g);
     await c.start();
@@ -149,7 +162,9 @@ void main() {
     c.dispose();
   });
 
-  testWidgets('a muted chat offers Unmute; a refusal shows a message', (tester) async {
+  testWidgets('a muted chat offers Unmute; a refusal shows a message', (
+    tester,
+  ) async {
     final g = FakeChatGateway()
       ..chats = [summary(1, title: 'Ann', muted: true)]
       ..failAction = true;

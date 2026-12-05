@@ -125,10 +125,8 @@ class ImportService {
     ];
   }
 
-  Future<void> _save(List<ImportSource> list) => _meta.write(
-    metaKey,
-    jsonEncode([for (final s in list) s.toJson()]),
-  );
+  Future<void> _save(List<ImportSource> list) =>
+      _meta.write(metaKey, jsonEncode([for (final s in list) s.toJson()]));
 
   /// Adds [source] and reads its files. The storage chat itself is refused.
   Future<ImportReport> add(ImportSource source) async {
