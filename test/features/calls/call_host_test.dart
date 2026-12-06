@@ -49,12 +49,7 @@ void main() {
     final (c, gateway, _) = await pump(tester);
     gateway.emit(
       const CallUpdated(
-        CallInfo(
-          id: 1,
-          userId: 5,
-          isOutgoing: false,
-          phase: CallPhase.ringingIn,
-        ),
+        CallInfo(id: 1, userId: 5, isOutgoing: false, phase: CallPhase.ringingIn),
       ),
     );
     await tester.pump();
@@ -73,9 +68,7 @@ void main() {
     expect(find.byKey(const Key('call-screen')), findsNothing);
   });
 
-  testWidgets('outgoing call has hang up; notices can be closed', (
-    tester,
-  ) async {
+  testWidgets('outgoing call has hang up; notices can be closed', (tester) async {
     final (c, gateway, platform) = await pump(tester);
     platform.micAllowed = false;
     await c.start(5);
