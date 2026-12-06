@@ -53,10 +53,7 @@ class _ProfileAvatarState extends State<ProfileAvatar> {
       builder: (context, snap) {
         final path = snap.data;
         if (path == null) return fallback;
-        return CircleAvatar(
-          radius: widget.radius,
-          backgroundImage: FileImage(File(path)),
-        );
+        return CircleAvatar(radius: widget.radius, backgroundImage: FileImage(File(path)));
       },
     );
   }

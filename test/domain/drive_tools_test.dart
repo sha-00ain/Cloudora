@@ -57,10 +57,8 @@ void main() {
 
     test('biggest waste first', () {
       final g = DriveTools.findDuplicates([
-        _f('small', size: 1),
-        _f('small', size: 1),
-        _f('big', size: 1000),
-        _f('big', size: 1000),
+        _f('small', size: 1), _f('small', size: 1),
+        _f('big', size: 1000), _f('big', size: 1000),
       ]);
       expect(g.map((e) => e.name), ['big', 'small']);
     });
@@ -68,10 +66,8 @@ void main() {
 
   group('BulkRenamer', () {
     test('replace rule', () {
-      final p = BulkRenamer.preview([
-        _f('IMG_1.jpg'),
-        _f('IMG_2.jpg'),
-      ], const ReplaceRule('img_', 'Trip '));
+      final p = BulkRenamer.preview([_f('IMG_1.jpg'), _f('IMG_2.jpg')],
+          const ReplaceRule('img_', 'Trip '));
       expect(p.map((e) => e.newName), ['Trip 1.jpg', 'Trip 2.jpg']);
       expect(p.every((e) => e.willRename), isTrue);
     });
@@ -82,69 +78,50 @@ void main() {
     });
 
     test('affix keeps the extension last', () {
-      final p = BulkRenamer.preview([
-        _f('a.tar.gz'),
-        _f('README'),
-      ], const AffixRule(prefix: 'x_', suffix: '_v2'));
+      final p = BulkRenamer.preview(
+          [_f('a.tar.gz'), _f('README')], const AffixRule(prefix: 'x_', suffix: '_v2'));
       expect(p.map((e) => e.newName), ['x_a.tar_v2.gz', 'x_README_v2']);
     });
 
     test('sequence numbering with padding and start', () {
-      final p = BulkRenamer.preview([
-        _f('a.jpg'),
-        _f('b.png'),
-        _f('c'),
-      ], const SequenceRule('Holiday', start: 9, digits: 3));
-      expect(p.map((e) => e.newName), [
-        'Holiday 009.jpg',
-        'Holiday 010.png',
-        'Holiday 011',
-      ]);
+      final p = BulkRenamer.preview(
+          [_f('a.jpg'), _f('b.png'), _f('c')], const SequenceRule('Holiday', start: 9, digits: 3));
+      expect(p.map((e) => e.newName), ['Holiday 009.jpg', 'Holiday 010.png', 'Holiday 011']);
     });
 
     test('invalid names are flagged', () {
-      final p = BulkRenamer.preview([
-        _f('a.txt'),
-      ], const ReplaceRule('a.txt', 'x/y'));
+      final p = BulkRenamer.preview([_f('a.txt')], const ReplaceRule('a.txt', 'x/y'));
       expect(p.single.status, RenameStatus.invalid);
     });
 
     test('conflict with a sibling not in the batch', () {
       final a = _f('a.txt');
       final sibling = _f('B.txt');
-      final p = BulkRenamer.preview(
-        [a],
-        const ReplaceRule('a', 'b'),
-        others: [a, sibling],
-      );
+      final p = BulkRenamer.preview([a], const ReplaceRule('a', 'b'), others: [a, sibling]);
       expect(p.single.status, RenameStatus.conflict);
     });
 
     test('same name in a different folder is fine', () {
       final a = _f('a.txt');
       final elsewhere = _f('b.txt', folder: 'other');
-      final p = BulkRenamer.preview(
-        [a],
-        const ReplaceRule('a', 'b'),
-        others: [elsewhere],
-      );
+      final p = BulkRenamer.preview([a], const ReplaceRule('a', 'b'), others: [elsewhere]);
       expect(p.single.status, RenameStatus.ok);
     });
 
     test('renaming onto a name another batch file keeps is a conflict', () {
-      final p = BulkRenamer.preview([
-        _f('x1.txt'),
-        _f('y1.txt'),
-      ], const ReplaceRule('x', 'y'));
+      final p = BulkRenamer.preview(
+        [_f('x1.doc'), _f('y1.doc')],
+        const ReplaceRule('x', 'y'),
+      );
       expect(p.first.status, RenameStatus.conflict);
       expect(p.last.status, RenameStatus.unchanged);
     });
 
     test('numbering gives every file its own name', () {
-      final p = BulkRenamer.preview([
-        _f('x.txt'),
-        _f('y.txt'),
-      ], const SequenceRule('n'));
+      final p = BulkRenamer.preview(
+        [_f('x.txt'), _f('y.txt')],
+        const SequenceRule('n'),
+      );
       expect(p.map((e) => e.status), [RenameStatus.ok, RenameStatus.ok]);
     });
   });
