@@ -8,12 +8,7 @@ import '../../l10n/app_localizations.dart';
 /// Small input dialogs used by the chat screen: poll, contact card, repeating
 /// scheduled message and the translation result.
 
-typedef PollInput = ({
-  String question,
-  List<String> options,
-  bool anonymous,
-  bool multiple,
-});
+typedef PollInput = ({String question, List<String> options, bool anonymous, bool multiple});
 
 Future<PollInput?> askPoll(BuildContext context) => showDialog<PollInput>(
   context: context,
@@ -73,8 +68,7 @@ class _PollDialogState extends State<_PollDialog> {
                 alignment: AlignmentDirectional.centerStart,
                 child: TextButton.icon(
                   key: const Key('poll-add'),
-                  onPressed: () =>
-                      setState(() => _options.add(TextEditingController())),
+                  onPressed: () => setState(() => _options.add(TextEditingController())),
                   icon: const Icon(Icons.add),
                   label: Text(l.pollAddOption),
                 ),
@@ -97,10 +91,7 @@ class _PollDialogState extends State<_PollDialog> {
         ),
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l.cancel),
-        ),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
         FilledButton(
           key: const Key('poll-send'),
           onPressed: _valid
@@ -123,11 +114,10 @@ class _PollDialogState extends State<_PollDialog> {
 
 typedef ContactInput = ({String phone, String first, String last});
 
-Future<ContactInput?> askContact(BuildContext context) =>
-    showDialog<ContactInput>(
-      context: context,
-      builder: (_) => const _ContactDialog(),
-    );
+Future<ContactInput?> askContact(BuildContext context) => showDialog<ContactInput>(
+  context: context,
+  builder: (_) => const _ContactDialog(),
+);
 
 class _ContactDialog extends StatefulWidget {
   const _ContactDialog();
@@ -180,14 +170,10 @@ class _ContactDialogState extends State<_ContactDialog> {
         ),
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l.cancel),
-        ),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
         FilledButton(
           key: const Key('contact-send'),
-          onPressed:
-              _phone.text.trim().isNotEmpty && _first.text.trim().isNotEmpty
+          onPressed: _phone.text.trim().isNotEmpty && _first.text.trim().isNotEmpty
               ? () => Navigator.pop(context, (
                   phone: _phone.text.trim(),
                   first: _first.text.trim(),
@@ -251,14 +237,10 @@ class _RepeatDialogState extends State<_RepeatDialog> {
         ],
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l.cancel),
-        ),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
         FilledButton(
           key: const Key('repeat-go'),
-          onPressed: () =>
-              Navigator.pop(context, (repeat: _repeat, count: _count)),
+          onPressed: () => Navigator.pop(context, (repeat: _repeat, count: _count)),
           child: Text(l.chatSchedule),
         ),
       ],
@@ -266,36 +248,29 @@ class _RepeatDialogState extends State<_RepeatDialog> {
   }
 }
 
-Future<void> showTranslation(
-  BuildContext context,
-  String original,
-  String translated,
-) => showDialog<void>(
-  context: context,
-  builder: (context) {
-    final l = AppLocalizations.of(context);
-    return AlertDialog(
-      title: Text(l.chatTranslated),
-      content: SingleChildScrollView(
-        child: SelectableText(translated, key: const Key('translation-text')),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l.closeLabel),
-        ),
-      ],
+Future<void> showTranslation(BuildContext context, String original, String translated) =>
+    showDialog<void>(
+      context: context,
+      builder: (context) {
+        final l = AppLocalizations.of(context);
+        return AlertDialog(
+          title: Text(l.chatTranslated),
+          content: SingleChildScrollView(
+            child: SelectableText(translated, key: const Key('translation-text')),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context), child: Text(l.closeLabel)),
+          ],
+        );
+      },
     );
-  },
-);
 
 typedef LocationInput = ({double lat, double lng});
 
-Future<LocationInput?> askLocation(BuildContext context) =>
-    showDialog<LocationInput>(
-      context: context,
-      builder: (_) => const _LocationDialog(),
-    );
+Future<LocationInput?> askLocation(BuildContext context) => showDialog<LocationInput>(
+  context: context,
+  builder: (_) => const _LocationDialog(),
+);
 
 /// Parses "23.81" style numbers; accepts a comma as decimal mark. Null when
 /// not a number or outside [min]..[max].
@@ -328,10 +303,7 @@ class _LocationDialogState extends State<_LocationDialog> {
     final l = AppLocalizations.of(context);
     final lat = parseCoordinate(_lat.text, -90, 90);
     final lng = parseCoordinate(_lng.text, -180, 180);
-    const decimal = TextInputType.numberWithOptions(
-      decimal: true,
-      signed: true,
-    );
+    const decimal = TextInputType.numberWithOptions(decimal: true, signed: true);
     return AlertDialog(
       title: Text(l.chatLocation),
       content: Column(
@@ -356,10 +328,7 @@ class _LocationDialogState extends State<_LocationDialog> {
         ],
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l.cancel),
-        ),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
         FilledButton(
           key: const Key('location-send'),
           onPressed: lat != null && lng != null
@@ -383,12 +352,7 @@ Future<bool> runReportFlow(
   var optionId = '';
   var text = '';
   for (var step = 0; step < 8; step++) {
-    final r = await gateway.report(
-      chatId,
-      optionId: optionId,
-      messageIds: messageIds,
-      text: text,
-    );
+    final r = await gateway.report(chatId, optionId: optionId, messageIds: messageIds, text: text);
     if (!context.mounted) return false;
     final l = AppLocalizations.of(context);
     switch (r.kind) {
@@ -400,10 +364,7 @@ Future<bool> runReportFlow(
           builder: (context) => AlertDialog(
             content: Text(l.reportPickMessages),
             actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(l.closeLabel),
-              ),
+              TextButton(onPressed: () => Navigator.pop(context), child: Text(l.closeLabel)),
             ],
           ),
         );
@@ -438,10 +399,7 @@ Future<bool> runReportFlow(
               decoration: InputDecoration(hintText: l.reportDetails),
             ),
             actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(l.cancel),
-              ),
+              TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
               FilledButton(
                 key: const Key('report-text-send'),
                 onPressed: () => Navigator.pop(context, controller.text.trim()),
@@ -450,7 +408,6 @@ Future<bool> runReportFlow(
             ],
           ),
         );
-        controller.dispose();
         if (entered == null) return false;
         if (entered.isEmpty && !r.optional) return false;
         optionId = r.optionId;

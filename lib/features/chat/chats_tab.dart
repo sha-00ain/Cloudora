@@ -212,15 +212,15 @@ class ChatListView extends StatelessWidget {
     final hidden = lock?.hiddenChatIds.contains(chat.id) ?? false;
     final action = await showModalBottomSheet<String>(
       context: context,
+      isScrollControlled: true,
       builder: (context) => SafeArea(
-        child: Column(
+        child: SingleChildScrollView(
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
               key: const Key('chat-action-pin'),
-              leading: Icon(
-                chat.pinned ? Icons.push_pin : Icons.push_pin_outlined,
-              ),
+              leading: Icon(chat.pinned ? Icons.push_pin : Icons.push_pin_outlined),
               title: Text(chat.pinned ? l.chatUnpin : l.chatPin),
               onTap: () => Navigator.pop(context, 'pin'),
             ),
@@ -228,28 +228,20 @@ class ChatListView extends StatelessWidget {
               ListTile(
                 key: Key(hidden ? 'chat-action-unhide' : 'chat-action-hide'),
                 leading: Icon(
-                  hidden
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
+                  hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined,
                 ),
                 title: Text(hidden ? l.chatUnhide : l.chatHide),
                 onTap: () => Navigator.pop(context, hidden ? 'unhide' : 'hide'),
               ),
             ListTile(
-              key: Key(
-                chat.markedUnread || chat.unread > 0
-                    ? 'chat-action-read'
-                    : 'chat-action-unread',
-              ),
+              key: Key(chat.markedUnread || chat.unread > 0 ? 'chat-action-read' : 'chat-action-unread'),
               leading: Icon(
                 chat.markedUnread || chat.unread > 0
                     ? Icons.mark_chat_read_outlined
                     : Icons.mark_chat_unread_outlined,
               ),
               title: Text(
-                chat.markedUnread || chat.unread > 0
-                    ? l.chatMarkRead
-                    : l.chatMarkUnread,
+                chat.markedUnread || chat.unread > 0 ? l.chatMarkRead : l.chatMarkUnread,
               ),
               onTap: () => Navigator.pop(
                 context,
@@ -303,6 +295,7 @@ class ChatListView extends StatelessWidget {
               ),
             ],
           ],
+        ),
         ),
       ),
     );
@@ -386,8 +379,7 @@ class ChatListView extends StatelessWidget {
       default:
         ok = await controller.setMuted(chat, muteForever);
     }
-    if (!ok)
-      messenger.showSnackBar(SnackBar(content: Text(l.chatActionFailed)));
+    if (!ok) messenger.showSnackBar(SnackBar(content: Text(l.chatActionFailed)));
   }
 
   @override
@@ -429,9 +421,7 @@ class ChatListView extends StatelessWidget {
         } else if (chats.isEmpty) {
           body = Center(
             child: Text(
-              controller.selectedFolderId == null
-                  ? l.chatEmpty
-                  : l.chatFolderEmpty,
+              controller.selectedFolderId == null ? l.chatEmpty : l.chatFolderEmpty,
             ),
           );
         } else {
@@ -497,8 +487,7 @@ class ChatListView extends StatelessWidget {
                   if (_canReveal(context))
                     IconButton(
                       key: const Key('chats-reveal'),
-                      tooltip:
-                          AppScope.maybeOf(context)!.passcode!.hiddenRevealed
+                      tooltip: AppScope.maybeOf(context)!.passcode!.hiddenRevealed
                           ? l.chatHideAgain
                           : l.chatShowHidden,
                       icon: Icon(

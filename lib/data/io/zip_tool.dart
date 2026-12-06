@@ -96,8 +96,7 @@ class ZipTool {
     for (final f in files) {
       final size = await f.length();
       total += size;
-      if (total > maxArchiveBytes)
-        throw const ZipException(ZipFailure.tooLarge);
+      if (total > maxArchiveBytes) throw const ZipException(ZipFailure.tooLarge);
       var name = p.basename(f.path);
       for (var i = 1; !used.add(name); i++) {
         final ext = p.extension(f.path);

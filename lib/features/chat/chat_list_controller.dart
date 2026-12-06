@@ -36,8 +36,7 @@ class ChatListController extends ChangeNotifier {
     final q = query.trim().toLowerCase();
     final list = [
       for (final c in _byId.values)
-        if (!_concealed(c.id) &&
-            (q.isEmpty || c.title.toLowerCase().contains(q)))
+        if (!_concealed(c.id) && (q.isEmpty || c.title.toLowerCase().contains(q)))
           c,
     ];
     if (selectedFolderId != null) {
@@ -188,10 +187,7 @@ class ChatListController extends ChangeNotifier {
     }
   }
 
-  Future<bool> clearHistory(
-    ChatSummary chat, {
-    bool forEveryone = false,
-  }) async {
+  Future<bool> clearHistory(ChatSummary chat, {bool forEveryone = false}) async {
     try {
       await gateway.clearHistory(chat.id, forEveryone: forEveryone);
       return true;

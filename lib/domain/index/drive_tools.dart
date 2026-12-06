@@ -10,11 +10,7 @@ import 'index_models.dart';
 /// This is a heuristic: contents are not compared, because that would mean
 /// downloading every file. The oldest copy is the one to keep.
 final class DuplicateGroup {
-  const DuplicateGroup({
-    required this.name,
-    required this.size,
-    required this.files,
-  });
+  const DuplicateGroup({required this.name, required this.size, required this.files});
 
   final String name;
   final int size;
@@ -164,26 +160,30 @@ abstract final class BulkRenamer {
       if (n != null) uses.update(keyOf(i, n), (v) => v + 1, ifAbsent: () => 1);
     }
 
-    return [
-      for (var i = 0; i < files.length; i++)
-        () {
-          final n = names[i];
-          if (n == null) {
-            return RenamePreview(files[i], files[i].name, RenameStatus.invalid);
-          }
-          if (n == files[i].name) {
-            return RenamePreview(files[i], n, RenameStatus.unchanged);
-          }
-          final clash =
-              (taken[files[i].folderId]?.contains(n.toLowerCase()) ?? false) ||
-              (uses[keyOf(i, n)] ?? 0) > 1;
-          return RenamePreview(
-            files[i],
-            n,
-            clash ? RenameStatus.conflict : RenameStatus.ok,
-          );
-        }(),
-    ];
+    final result = <RenamePreview>[];
+    for (var i = 0; i < files.length; i++) {
+      final file = files[i];
+      final n = names[i];
+      if (n == null) {
+        result.add(RenamePreview(file, file.name, RenameStatus.invalid));
+        continue;
+      }
+      if (n == file.name) {
+        result.add(RenamePreview(file, n, RenameStatus.unchanged));
+        continue;
+      }
+      final inFolder = taken[file.folderId];
+      final usedByOther = inFolder != null && inFolder.contains(n.toLowerCase());
+      final usedInBatch = (uses[keyOf(i, n)] ?? 0) > 1;
+      result.add(
+        RenamePreview(
+          file,
+          n,
+          usedByOther || usedInBatch ? RenameStatus.conflict : RenameStatus.ok,
+        ),
+      );
+    }
+    return result;
   }
 }
 
@@ -267,8 +267,7 @@ final class DriveAnalytics {
       totalFiles: total,
       totalBytes: bytes,
       byCategory: [
-        for (final e in cat.entries)
-          CategoryUsage(e.key, e.value.$1, e.value.$2),
+        for (final e in cat.entries) CategoryUsage(e.key, e.value.$1, e.value.$2),
       ]..sort((a, b) => b.bytes.compareTo(a.bytes)),
       byFolder: ([
         for (final e in fol.entries)
@@ -278,7 +277,9 @@ final class DriveAnalytics {
             e.value.$1,
             e.value.$2,
           ),
-      ]..sort((a, b) => b.bytes.compareTo(a.bytes))).take(folderCount).toList(),
+      ]..sort((a, b) => b.bytes.compareTo(a.bytes)))
+          .take(folderCount)
+          .toList(),
       largest: live.take(largestCount).toList(),
       trashedFiles: tFiles,
       trashedBytes: tBytes,
