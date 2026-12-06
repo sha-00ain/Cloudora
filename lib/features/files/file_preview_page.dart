@@ -197,14 +197,8 @@ class _FilePreviewPageState extends State<FilePreviewPage> {
             style: const TextStyle(fontFamily: 'monospace'),
           ),
         ),
-        PreviewKind.video => MediaViewer(
-          source: p.streamUrl ?? p.path!,
-          audio: false,
-        ),
-        PreviewKind.audio => MediaViewer(
-          source: p.streamUrl ?? p.path!,
-          audio: true,
-        ),
+        PreviewKind.video => MediaViewer(source: p.streamUrl ?? p.path!, audio: false),
+        PreviewKind.audio => MediaViewer(source: p.streamUrl ?? p.path!, audio: true),
         PreviewKind.pdf => PdfPane(path: p.path!),
         PreviewKind.external => _ExternalView(
           file: f,
