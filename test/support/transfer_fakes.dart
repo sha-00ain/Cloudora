@@ -18,7 +18,8 @@ class FakeHandle<T> implements TransferHandle<T> {
   @override
   Future<T> get result => _result.future;
 
-  void emit(int done, int total) => _progress.add(TransferProgress(done, total));
+  void emit(int done, int total) =>
+      _progress.add(TransferProgress(done, total));
 
   void succeed(T value) {
     if (!_result.isCompleted) _result.complete(value);

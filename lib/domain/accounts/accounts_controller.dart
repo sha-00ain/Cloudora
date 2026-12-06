@@ -80,8 +80,10 @@ class AccountsController extends ChangeNotifier {
   List<AccountEntry> get accounts => List.unmodifiable(_accounts);
   String get activeId => _activeId;
 
-  AccountEntry get active =>
-      _accounts.firstWhere((a) => a.id == _activeId, orElse: () => _accounts.first);
+  AccountEntry get active => _accounts.firstWhere(
+    (a) => a.id == _activeId,
+    orElse: () => _accounts.first,
+  );
 
   bool get canAdd => _accounts.length < maxAccounts;
 
