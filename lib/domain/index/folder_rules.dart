@@ -108,7 +108,9 @@ class FolderRules {
       throw ArgumentError('a rule needs a value and a folder');
     }
     if (rule.kind == RuleKind.category &&
-        !FileCategory.values.any((c) => c.name == rule.value.trim().toLowerCase())) {
+        !FileCategory.values.any(
+          (c) => c.name == rule.value.trim().toLowerCase(),
+        )) {
       throw ArgumentError('unknown category');
     }
     final clean = FolderRule(
