@@ -25,7 +25,9 @@ void main() {
       c.dispose();
       await fx.dispose();
     });
-    final file = (await tester.runAsync(() => fx.h.addFile('a.pdf', message: 1)))!;
+    final file = (await tester.runAsync(
+      () => fx.h.addFile('a.pdf', message: 1),
+    ))!;
 
     await tester.pumpWidget(
       MaterialApp(
@@ -36,7 +38,9 @@ void main() {
             body: TextButton(
               key: const Key('go'),
               onPressed: () => Navigator.of(context).push<void>(
-                MaterialPageRoute(builder: (_) => FolderRulesPage(controller: c)),
+                MaterialPageRoute(
+                  builder: (_) => FolderRulesPage(controller: c),
+                ),
               ),
               child: const Text('go'),
             ),
