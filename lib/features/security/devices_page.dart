@@ -136,7 +136,12 @@ class _DevicesPageState extends State<DevicesPage> {
             ),
           )
         else if (list == null)
-          const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
+          const Center(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: CircularProgressIndicator(),
+            ),
+          )
         else ...[
           if (current.isNotEmpty)
             SettingsGroup(
@@ -149,10 +154,15 @@ class _DevicesPageState extends State<DevicesPage> {
               children: [
                 ListTile(
                   key: const Key('devices-terminate-others'),
-                  leading: Icon(Icons.remove_circle_outline, color: Theme.of(context).colorScheme.error),
+                  leading: Icon(
+                    Icons.remove_circle_outline,
+                    color: Theme.of(context).colorScheme.error,
+                  ),
                   title: Text(
                     l.devicesTerminateOthers,
-                    style: TextStyle(color: Theme.of(context).colorScheme.error),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
                   ),
                   onTap: _busy ? null : _terminateOthers,
                 ),

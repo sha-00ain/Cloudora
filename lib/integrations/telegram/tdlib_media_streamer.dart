@@ -29,7 +29,8 @@ import 'td_transport.dart';
     start = int.parse(a);
     end = b.isEmpty ? size - 1 : min(int.parse(b), size - 1);
   }
-  if (start >= size || start > end) throw const FormatException('unsatisfiable');
+  if (start >= size || start > end)
+    throw const FormatException('unsatisfiable');
   return (start, end);
 }
 
@@ -55,7 +56,9 @@ class TdlibMediaStreamer implements MediaStreamer {
         : null;
     final inner = document is Map ? document['document'] : null;
     final id = inner is Map && inner['id'] is int ? inner['id'] as int : null;
-    final size = inner is Map && inner['size'] is int ? inner['size'] as int : 0;
+    final size = inner is Map && inner['size'] is int
+        ? inner['size'] as int
+        : 0;
     if (id == null || size <= 0) {
       throw StateError('Message has no streamable document');
     }
@@ -82,8 +85,10 @@ class _Session implements MediaStream {
 
   static String _newToken() {
     final r = Random.secure();
-    return List.generate(16, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0'))
-        .join();
+    return List.generate(
+      16,
+      (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
   }
 
   @override
@@ -109,7 +114,10 @@ class _Session implements MediaStream {
       }
       (int, int)? range;
       try {
-        range = parseByteRange(req.headers.value(HttpHeaders.rangeHeader), _size);
+        range = parseByteRange(
+          req.headers.value(HttpHeaders.rangeHeader),
+          _size,
+        );
       } on FormatException {
         res.statusCode = HttpStatus.requestedRangeNotSatisfiable;
         res.headers.set(HttpHeaders.contentRangeHeader, 'bytes */$_size');
@@ -118,7 +126,9 @@ class _Session implements MediaStream {
       }
       final start = range?.$1 ?? 0;
       final end = range?.$2 ?? _size - 1;
-      res.statusCode = range == null ? HttpStatus.ok : HttpStatus.partialContent;
+      res.statusCode = range == null
+          ? HttpStatus.ok
+          : HttpStatus.partialContent;
       res.headers
         ..set(HttpHeaders.contentTypeHeader, _mime)
         ..set(HttpHeaders.acceptRangesHeader, 'bytes');
@@ -159,7 +169,9 @@ class _Session implements MediaStream {
       final map = local is Map ? local : const <String, dynamic>{};
       final path = map['path'] is String ? map['path'] as String : '';
       final done = map['is_downloading_completed'] == true;
-      final offset = map['download_offset'] is int ? map['download_offset'] as int : 0;
+      final offset = map['download_offset'] is int
+          ? map['download_offset'] as int
+          : 0;
       final prefix = map['downloaded_prefix_size'] is int
           ? map['downloaded_prefix_size'] as int
           : 0;

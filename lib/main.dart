@@ -1,6 +1,7 @@
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/widgets.dart';
 import 'package:media_kit/media_kit.dart';
 
@@ -35,7 +36,9 @@ Future<void> main() async {
   // One app lock for the whole app, whichever account is open.
   final passcode = PasscodeService(
     SecretPasscodeStore(PlatformSecretStore()),
-    biometric: defaultTargetPlatform == TargetPlatform.android ? SystemBiometricAuth() : null,
+    biometric: defaultTargetPlatform == TargetPlatform.android
+        ? SystemBiometricAuth()
+        : null,
   );
   await passcode.load();
 

@@ -130,28 +130,31 @@ void main() {
       expect(changed, 1);
     });
 
-    test('reports Telegram refusing a username and keeps earlier saves', () async {
-      final g = FakeProfile();
-      final c = ProfileController(g);
-      await c.load();
-      final r1 = await c.save(
-        firstName: 'Bob',
-        lastName: '',
-        bio: 'hi',
-        username: 'ada',
-      );
-      expect(r1, isNull);
-      g.failWith = ProfileError.usernameTaken;
-      final r2 = await c.save(
-        firstName: 'Bob',
-        lastName: '',
-        bio: 'hi',
-        username: 'taken',
-      );
-      expect(r2, ProfileError.usernameTaken);
-      expect(c.details.firstName, 'Bob');
-      expect(c.saving, isFalse);
-    });
+    test(
+      'reports Telegram refusing a username and keeps earlier saves',
+      () async {
+        final g = FakeProfile();
+        final c = ProfileController(g);
+        await c.load();
+        final r1 = await c.save(
+          firstName: 'Bob',
+          lastName: '',
+          bio: 'hi',
+          username: 'ada',
+        );
+        expect(r1, isNull);
+        g.failWith = ProfileError.usernameTaken;
+        final r2 = await c.save(
+          firstName: 'Bob',
+          lastName: '',
+          bio: 'hi',
+          username: 'taken',
+        );
+        expect(r2, ProfileError.usernameTaken);
+        expect(c.details.firstName, 'Bob');
+        expect(c.saving, isFalse);
+      },
+    );
 
     test('changePhoto', () async {
       final g = FakeProfile();
@@ -245,10 +248,7 @@ void main() {
       await gw.setPhoto('/a.jpg');
       final photo = sent.last;
       expect(photo['@type'], 'setProfilePhoto');
-      expect(
-        ((photo['photo'] as Map)['photo'] as Map)['path'],
-        '/a.jpg',
-      );
+      expect(((photo['photo'] as Map)['photo'] as Map)['path'], '/a.jpg');
       await expectLater(
         gw.setUsername('x'),
         throwsA(
