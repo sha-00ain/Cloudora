@@ -72,8 +72,10 @@ jobs:
         run: |
           set -euo pipefail
           dart format lib test
-          if ! git diff --quiet; then
-            git diff > format.patch
+          # Only the formatted sources count: `flutter pub get` may touch
+          # pubspec.lock, which is not a formatting problem.
+          if ! git diff --quiet -- lib test; then
+            git diff -- lib test > format.patch
             echo "::error::Files are not formatted. Download the 'format-patch' artifact and run: git apply format.patch"
             exit 1
           fi
