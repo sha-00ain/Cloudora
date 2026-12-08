@@ -50,8 +50,24 @@ abstract final class LinkSafety {
 
   /// Files that run code when opened.
   static const programExtensions = {
-    'apk', 'exe', 'msi', 'scr', 'bat', 'cmd', 'com', 'vbs', 'ps1', 'jar',
-    'lnk', 'dll', 'js', 'hta', 'reg', 'pif', 'appx', 'msix',
+    'apk',
+    'exe',
+    'msi',
+    'scr',
+    'bat',
+    'cmd',
+    'com',
+    'vbs',
+    'ps1',
+    'jar',
+    'lnk',
+    'dll',
+    'js',
+    'hta',
+    'reg',
+    'pif',
+    'appx',
+    'msix',
   };
 
   static final _url = RegExp(
@@ -80,7 +96,9 @@ abstract final class LinkSafety {
         risk = LinkRisk.lookalikeDomain;
       } else if (shorteners.contains(host.replaceFirst('www.', ''))) {
         risk = LinkRisk.shortener;
-      } else if (riskyFileName(uri.pathSegments.isEmpty ? '' : uri.pathSegments.last)) {
+      } else if (riskyFileName(
+        uri.pathSegments.isEmpty ? '' : uri.pathSegments.last,
+      )) {
         risk = LinkRisk.programFile;
       }
       if (risk != null) out.add(LinkWarning(raw, risk));

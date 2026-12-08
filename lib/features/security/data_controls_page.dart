@@ -53,7 +53,10 @@ class _DataControlsPageState extends State<DataControlsPage> {
         title: Text(l.contactsClearTitle),
         content: Text(l.contactsClearBody),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.cancel)),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l.cancel),
+          ),
           FilledButton(
             key: const Key('contacts-clear-confirm'),
             onPressed: () => Navigator.pop(context, true),

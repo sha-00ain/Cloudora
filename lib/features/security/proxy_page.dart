@@ -63,7 +63,8 @@ class _ProxyPageState extends State<ProxyPage> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) {
           final p = int.tryParse(port.text);
-          final valid = server.text.trim().isNotEmpty &&
+          final valid =
+              server.text.trim().isNotEmpty &&
               p != null &&
               p > 0 &&
               p < 65536 &&
@@ -79,9 +80,18 @@ class _ProxyPageState extends State<ProxyPage> {
                     value: kind,
                     isExpanded: true,
                     items: const [
-                      DropdownMenuItem(value: ProxyKind.socks5, child: Text('SOCKS5')),
-                      DropdownMenuItem(value: ProxyKind.http, child: Text('HTTP')),
-                      DropdownMenuItem(value: ProxyKind.mtproto, child: Text('MTProto')),
+                      DropdownMenuItem(
+                        value: ProxyKind.socks5,
+                        child: Text('SOCKS5'),
+                      ),
+                      DropdownMenuItem(
+                        value: ProxyKind.http,
+                        child: Text('HTTP'),
+                      ),
+                      DropdownMenuItem(
+                        value: ProxyKind.mtproto,
+                        child: Text('MTProto'),
+                      ),
                     ],
                     onChanged: (k) => setState(() => kind = k ?? kind),
                   ),
@@ -174,14 +184,22 @@ class _ProxyPageState extends State<ProxyPage> {
           if (list.isEmpty)
             Padding(
               padding: const EdgeInsets.all(Gaps.lg),
-              child: Text(l.proxyEmpty, key: const Key('proxy-empty'), textAlign: TextAlign.center),
+              child: Text(
+                l.proxyEmpty,
+                key: const Key('proxy-empty'),
+                textAlign: TextAlign.center,
+              ),
             ),
           for (final p in list)
             ListTile(
               key: Key('proxy-${p.id}'),
-              leading: Icon(p.enabled ? Icons.vpn_lock : Icons.vpn_lock_outlined),
+              leading: Icon(
+                p.enabled ? Icons.vpn_lock : Icons.vpn_lock_outlined,
+              ),
               title: Text('${p.server}:${p.port}'),
-              subtitle: Text('${_kindLabel(p.kind)}${p.enabled ? ' · ${l.proxyInUse}' : ''}'),
+              subtitle: Text(
+                '${_kindLabel(p.kind)}${p.enabled ? ' · ${l.proxyInUse}' : ''}',
+              ),
               onTap: () => _run(
                 () => p.enabled
                     ? widget.gateway.disableProxy()
