@@ -1,0 +1,69 @@
+name: aus-release
+# You publish a GitHub Release and attach your app file. This workflow then signs and publishes it to AUS.
+# The app file is found automatically (the one .apk file attached to the release): you never edit a file name.
+# If a run fails, fix the cause and use Actions > aus-release > Run workflow with the same tag. Running again is safe.
+# Everything is downloaded from YOUR AUS server URL, so the AUS repository can stay private.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag of an already published GitHub Release (for example v1.0.0)"
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: aus-release          # holds the secret AUS_RELEASE_KEY
+    permissions:
+      contents: read
+      id-token: write                 # lets GitHub prove to AUS which repository is publishing
+    env:
+      AUS_URL: https://aus-update-server.anfat-ahmed.workers.dev
+      AUS_AUDIENCE: aus-update-server
+      APP_ID: com.cloudora.app
+      CHANNEL: stable
+      ARTIFACTS: '[{"platform":"android","arch":"universal","kind":"apk","scheme":"android-apk"}]'
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Download the AUS publisher tools from your AUS server
+        run: |
+          curl -fsSL "$AUS_URL/cli/aus-publisher.tgz" -o aus-publisher.tgz
+          curl -fsSL "$AUS_URL/cli/aus-publisher.sha256" -o aus-publisher.sha256
+          [ "$(sha256sum aus-publisher.tgz | cut -d' ' -f1)" = "$(cut -d' ' -f1 aus-publisher.sha256)" ] || { echo "publisher tools checksum mismatch"; exit 1; }
+          tar -xzf aus-publisher.tgz
+      - name: Download the release files from this GitHub Release
+        env: { ARTIFACTS_JSON: "${{ env.ARTIFACTS }}" }
+        run: |
+          mkdir -p dl
+          node aus/tools/ci/prepare-artifacts.mjs --patterns | while read -r pattern; do
+            gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir dl --pattern "$pattern" --clobber
+          done
+          ls -l dl
+      - name: Prepare (build number and signer fingerprint are read from the file)
+        id: prep
+        env: { ARTIFACTS_JSON: "${{ env.ARTIFACTS }}", DL_DIR: dl, OUT: dl/artifacts.json }
+        run: node aus/tools/ci/prepare-artifacts.mjs
+      - name: Build the release description
+        run: |
+          NOTES="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body || true)"
+          ARGS=(--app "$APP_ID" --channel "$CHANNEL" --version "${TAG#v}" --build "${{ steps.prep.outputs.build }}" --repo "$GITHUB_REPOSITORY" --tag "$TAG" --artifacts dl/artifacts.json --out dl/release.config.json)
+          [ -n "${NOTES:-}" ] && ARGS+=(--notes "${NOTES:0:1000}")
+          node aus/tools/aus-cli/src/main.ts release-config "${ARGS[@]}"
+      - name: Sign and publish to AUS
+        env:
+          AUS_RELEASE_KEY: ${{ secrets.AUS_RELEASE_KEY }}
+        run: |
+          umask 077
+          printf '%s' "$AUS_RELEASE_KEY" > "$RUNNER_TEMP/release.key"
+          node aus/tools/aus-cli/src/main.ts ci-publish --api "$AUS_URL" --app "$APP_ID" --channel "$CHANNEL" --config dl/release.config.json --key "$RUNNER_TEMP/release.key" --audience "$AUS_AUDIENCE" --initial-rollout auto
+      - name: Remove the key file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.key"
