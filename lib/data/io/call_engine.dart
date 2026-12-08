@@ -95,8 +95,9 @@ class NativeCallEngine implements CallEngine {
     if (!Platform.isAndroid) return null;
     try {
       final lib = DynamicLibrary.open(_libraryName);
-      final maxLayer = lib
-          .lookupFunction<Int32 Function(), int Function()>('cc_max_layer')();
+      final maxLayer = lib.lookupFunction<Int32 Function(), int Function()>(
+        'cc_max_layer',
+      )();
       final versions = lib
           .lookupFunction<
             Int32 Function(Pointer<Utf8>, Int32),
@@ -171,14 +172,7 @@ class NativeCallEngine implements CallEngine {
         await outgoing.close();
         throw CallEngineException(message.isEmpty ? 'start failed' : message);
       }
-      return _NativeSession(
-        _lib,
-        handle,
-        states,
-        outgoing,
-        stateCb,
-        signalCb,
-      );
+      return _NativeSession(_lib, handle, states, outgoing, stateCb, signalCb);
     } finally {
       calloc.free(json);
       calloc.free(error);
@@ -213,10 +207,11 @@ class _NativeSession implements CallSession {
   @override
   void receiveSignaling(Uint8List data) {
     if (_stopped || data.isEmpty) return;
-    final fn = _lib.lookupFunction<
-      Void Function(Pointer<Void>, Pointer<Uint8>, Int32),
-      void Function(Pointer<Void>, Pointer<Uint8>, int)
-    >('cc_signal_in');
+    final fn = _lib
+        .lookupFunction<
+          Void Function(Pointer<Void>, Pointer<Uint8>, Int32),
+          void Function(Pointer<Void>, Pointer<Uint8>, int)
+        >('cc_signal_in');
     final buffer = calloc<Uint8>(data.length);
     try {
       buffer.asTypedList(data.length).setAll(0, data);
@@ -229,11 +224,10 @@ class _NativeSession implements CallSession {
   @override
   void setMuted(bool muted) {
     if (_stopped) return;
-    _lib
-        .lookupFunction<
-          Void Function(Pointer<Void>, Int32),
-          void Function(Pointer<Void>, int)
-        >('cc_set_mute')(_handle, muted ? 1 : 0);
+    _lib.lookupFunction<
+      Void Function(Pointer<Void>, Int32),
+      void Function(Pointer<Void>, int)
+    >('cc_set_mute')(_handle, muted ? 1 : 0);
   }
 
   @override
@@ -244,11 +238,10 @@ class _NativeSession implements CallSession {
     // Stopping waits for the engine's threads: keep it off the UI isolate.
     await Isolate.run(() {
       final lib = DynamicLibrary.open(_libraryName);
-      lib
-          .lookupFunction<
-            Void Function(Pointer<Void>),
-            void Function(Pointer<Void>)
-          >('cc_stop')(Pointer<Void>.fromAddress(address));
+      lib.lookupFunction<
+        Void Function(Pointer<Void>),
+        void Function(Pointer<Void>)
+      >('cc_stop')(Pointer<Void>.fromAddress(address));
     });
     _stateCb.close();
     _signalCb.close();

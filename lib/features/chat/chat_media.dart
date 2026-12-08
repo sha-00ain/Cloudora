@@ -130,7 +130,9 @@ Future<void> openAttachment(
 
   // Video and audio start playing while they download (seeking works); there
   // is no "Downloading..." wait. A finished download plays from disk.
-  if (m.kind == MessageKind.video || m.kind == MessageKind.audio || m.kind == MessageKind.voice) {
+  if (m.kind == MessageKind.video ||
+      m.kind == MessageKind.audio ||
+      m.kind == MessageKind.voice) {
     String? source;
     MediaStream? stream;
     try {
@@ -203,7 +205,6 @@ Future<void> openAttachment(
   }
 }
 
-
 /// Plays a video or audio file: from a streaming URL while it downloads, or
 /// from disk. The app bar offers Download (into the download manager).
 class _PlayerPage extends StatelessWidget {
@@ -240,7 +241,9 @@ class _PlayerPage extends StatelessWidget {
                     onPressed: () => unawaited(
                       Navigator.of(context).push(
                         MaterialPageRoute<void>(
-                          builder: (_) => DownloadsPage(manager: DownloadManager.of(gateway)),
+                          builder: (_) => DownloadsPage(
+                            manager: DownloadManager.of(gateway),
+                          ),
                         ),
                       ),
                     ),

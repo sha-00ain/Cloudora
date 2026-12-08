@@ -8,7 +8,10 @@ import '../support/fake_call.dart';
 
 void main() {
   test('pickVersion takes the newest shared version', () {
-    expect(pickVersion(['2.4.4', '5.0.0', '9.0.0'], ['2.4.4', '5.0.0']), '5.0.0');
+    expect(
+      pickVersion(['2.4.4', '5.0.0', '9.0.0'], ['2.4.4', '5.0.0']),
+      '5.0.0',
+    );
     expect(pickVersion(['10.0.0', '9.0.0'], ['9.0.0', '10.0.0']), '10.0.0');
     expect(pickVersion(['1.0.0'], ['2.0.0']), isNull);
   });

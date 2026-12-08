@@ -82,7 +82,9 @@ class SettingsController extends ChangeNotifier {
     _blockScreenshots = data['blockScreenshots'] == true;
     _lowData = data['lowData'] == true;
     // Settings saved by an older version mean an existing install: no welcome.
-    _welcomeSeen = data['welcomeSeen'] == true || (data.isNotEmpty && !data.containsKey('welcomeSeen'));
+    _welcomeSeen =
+        data['welcomeSeen'] == true ||
+        (data.isNotEmpty && !data.containsKey('welcomeSeen'));
     _loaded = true;
     if (_blockScreenshots) await _protection?.setSecure(true);
     final a = data['accent'];
