@@ -9,23 +9,14 @@ void main() {
   setUp(() => h = IndexHarness());
   tearDown(() => h.dispose());
 
-  test(
-    'insert stores the record as present and findable by remote key',
-    () async {
-      final f = await h.addFile('a.txt', message: 5, size: 123);
-      expect(f.state, FileState.present);
-      expect(f.size, 123);
-      expect(f.isTrashed, isFalse);
-      expect(
-        await h.files.byRemote(const RemoteKey(IndexHarness.chatId, 5)),
-        f,
-      );
-      expect(
-        await h.files.byRemote(const RemoteKey(IndexHarness.chatId, 6)),
-        isNull,
-      );
-    },
-  );
+  test('insert stores the record as present and findable by remote key', () async {
+    final f = await h.addFile('a.txt', message: 5, size: 123);
+    expect(f.state, FileState.present);
+    expect(f.size, 123);
+    expect(f.isTrashed, isFalse);
+    expect(await h.files.byRemote(const RemoteKey(IndexHarness.chatId, 5)), f);
+    expect(await h.files.byRemote(const RemoteKey(IndexHarness.chatId, 6)), isNull);
+  });
 
   test('the same Telegram message cannot be indexed twice', () async {
     await h.addFile('a.txt', message: 5);
@@ -82,34 +73,24 @@ void main() {
   });
 
   group('trash', () {
-    test(
-      'trash hides from lists and frees the name; restore returns it',
-      () async {
-        final d = await h.folders.create(name: 'd');
-        final a = await h.addFile('a.txt', folderId: d.id, message: 1);
+    test('trash hides from lists and frees the name; restore returns it', () async {
+      final d = await h.folders.create(name: 'd');
+      final a = await h.addFile('a.txt', folderId: d.id, message: 1);
 
-        final trashed = await h.files.trash(a.id);
-        expect(trashed.isTrashed, isTrue);
-        expect(await h.files.list(d.id), isEmpty);
-        expect(await h.files.list(null, trashed: true), hasLength(1));
+      final trashed = await h.files.trash(a.id);
+      expect(trashed.isTrashed, isTrue);
+      expect(await h.files.list(d.id), isEmpty);
+      expect(await h.files.list(null, trashed: true), hasLength(1));
 
-        // The name is free again while the original is in the trash.
-        final replacement = await h.addFile(
-          'a.txt',
-          folderId: d.id,
-          message: 2,
-        );
+      // The name is free again while the original is in the trash.
+      final replacement = await h.addFile('a.txt', folderId: d.id, message: 2);
 
-        final restored = await h.files.restore(a.id);
-        expect(restored.isTrashed, isFalse);
-        expect(restored.folderId, d.id);
-        expect(
-          restored.name,
-          'a (2).txt',
-        ); // clash resolved, nothing overwritten
-        expect((await h.files.get(replacement.id))!.name, 'a.txt');
-      },
-    );
+      final restored = await h.files.restore(a.id);
+      expect(restored.isTrashed, isFalse);
+      expect(restored.folderId, d.id);
+      expect(restored.name, 'a (2).txt'); // clash resolved, nothing overwritten
+      expect((await h.files.get(replacement.id))!.name, 'a.txt');
+    });
 
     test('restore falls back to the root when the folder is gone', () async {
       final d = await h.folders.create(name: 'd');

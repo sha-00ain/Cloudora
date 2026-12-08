@@ -17,12 +17,7 @@ void main() {
           },
         },
         {'id': 4, 'title': 'Family'},
-        {
-          'id': 5,
-          'name': {
-            'text': {'text': '  '},
-          },
-        },
+        {'id': 5, 'name': {'text': {'text': '  '}}},
         {'name': 'no id'},
       ]);
       expect(folders.map((f) => (f.id, f.title)).toList(), [
@@ -44,10 +39,7 @@ void main() {
           const ChatFolder(id: 10, title: 'Work'),
           const ChatFolder(id: 11, title: 'Family'),
         ]
-        ..folderChats[10] = [
-          summary(2, title: 'Bob'),
-          summary(9, title: 'Boss'),
-        ];
+        ..folderChats[10] = [summary(2, title: 'Bob'), summary(9, title: 'Boss')];
       c = ChatListController(g);
       await c.start();
     });
@@ -85,9 +77,7 @@ void main() {
 
     test('deleting the open folder returns to all chats', () async {
       await c.selectFolder(10);
-      g.controller.add(
-        const ChatFoldersChanged([ChatFolder(id: 11, title: 'Family')]),
-      );
+      g.controller.add(const ChatFoldersChanged([ChatFolder(id: 11, title: 'Family')]));
       await Future<void>.delayed(Duration.zero);
       expect(c.selectedFolderId, isNull);
       expect(c.folders.map((f) => f.id), [11]);

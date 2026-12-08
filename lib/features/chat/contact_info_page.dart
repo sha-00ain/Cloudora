@@ -10,11 +10,7 @@ import 'chat_labels.dart';
 import 'chat_media.dart';
 import 'shared_media_page.dart';
 
-String presenceText(
-  AppLocalizations l,
-  MaterialLocalizations m,
-  ContactProfile p,
-) {
+String presenceText(AppLocalizations l, MaterialLocalizations m, ContactProfile p) {
   switch (p.presence) {
     case PresenceKind.online:
       return l.contactOnline;
@@ -29,8 +25,7 @@ String presenceText(
     case PresenceKind.lastSeen:
       final t = p.lastSeen;
       if (t == null) return '';
-      final when =
-          '${m.formatShortDate(t)} ${m.formatTimeOfDay(TimeOfDay.fromDateTime(t))}';
+      final when = '${m.formatShortDate(t)} ${m.formatTimeOfDay(TimeOfDay.fromDateTime(t))}';
       return l.contactLastSeen(when);
     case PresenceKind.hidden:
       return '';
@@ -173,9 +168,7 @@ class _ContactInfoPageState extends State<ContactInfoPage> {
                   ),
                 _Action(
                   key: const Key('contact-mute'),
-                  icon: _muted
-                      ? Icons.notifications_off_outlined
-                      : Icons.notifications_none,
+                  icon: _muted ? Icons.notifications_off_outlined : Icons.notifications_none,
                   label: _muted ? l.contactUnmute : l.contactMute,
                   onTap: _toggleMute,
                 ),
@@ -221,10 +214,7 @@ class _ContactInfoPageState extends State<ContactInfoPage> {
                 onTap: () => unawaited(
                   Navigator.of(context).push<void>(
                     MaterialPageRoute(
-                      builder: (_) => SharedMediaPage(
-                        gateway: widget.gateway,
-                        chat: widget.chat,
-                      ),
+                      builder: (_) => SharedMediaPage(gateway: widget.gateway, chat: widget.chat),
                     ),
                   ),
                 ),
@@ -241,22 +231,20 @@ class _ContactInfoPageState extends State<ContactInfoPage> {
                 ),
               ),
             Card(
-              margin: EdgeInsets.zero,
-              child: ListTile(
-                key: const Key('contact-block'),
-                leading: Icon(
-                  p.blocked ? Icons.lock_open : Icons.block,
-                  color: p.blocked ? null : theme.colorScheme.error,
-                ),
-                title: Text(
-                  p.blocked ? l.contactUnblock : l.contactBlock,
-                  style: TextStyle(
+                margin: EdgeInsets.zero,
+                child: ListTile(
+                  key: const Key('contact-block'),
+                  leading: Icon(
+                    p.blocked ? Icons.lock_open : Icons.block,
                     color: p.blocked ? null : theme.colorScheme.error,
                   ),
+                  title: Text(
+                    p.blocked ? l.contactUnblock : l.contactBlock,
+                    style: TextStyle(color: p.blocked ? null : theme.colorScheme.error),
+                  ),
+                  onTap: () => _toggleBlock(p),
                 ),
-                onTap: () => _toggleBlock(p),
               ),
-            ),
           ] else if (_failed)
             Padding(
               padding: const EdgeInsets.only(top: 24),
@@ -278,12 +266,7 @@ class _ContactInfoPageState extends State<ContactInfoPage> {
 }
 
 class _Action extends StatelessWidget {
-  const _Action({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    super.key,
-  });
+  const _Action({required this.icon, required this.label, required this.onTap, super.key});
   final IconData icon;
   final String label;
   final VoidCallback onTap;
@@ -299,11 +282,7 @@ class _Action extends StatelessWidget {
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon),
-          const SizedBox(height: 4),
-          Text(label, style: const TextStyle(fontSize: 12)),
-        ],
+        children: [Icon(icon), const SizedBox(height: 4), Text(label, style: const TextStyle(fontSize: 12))],
       ),
     ),
   );
