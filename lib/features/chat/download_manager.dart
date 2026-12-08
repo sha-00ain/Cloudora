@@ -27,8 +27,7 @@ class DownloadItem {
   String? path;
   String? savedTo;
 
-  double? get fraction =>
-      size <= 0 ? null : (downloaded / size).clamp(0.0, 1.0);
+  double? get fraction => size <= 0 ? null : (downloaded / size).clamp(0.0, 1.0);
 }
 
 /// The list behind the Downloads page: what is being fetched from Telegram
@@ -55,8 +54,7 @@ class DownloadManager extends ChangeNotifier {
 
   static Future<Directory?> _defaultDownloadsDir() async {
     try {
-      return await getDownloadsDirectory() ??
-          await getExternalStorageDirectory();
+      return await getDownloadsDirectory() ?? await getExternalStorageDirectory();
     } on Object {
       return null;
     }
@@ -71,12 +69,7 @@ class DownloadManager extends ChangeNotifier {
   Future<void> start(ChatAttachment a, MessageKind kind) async {
     final existing = _items[a.fileId];
     if (existing != null && existing.state == DownloadState.downloading) return;
-    final item = DownloadItem(
-      fileId: a.fileId,
-      name: a.name,
-      size: a.size,
-      kind: kind,
-    );
+    final item = DownloadItem(fileId: a.fileId, name: a.name, size: a.size, kind: kind);
     _items.remove(a.fileId);
     _items[a.fileId] = item;
     notifyListeners();
@@ -143,10 +136,7 @@ class DownloadManager extends ChangeNotifier {
       final dir = await _downloadsDir();
       if (dir == null) return null;
       await dir.create(recursive: true);
-      var target = p.join(
-        dir.path,
-        item.name.isEmpty ? p.basename(src) : item.name,
-      );
+      var target = p.join(dir.path, item.name.isEmpty ? p.basename(src) : item.name);
       var n = 1;
       while (await File(target).exists()) {
         final base = p.basenameWithoutExtension(item.name);
@@ -173,9 +163,7 @@ class DownloadManager extends ChangeNotifier {
 
   Future<void> _poll() async {
     var changed = false;
-    for (final item in _items.values.where(
-      (i) => i.state == DownloadState.downloading,
-    )) {
+    for (final item in _items.values.where((i) => i.state == DownloadState.downloading)) {
       try {
         final pr = await gateway.fileProgress(item.fileId);
         if (pr.downloaded != item.downloaded) {

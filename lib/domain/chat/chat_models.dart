@@ -158,21 +158,20 @@ final class ChatMessage {
     pinned: value,
   );
 
-  ChatMessage copyWith({int? id, SendState? state, String? text}) =>
-      ChatMessage(
-        id: id ?? this.id,
-        chatId: chatId,
-        senderName: senderName,
-        outgoing: outgoing,
-        date: date,
-        kind: kind,
-        text: text ?? this.text,
-        attachment: attachment,
-        replyToId: replyToId,
-        state: state ?? this.state,
-        reactions: reactions,
-        pinned: pinned,
-      );
+  ChatMessage copyWith({int? id, SendState? state, String? text}) => ChatMessage(
+    id: id ?? this.id,
+    chatId: chatId,
+    senderName: senderName,
+    outgoing: outgoing,
+    date: date,
+    kind: kind,
+    text: text ?? this.text,
+    attachment: attachment,
+    replyToId: replyToId,
+    state: state ?? this.state,
+    reactions: reactions,
+    pinned: pinned,
+  );
 }
 
 /// One emoji reaction on a message.
@@ -320,11 +319,7 @@ final class ReportStep {
   const ReportStep.options(String title, List<ReportOption> options)
     : this._(ReportStepKind.options, title: title, options: options);
   const ReportStep.textRequired(String optionId, {bool optional = false})
-    : this._(
-        ReportStepKind.textRequired,
-        optionId: optionId,
-        optional: optional,
-      );
+    : this._(ReportStepKind.textRequired, optionId: optionId, optional: optional);
 
   const ReportStep._(
     this.kind, {
@@ -444,15 +439,7 @@ final class GifItem {
 
 /// How recently a person was online, as Telegram reports it (it hides exact
 /// times for people who chose so).
-enum PresenceKind {
-  online,
-  recently,
-  lastWeek,
-  lastMonth,
-  longAgo,
-  lastSeen,
-  hidden,
-}
+enum PresenceKind { online, recently, lastWeek, lastMonth, longAgo, lastSeen, hidden }
 
 /// What the contact page of a private chat shows.
 final class ContactProfile {
@@ -497,6 +484,5 @@ final class FileProgress {
   /// The cached copy once [done].
   final String? path;
 
-  double? get fraction =>
-      total <= 0 ? null : (downloaded / total).clamp(0.0, 1.0);
+  double? get fraction => total <= 0 ? null : (downloaded / total).clamp(0.0, 1.0);
 }

@@ -8,7 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_chat_gateway.dart';
 import '../../support/files_fixture.dart';
-import '../../support/fakes.dart';
 
 Widget host(Widget child) => MaterialApp(
   localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -88,9 +87,7 @@ void main() {
   });
 
   group('contact page', () {
-    testWidgets('tapping the photo in the chat header opens the contact page', (
-      tester,
-    ) async {
+    testWidgets('tapping the photo in the chat header opens the contact page', (tester) async {
       tall(tester);
       final g = FakeChatGateway()
         ..contactValue = const ContactProfile(
@@ -129,12 +126,7 @@ void main() {
       tall(tester);
       final g = FakeChatGateway();
       await tester.pumpWidget(
-        host(
-          ContactInfoPage(
-            gateway: g,
-            chat: summary(1, title: 'Ann', userId: 5),
-          ),
-        ),
+        host(ContactInfoPage(gateway: g, chat: summary(1, title: 'Ann', userId: 5))),
       );
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('contact-block')));
