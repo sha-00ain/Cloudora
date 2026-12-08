@@ -84,7 +84,10 @@ void main() {
           'chat_id': 1,
           'is_outgoing': true,
           'date': 1,
-          'content': {'@type': 'messageText', 'text': {'text': 'x'}},
+          'content': {
+            '@type': 'messageText',
+            'text': {'text': 'x'},
+          },
         },
       };
       g = TdlibChatGateway(
@@ -97,19 +100,25 @@ void main() {
       );
     });
 
-    test('create folder sends a full folder with the new name format', () async {
-      await g.createFolder('Work', [1, 2]);
-      final f = sent.last['folder'] as Map;
-      expect(sent.last['@type'], 'createChatFolder');
-      expect(((f['name'] as Map)['text'] as Map)['text'], 'Work');
-      expect(f['included_chat_ids'], [1, 2]);
-      expect(f['color_id'], -1);
-    });
+    test(
+      'create folder sends a full folder with the new name format',
+      () async {
+        await g.createFolder('Work', [1, 2]);
+        final f = sent.last['folder'] as Map;
+        expect(sent.last['@type'], 'createChatFolder');
+        expect(((f['name'] as Map)['text'] as Map)['text'], 'Work');
+        expect(f['included_chat_ids'], [1, 2]);
+        expect(f['color_id'], -1);
+      },
+    );
 
     test('rename keeps fields the app does not know', () async {
       replies['getChatFolder'] = {
         '@type': 'chatFolder',
-        'name': {'@type': 'chatFolderName', 'text': {'text': 'Old'}},
+        'name': {
+          '@type': 'chatFolderName',
+          'text': {'text': 'Old'},
+        },
         'included_chat_ids': [5],
         'future_field': 'keep me',
       };
@@ -143,55 +152,71 @@ void main() {
       expect(sent.last['leave_chat_ids'], isEmpty);
     });
 
-    test('permissions are read and written back without losing fields', () async {
-      replies['getChat'] = {
-        '@type': 'chat',
-        'id': 10,
-        'title': 'T',
-        'type': {'@type': 'chatTypeBasicGroup', 'basic_group_id': 1},
-        'permissions': {
-          '@type': 'chatPermissions',
-          'can_send_basic_messages': true,
-          'can_send_photos': true,
-          'can_send_videos': true,
-          'can_send_documents': true,
-          'can_send_audios': true,
-          'can_send_voice_notes': true,
-          'can_send_video_notes': true,
-          'can_send_polls': false,
-          'can_create_topics': true,
-        },
-      };
-      final p = await g.memberPermissions(10);
-      expect(p.sendMessages, isTrue);
-      expect(p.sendMedia, isTrue);
-      expect(p.sendPolls, isFalse);
-      expect(p.pinMessages, isFalse);
-      await g.setMemberPermissions(10, p.copyWith(sendMedia: false, pinMessages: true));
-      final w = sent.last['permissions'] as Map;
-      expect(sent.last['@type'], 'setChatPermissions');
-      expect(w['can_send_photos'], false);
-      expect(w['can_send_audios'], false);
-      expect(w['can_pin_messages'], true);
-      expect(w['can_create_topics'], true); // untouched
-      expect(w['can_send_basic_messages'], true);
-    });
+    test(
+      'permissions are read and written back without losing fields',
+      () async {
+        replies['getChat'] = {
+          '@type': 'chat',
+          'id': 10,
+          'title': 'T',
+          'type': {'@type': 'chatTypeBasicGroup', 'basic_group_id': 1},
+          'permissions': {
+            '@type': 'chatPermissions',
+            'can_send_basic_messages': true,
+            'can_send_photos': true,
+            'can_send_videos': true,
+            'can_send_documents': true,
+            'can_send_audios': true,
+            'can_send_voice_notes': true,
+            'can_send_video_notes': true,
+            'can_send_polls': false,
+            'can_create_topics': true,
+          },
+        };
+        final p = await g.memberPermissions(10);
+        expect(p.sendMessages, isTrue);
+        expect(p.sendMedia, isTrue);
+        expect(p.sendPolls, isFalse);
+        expect(p.pinMessages, isFalse);
+        await g.setMemberPermissions(
+          10,
+          p.copyWith(sendMedia: false, pinMessages: true),
+        );
+        final w = sent.last['permissions'] as Map;
+        expect(sent.last['@type'], 'setChatPermissions');
+        expect(w['can_send_photos'], false);
+        expect(w['can_send_audios'], false);
+        expect(w['can_pin_messages'], true);
+        expect(w['can_create_topics'], true); // untouched
+        expect(w['can_send_basic_messages'], true);
+      },
+    );
 
-    test('low-data sets the low preset for mobile and roaming, off restores medium', () async {
-      replies['getAutoDownloadSettingsPresets'] = {
-        'low': {'is_auto_download_enabled': false, 'tag': 'low'},
-        'medium': {'is_auto_download_enabled': true, 'tag': 'medium'},
-      };
-      await g.setLowData(true);
-      var sets = sent.where((r) => r['@type'] == 'setAutoDownloadSettings').toList();
-      expect(sets, hasLength(2));
-      expect((sets.first['settings'] as Map)['tag'], 'low');
-      expect([for (final s in sets) (s['type'] as Map)['@type']], ['networkTypeMobile', 'networkTypeMobileRoaming']);
-      sent.clear();
-      await g.setLowData(false);
-      sets = sent.where((r) => r['@type'] == 'setAutoDownloadSettings').toList();
-      expect((sets.first['settings'] as Map)['tag'], 'medium');
-    });
+    test(
+      'low-data sets the low preset for mobile and roaming, off restores medium',
+      () async {
+        replies['getAutoDownloadSettingsPresets'] = {
+          'low': {'is_auto_download_enabled': false, 'tag': 'low'},
+          'medium': {'is_auto_download_enabled': true, 'tag': 'medium'},
+        };
+        await g.setLowData(true);
+        var sets = sent
+            .where((r) => r['@type'] == 'setAutoDownloadSettings')
+            .toList();
+        expect(sets, hasLength(2));
+        expect((sets.first['settings'] as Map)['tag'], 'low');
+        expect(
+          [for (final s in sets) (s['type'] as Map)['@type']],
+          ['networkTypeMobile', 'networkTypeMobileRoaming'],
+        );
+        sent.clear();
+        await g.setLowData(false);
+        sets = sent
+            .where((r) => r['@type'] == 'setAutoDownloadSettings')
+            .toList();
+        expect((sets.first['settings'] as Map)['tag'], 'medium');
+      },
+    );
 
     test('contacts and live location requests', () async {
       await g.clearImportedContacts();
@@ -218,9 +243,23 @@ void main() {
       expect(sets.single.title, 'Cats');
       replies['getStickerSet'] = {
         'stickers': [
-          {'format': {'@type': 'stickerFormatWebp'}, 'emoji': '😺', 'width': 512, 'height': 512, 'sticker': {'id': 11}},
-          {'format': {'@type': 'stickerFormatTgs'}, 'emoji': '🐱', 'sticker': {'id': 12}},
-          {'format': {'@type': 'stickerFormatWebm'}, 'emoji': '🐈', 'sticker': {'id': 13}},
+          {
+            'format': {'@type': 'stickerFormatWebp'},
+            'emoji': '😺',
+            'width': 512,
+            'height': 512,
+            'sticker': {'id': 11},
+          },
+          {
+            'format': {'@type': 'stickerFormatTgs'},
+            'emoji': '🐱',
+            'sticker': {'id': 12},
+          },
+          {
+            'format': {'@type': 'stickerFormatWebm'},
+            'emoji': '🐈',
+            'sticker': {'id': 13},
+          },
         ],
       };
       final st = await g.stickersOf(55);
@@ -234,7 +273,15 @@ void main() {
     test('saved GIFs are listed and sent by file id', () async {
       replies['getSavedAnimations'] = {
         'animations': [
-          {'duration': 3, 'width': 200, 'height': 100, 'animation': {'id': 21}, 'thumbnail': {'file': {'id': 22}}},
+          {
+            'duration': 3,
+            'width': 200,
+            'height': 100,
+            'animation': {'id': 21},
+            'thumbnail': {
+              'file': {'id': 22},
+            },
+          },
           {'duration': 1},
         ],
       };
@@ -250,12 +297,21 @@ void main() {
     test('disappearing photo: once, timer, and refusals', () async {
       await g.sendDisappearingPhoto(1, '/a.jpg', 0);
       var c = sent.last['input_message_content'] as Map;
-      expect((c['self_destruct_type'] as Map)['@type'], 'messageSelfDestructTypeImmediately');
+      expect(
+        (c['self_destruct_type'] as Map)['@type'],
+        'messageSelfDestructTypeImmediately',
+      );
       await g.sendDisappearingPhoto(1, '/a.PNG', 10);
       c = sent.last['input_message_content'] as Map;
       expect((c['self_destruct_type'] as Map)['self_destruct_time'], 10);
-      await expectLater(g.sendDisappearingPhoto(1, '/a.pdf', 0), throwsA(anything));
-      await expectLater(g.sendDisappearingPhoto(1, '/a.jpg', 61), throwsA(anything));
+      await expectLater(
+        g.sendDisappearingPhoto(1, '/a.pdf', 0),
+        throwsA(anything),
+      );
+      await expectLater(
+        g.sendDisappearingPhoto(1, '/a.jpg', 61),
+        throwsA(anything),
+      );
     });
   });
 
@@ -315,27 +371,46 @@ void main() {
     });
 
     test('stickers and GIFs are sent, failures reported', () async {
-      expect(await c.sendSticker(const StickerItem(fileId: 4, emoji: '😺')), isTrue);
+      expect(
+        await c.sendSticker(const StickerItem(fileId: 4, emoji: '😺')),
+        isTrue,
+      );
       expect(await c.sendGif(const GifItem(fileId: 5)), isTrue);
       expect(g.stickersSent.single, (1, 4));
       expect(g.gifsSent.single, (1, 5));
       g.failExtra = true;
-      expect(await c.sendSticker(const StickerItem(fileId: 4, emoji: '')), isFalse);
+      expect(
+        await c.sendSticker(const StickerItem(fileId: 4, emoji: '')),
+        isFalse,
+      );
       expect(c.notice, ConversationNotice.sendFailed);
     });
   });
 
   group('widgets', () {
-    testWidgets('manage folders: create with chats, rename, delete', (tester) async {
+    testWidgets('manage folders: create with chats, rename, delete', (
+      tester,
+    ) async {
       tall(tester);
       final g = FakeChatGateway();
       await tester.pumpWidget(
-        host(ManageFoldersPage(gateway: g, chats: [summary(1, title: 'Ann'), summary(2, title: 'Bob')])),
+        host(
+          ManageFoldersPage(
+            gateway: g,
+            chats: [
+              summary(1, title: 'Ann'),
+              summary(2, title: 'Bob'),
+            ],
+          ),
+        ),
       );
       expect(find.textContaining('No folders yet'), findsOneWidget);
       await tester.tap(find.byKey(const Key('folder-create')));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const Key('folder-name-field')), 'Work');
+      await tester.enterText(
+        find.byKey(const Key('folder-name-field')),
+        'Work',
+      );
       await tester.tap(find.byKey(const Key('folder-name-save')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('folder-chat-2')));
@@ -344,10 +419,14 @@ void main() {
       expect(g.folderCalls, ['create:Work:2']);
     });
 
-    testWidgets('manage folders: an empty name creates nothing', (tester) async {
+    testWidgets('manage folders: an empty name creates nothing', (
+      tester,
+    ) async {
       tall(tester);
       final g = FakeChatGateway();
-      await tester.pumpWidget(host(ManageFoldersPage(gateway: g, chats: const [])));
+      await tester.pumpWidget(
+        host(ManageFoldersPage(gateway: g, chats: const [])),
+      );
       await tester.tap(find.byKey(const Key('folder-create')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('folder-name-save')));
@@ -364,7 +443,9 @@ void main() {
           memberCount: 2,
           rights: MyChatRights(isAdmin: true, canRestrict: true),
         );
-      await tester.pumpWidget(host(GroupInfoPage(gateway: g, chat: groupChat())));
+      await tester.pumpWidget(
+        host(GroupInfoPage(gateway: g, chat: groupChat())),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('group-permissions')));
       await tester.pumpAndSettle();
@@ -379,7 +460,10 @@ void main() {
     testWidgets('sticker picker lists stickers and GIFs', (tester) async {
       tall(tester);
       final g = FakeChatGateway()
-        ..sets = const [StickerSetInfo(id: 1, title: 'Cats'), StickerSetInfo(id: 2, title: 'Dogs')]
+        ..sets = const [
+          StickerSetInfo(id: 1, title: 'Cats'),
+          StickerSetInfo(id: 2, title: 'Dogs'),
+        ]
         ..stickersBySet = {
           1: [const StickerItem(fileId: 11, emoji: '😺')],
           2: [const StickerItem(fileId: 21, emoji: '🐶')],
@@ -390,7 +474,8 @@ void main() {
         host(
           Builder(
             builder: (context) => TextButton(
-              onPressed: () async => result = await pickStickerOrGif(context, g),
+              onPressed: () async =>
+                  result = await pickStickerOrGif(context, g),
               child: const Text('go'),
             ),
           ),
@@ -413,9 +498,19 @@ void main() {
       tall(tester);
       final g = FakeChatGateway()
         ..sets = const [StickerSetInfo(id: 1, title: 'Cats')]
-        ..stickersBySet = {1: [const StickerItem(fileId: 11, emoji: '😺')]};
+        ..stickersBySet = {
+          1: [const StickerItem(fileId: 11, emoji: '😺')],
+        };
       await tester.pumpWidget(
-        host(Scaffold(body: ConversationView(gateway: g, chat: summary(1), picker: FakePicker()))),
+        host(
+          Scaffold(
+            body: ConversationView(
+              gateway: g,
+              chat: summary(1),
+              picker: FakePicker(),
+            ),
+          ),
+        ),
       );
       await tester.pump();
       await tester.pump();
@@ -428,12 +523,23 @@ void main() {
       expect(g.stickersSent.single, (1, 11));
     });
 
-    testWidgets('chat menu: share my location and live location', (tester) async {
+    testWidgets('chat menu: share my location and live location', (
+      tester,
+    ) async {
       tall(tester);
       final g = FakeChatGateway();
       final loc = _Loc();
       await tester.pumpWidget(
-        host(Scaffold(body: ConversationView(gateway: g, chat: summary(1), picker: FakePicker(), location: loc))),
+        host(
+          Scaffold(
+            body: ConversationView(
+              gateway: g,
+              chat: summary(1),
+              picker: FakePicker(),
+              location: loc,
+            ),
+          ),
+        ),
       );
       await tester.pump();
       await tester.pump();
@@ -458,12 +564,22 @@ void main() {
       expect(g.liveCalls.last, startsWith('stop:'));
     });
 
-    testWidgets('chat menu: disappearing photo asks the timer then the file', (tester) async {
+    testWidgets('chat menu: disappearing photo asks the timer then the file', (
+      tester,
+    ) async {
       tall(tester);
       final g = FakeChatGateway();
       final picker = FakePicker()..next = ['/tmp/a.jpg'];
       await tester.pumpWidget(
-        host(Scaffold(body: ConversationView(gateway: g, chat: summary(1), picker: picker))),
+        host(
+          Scaffold(
+            body: ConversationView(
+              gateway: g,
+              chat: summary(1),
+              picker: picker,
+            ),
+          ),
+        ),
       );
       await tester.pump();
       await tester.pump();
@@ -476,7 +592,9 @@ void main() {
       expect(g.disappearing.single, (1, '/tmp/a.jpg', 0));
     });
 
-    testWidgets('chat menu: Call in Telegram opens the official app', (tester) async {
+    testWidgets('chat menu: Call in Telegram opens the official app', (
+      tester,
+    ) async {
       tall(tester);
       final g = FakeChatGateway();
       final launcher = _Launcher();
@@ -496,7 +614,16 @@ void main() {
         userId: 42,
       );
       await tester.pumpWidget(
-        host(Scaffold(body: ConversationView(gateway: g, chat: chat, picker: FakePicker(), launcher: launcher))),
+        host(
+          Scaffold(
+            body: ConversationView(
+              gateway: g,
+              chat: chat,
+              picker: FakePicker(),
+              launcher: launcher,
+            ),
+          ),
+        ),
       );
       await tester.pump();
       await tester.pump();
@@ -510,14 +637,27 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('chat-call-telegram')));
       await tester.pumpAndSettle();
-      expect(find.text('The official Telegram app could not be opened.'), findsOneWidget);
+      expect(
+        find.text('The official Telegram app could not be opened.'),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('no Call in Telegram without a user id or in secret chats', (tester) async {
+    testWidgets('no Call in Telegram without a user id or in secret chats', (
+      tester,
+    ) async {
       tall(tester);
       final g = FakeChatGateway();
       await tester.pumpWidget(
-        host(Scaffold(body: ConversationView(gateway: g, chat: summary(1), picker: FakePicker()))),
+        host(
+          Scaffold(
+            body: ConversationView(
+              gateway: g,
+              chat: summary(1),
+              picker: FakePicker(),
+            ),
+          ),
+        ),
       );
       await tester.pump();
       await tester.pump();
@@ -526,7 +666,9 @@ void main() {
       expect(find.byKey(const Key('chat-call-telegram')), findsNothing);
     });
 
-    testWidgets('data controls: low-data switch and clearing contacts', (tester) async {
+    testWidgets('data controls: low-data switch and clearing contacts', (
+      tester,
+    ) async {
       tall(tester);
       final g = FakeChatGateway();
       final settings = SettingsController();

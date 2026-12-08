@@ -76,9 +76,8 @@ class FileNotes {
 
 /// First non-empty line of a note, at most 80 characters.
 String noteSummary(String text) {
-  final first = const LineSplitter().convert(text).firstWhere(
-    (l) => l.trim().isNotEmpty,
-    orElse: () => '',
-  );
+  final first = const LineSplitter()
+      .convert(text)
+      .firstWhere((l) => l.trim().isNotEmpty, orElse: () => '');
   return first.length > 80 ? '${first.substring(0, 80)}…' : first;
 }
