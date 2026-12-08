@@ -15,4 +15,12 @@ abstract final class AppConfig {
     'CLOUDORA_VERSION',
     defaultValue: '0.9.0',
   );
+
+  /// Aethryon Universal Update System: Central Links and Feedback live here.
+  /// Only a public address, no secret. Override with
+  /// `--dart-define=CLOUDORA_AUS_URL=...`.
+  static const String ausBaseUrl = String.fromEnvironment(
+    'CLOUDORA_AUS_URL',
+    defaultValue: 'https://aus-update-server.anfat-ahmed.workers.dev',
+  );
 }

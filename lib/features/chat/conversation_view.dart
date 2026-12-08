@@ -1,8 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform;
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -25,6 +24,9 @@ import '../../data/io/text_reader.dart';
 import '../../data/io/voice_recorder.dart';
 import 'chat_extras.dart';
 import 'conversation_controller.dart';
+import 'contact_info_page.dart';
+import 'download_manager.dart';
+import 'downloads_page.dart';
 import 'group_info_page.dart';
 import 'sticker_picker.dart';
 import 'scheduled_page.dart';
@@ -67,13 +69,10 @@ class ConversationView extends StatefulWidget {
 class _ConversationViewState extends State<ConversationView> {
   late final VoiceRecorder? _recorder =
       widget.recorder ??
-      (defaultTargetPlatform == TargetPlatform.android
-          ? PlatformVoiceRecorder()
-          : null);
+      (defaultTargetPlatform == TargetPlatform.android ? PlatformVoiceRecorder() : null);
   late final TextReader _reader = widget.reader ?? SystemTextReader();
   var _recording = false;
-  LocationProvider get _location =>
-      widget.location ?? const SystemLocationProvider();
+  LocationProvider get _location => widget.location ?? const SystemLocationProvider();
   ExternalLauncher get _launcher => widget.launcher ?? const SystemLauncher();
 
   late final ConversationController _c = ConversationController(
@@ -157,13 +156,7 @@ class _ConversationViewState extends State<ConversationView> {
       initialTime: TimeOfDay.fromDateTime(first),
     );
     if (time == null || !mounted) return;
-    final at = DateTime(
-      date.year,
-      date.month,
-      date.day,
-      time.hour,
-      time.minute,
-    );
+    final at = DateTime(date.year, date.month, date.day, time.hour, time.minute);
     final ok = await _c.schedule(text, at);
     if (!ok || !mounted) return;
     _text.clear();
@@ -200,13 +193,7 @@ class _ConversationViewState extends State<ConversationView> {
     if (time == null || !mounted) return;
     final rep = await askRepeat(context);
     if (rep == null || !mounted) return;
-    final at = DateTime(
-      date.year,
-      date.month,
-      date.day,
-      time.hour,
-      time.minute,
-    );
+    final at = DateTime(date.year, date.month, date.day, time.hour, time.minute);
     final done = await _c.scheduleRepeating(text, at, rep.repeat, rep.count);
     if (done == 0 || !mounted) return;
     _text.clear();
@@ -323,12 +310,7 @@ class _ConversationViewState extends State<ConversationView> {
     final l = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final ok = await runReportFlow(
-        context,
-        widget.gateway,
-        widget.chat.id,
-        messageIds: ids,
-      );
+      final ok = await runReportFlow(context, widget.gateway, widget.chat.id, messageIds: ids);
       if (ok) messenger.showSnackBar(SnackBar(content: Text(l.reportThanks)));
     } on Object {
       messenger.showSnackBar(SnackBar(content: Text(l.chatActionFailed)));
@@ -362,9 +344,41 @@ class _ConversationViewState extends State<ConversationView> {
   void _openScheduled() {
     unawaited(
       Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => ScheduledPage(controller: _c)),
+        MaterialPageRoute<void>(
+          builder: (_) => ScheduledPage(controller: _c),
+        ),
       ),
     );
+  }
+
+  /// Tap on the photo or name: group info for groups and channels, the
+  /// contact page (like Telegram) for a person.
+  void _openInfo() {
+    final chat = widget.chat;
+    if (chat.kind == ChatKind.group || chat.kind == ChatKind.channel) {
+      unawaited(
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) =>
+                GroupInfoPage(gateway: widget.gateway, chat: chat, onLeft: widget.onBack),
+          ),
+        ),
+      );
+    } else if (chat.kind == ChatKind.person && chat.userId != null) {
+      final calls = AppScope.maybeOf(context)?.calls;
+      final callee = chat.userId;
+      unawaited(
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => ContactInfoPage(
+              gateway: widget.gateway,
+              chat: chat,
+              onCall: calls == null || callee == null ? null : () => unawaited(calls.start(callee)),
+            ),
+          ),
+        ),
+      );
+    }
   }
 
   Future<void> _more() async {
@@ -375,12 +389,18 @@ class _ConversationViewState extends State<ConversationView> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (widget.chat.kind == ChatKind.group ||
-                widget.chat.kind == ChatKind.channel)
+            if (widget.chat.kind == ChatKind.group || widget.chat.kind == ChatKind.channel)
               ListTile(
                 key: const Key('chat-info'),
                 leading: const Icon(Icons.info_outline),
                 title: Text(l.groupInfo),
+                onTap: () => Navigator.pop(context, 'info'),
+              )
+            else if (widget.chat.kind == ChatKind.person && widget.chat.userId != null)
+              ListTile(
+                key: const Key('chat-info'),
+                leading: const Icon(Icons.info_outline),
+                title: Text(l.contactInfoTitle),
                 onTap: () => Navigator.pop(context, 'info'),
               ),
             if (widget.chat.canSend)
@@ -404,9 +424,7 @@ class _ConversationViewState extends State<ConversationView> {
                 title: Text(l.stickersAndGifs),
                 onTap: () => Navigator.pop(context, 'stickers'),
               ),
-            if (widget.chat.canSend &&
-                widget.chat.kind == ChatKind.person &&
-                !widget.chat.secret)
+            if (widget.chat.canSend && widget.chat.kind == ChatKind.person && !widget.chat.secret)
               ListTile(
                 key: const Key('chat-disappearing'),
                 leading: const Icon(Icons.timer_outlined),
@@ -442,8 +460,7 @@ class _ConversationViewState extends State<ConversationView> {
                 subtitle: Text(l.callOpenNote),
                 onTap: () => Navigator.pop(context, 'telegramCall'),
               ),
-            if (!widget.chat.secret &&
-                widget.chat.kind != ChatKind.savedMessages)
+            if (!widget.chat.secret && widget.chat.kind != ChatKind.savedMessages)
               ListTile(
                 key: const Key('chat-report'),
                 leading: const Icon(Icons.flag_outlined),
@@ -483,17 +500,7 @@ class _ConversationViewState extends State<ConversationView> {
     if (!mounted) return;
     switch (action) {
       case 'info':
-        unawaited(
-          Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => GroupInfoPage(
-                gateway: widget.gateway,
-                chat: widget.chat,
-                onLeft: widget.onBack,
-              ),
-            ),
-          ),
-        );
+        _openInfo();
       case 'poll':
         final input = await askPoll(context);
         if (input != null) {
@@ -506,8 +513,7 @@ class _ConversationViewState extends State<ConversationView> {
         }
       case 'contact':
         final input = await askContact(context);
-        if (input != null)
-          await _c.sendContact(input.phone, input.first, lastName: input.last);
+        if (input != null) await _c.sendContact(input.phone, input.first, lastName: input.last);
       case 'stickers':
         final pick = await pickStickerOrGif(context, widget.gateway);
         if (pick is PickedSticker) await _c.sendSticker(pick.sticker);
@@ -524,8 +530,7 @@ class _ConversationViewState extends State<ConversationView> {
         final messenger = ScaffoldMessenger.of(context);
         final failed = l.callOpenFailed;
         final id = widget.chat.userId;
-        if (id == null ||
-            !await _launcher.open(Uri.parse('tg://user?id=$id'))) {
+        if (id == null || !await _launcher.open(Uri.parse('tg://user?id=$id'))) {
           messenger.showSnackBar(SnackBar(content: Text(failed)));
         }
       case 'report':
@@ -570,9 +575,11 @@ class _ConversationViewState extends State<ConversationView> {
     if (format == null || !mounted) return;
     messenger.showSnackBar(SnackBar(content: Text(l.chatExporting)));
     try {
-      final r = await ChatExportAction(
-        widget.gateway,
-      ).run(widget.chat.id, chatTitle(l, widget.chat), format);
+      final r = await ChatExportAction(widget.gateway).run(
+        widget.chat.id,
+        chatTitle(l, widget.chat),
+        format,
+      );
       messenger.showSnackBar(
         SnackBar(
           content: Text(
@@ -690,10 +697,7 @@ class _ConversationViewState extends State<ConversationView> {
               ),
             if (widget.chat.canSend && !widget.chat.secret)
               Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 4,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                 child: Wrap(
                   spacing: 4,
                   children: [
@@ -717,8 +721,7 @@ class _ConversationViewState extends State<ConversationView> {
                 title: Text(l.chatForward),
                 onTap: () => Navigator.pop(context, 'forward'),
               ),
-            if (!widget.chat.secret &&
-                widget.chat.kind != ChatKind.savedMessages)
+            if (!widget.chat.secret && widget.chat.kind != ChatKind.savedMessages)
               ListTile(
                 key: const Key('msg-save-saved'),
                 leading: const Icon(Icons.bookmark_add_outlined),
@@ -732,9 +735,7 @@ class _ConversationViewState extends State<ConversationView> {
                 title: Text(l.chatReadAloud),
                 onTap: () => Navigator.pop(context, 'speak'),
               ),
-            if (!m.outgoing &&
-                !widget.chat.secret &&
-                widget.chat.kind != ChatKind.savedMessages)
+            if (!m.outgoing && !widget.chat.secret && widget.chat.kind != ChatKind.savedMessages)
               ListTile(
                 key: const Key('msg-report'),
                 leading: const Icon(Icons.flag_outlined),
@@ -748,14 +749,10 @@ class _ConversationViewState extends State<ConversationView> {
                 title: Text(l.chatTranslate),
                 onTap: () => Navigator.pop(context, 'translate'),
               ),
-            if (widget.chat.kind != ChatKind.savedMessages &&
-                widget.chat.canSend &&
-                !widget.chat.secret)
+            if (widget.chat.kind != ChatKind.savedMessages && widget.chat.canSend && !widget.chat.secret)
               ListTile(
                 key: const Key('msg-pin'),
-                leading: Icon(
-                  m.pinned ? Icons.push_pin : Icons.push_pin_outlined,
-                ),
+                leading: Icon(m.pinned ? Icons.push_pin : Icons.push_pin_outlined),
                 title: Text(m.pinned ? l.chatUnpin : l.chatPin),
                 onTap: () => Navigator.pop(context, 'pin'),
               ),
@@ -770,6 +767,13 @@ class _ConversationViewState extends State<ConversationView> {
                 leading: const Icon(Icons.edit_outlined),
                 title: Text(l.chatEdit),
                 onTap: () => Navigator.pop(context, 'edit'),
+              ),
+            if (m.attachment != null)
+              ListTile(
+                key: const Key('msg-download'),
+                leading: const Icon(Icons.download_outlined),
+                title: Text(l.downloadAction),
+                onTap: () => Navigator.pop(context, 'download'),
               ),
             if (m.attachment != null && AppScope.of(context).driveInbox != null)
               ListTile(
@@ -794,25 +798,17 @@ class _ConversationViewState extends State<ConversationView> {
     }
     switch (action) {
       case 'forward':
-        final target = await pickChat(
-          context,
-          widget.gateway,
-          exclude: widget.chat.id,
-        );
+        final target = await pickChat(context, widget.gateway, exclude: widget.chat.id);
         if (target == null || !mounted) return;
         final messenger = ScaffoldMessenger.of(context);
         if (await _c.forward(m, target.id)) {
-          messenger.showSnackBar(
-            SnackBar(content: Text(l.chatForwarded(chatTitle(l, target)))),
-          );
+          messenger.showSnackBar(SnackBar(content: Text(l.chatForwarded(chatTitle(l, target)))));
         }
       case 'speak':
         final lang = Localizations.localeOf(context).languageCode;
         final messenger = ScaffoldMessenger.of(context);
         if (!await _reader.speak(m.text, lang)) {
-          messenger.showSnackBar(
-            SnackBar(content: Text(l.readAloudUnavailable)),
-          );
+          messenger.showSnackBar(SnackBar(content: Text(l.readAloudUnavailable)));
         }
       case 'report':
         await _report([m.id]);
@@ -856,6 +852,25 @@ class _ConversationViewState extends State<ConversationView> {
           ),
         );
         if (edited != null) await _c.editText(m, edited);
+      case 'download':
+        final att = m.attachment;
+        if (att != null) {
+          final manager = DownloadManager.of(widget.gateway);
+          unawaited(manager.start(att, m.kind));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(l.downloadStarted),
+              action: SnackBarAction(
+                label: l.downloadsTitle,
+                onPressed: () => unawaited(
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (_) => DownloadsPage(manager: manager)),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
       case 'drive':
         await _saveToDrive(m);
       case 'delete':
@@ -892,10 +907,9 @@ class _ConversationViewState extends State<ConversationView> {
               chat: widget.chat,
               gateway: widget.gateway,
               onBack: widget.onBack,
-              onScheduled: widget.chat.canSend && !widget.chat.secret
-                  ? _openScheduled
-                  : null,
+              onScheduled: widget.chat.canSend && !widget.chat.secret ? _openScheduled : null,
               onMore: _more,
+              onInfo: _openInfo,
               onSearch: () => unawaited(
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
@@ -963,7 +977,8 @@ class _ConversationViewState extends State<ConversationView> {
                   style: Theme.of(context).textTheme.labelMedium,
                 ),
               ),
-            _Bubble(
+            RepaintBoundary(
+              child: _Bubble(
               message: m,
               gateway: widget.gateway,
               showSender: group && !m.outgoing,
@@ -972,6 +987,7 @@ class _ConversationViewState extends State<ConversationView> {
               onReact: widget.chat.canSend
                   ? (e) => unawaited(_c.toggleReaction(m, e))
                   : null,
+              ),
             ),
           ],
         );
@@ -1038,10 +1054,7 @@ class _ConversationViewState extends State<ConversationView> {
             IconButton(
               key: const Key('live-stop'),
               tooltip: l.locationLiveStop,
-              icon: Icon(
-                Icons.location_off,
-                color: Theme.of(context).colorScheme.error,
-              ),
+              icon: Icon(Icons.location_off, color: Theme.of(context).colorScheme.error),
               onPressed: () => unawaited(_c.stopLiveLocation()),
             ),
           if (_c.botCommands.isNotEmpty)
@@ -1053,11 +1066,11 @@ class _ConversationViewState extends State<ConversationView> {
             ),
           if (!widget.chat.secret)
             IconButton(
-              key: const Key('chat-schedule'),
-              tooltip: l.chatSchedule,
-              icon: const Icon(Icons.schedule_send_outlined),
-              onPressed: () => unawaited(_schedule()),
-            ),
+            key: const Key('chat-schedule'),
+            tooltip: l.chatSchedule,
+            icon: const Icon(Icons.schedule_send_outlined),
+            onPressed: () => unawaited(_schedule()),
+          ),
           if (_recording)
             IconButton(
               key: const Key('voice-cancel'),
@@ -1087,7 +1100,10 @@ class _ConversationViewState extends State<ConversationView> {
 
   Widget _readOnly(AppLocalizations l) => Padding(
     padding: const EdgeInsets.all(12),
-    child: Text(l.chatReadOnly, style: Theme.of(context).textTheme.bodySmall),
+    child: Text(
+      l.chatReadOnly,
+      style: Theme.of(context).textTheme.bodySmall,
+    ),
   );
 }
 
@@ -1099,8 +1115,10 @@ class _Header extends StatelessWidget {
     this.onSearch,
     this.onScheduled,
     this.onMore,
+    this.onInfo,
   });
 
+  final VoidCallback? onInfo;
   final ChatSummary chat;
   final ChatGateway gateway;
   final VoidCallback? onBack;
@@ -1123,24 +1141,35 @@ class _Header extends StatelessWidget {
             )
           else
             const SizedBox(width: 12),
-          ChatAvatar(
-            gateway: gateway,
-            title: chatTitle(l, chat),
-            fileId: chat.avatarFileId,
-            radius: 18,
-          ),
-          const SizedBox(width: 12),
-          if (chat.secret)
-            const Padding(
-              padding: EdgeInsetsDirectional.only(end: 4),
-              child: Icon(Icons.lock, size: 16, key: Key('secret-lock')),
-            ),
           Expanded(
-            child: Text(
-              chatTitle(l, chat),
-              style: Theme.of(context).textTheme.titleMedium,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            child: InkWell(
+              key: const Key('chat-header-info'),
+              borderRadius: BorderRadius.circular(12),
+              onTap: onInfo,
+              child: Row(
+                children: [
+                  ChatAvatar(
+                    gateway: gateway,
+                    title: chatTitle(l, chat),
+                    fileId: chat.avatarFileId,
+                    radius: 18,
+                  ),
+                  const SizedBox(width: 12),
+                  if (chat.secret)
+                    const Padding(
+                      padding: EdgeInsetsDirectional.only(end: 4),
+                      child: Icon(Icons.lock, size: 16, key: Key('secret-lock')),
+                    ),
+                  Expanded(
+                    child: Text(
+                      chatTitle(l, chat),
+                      style: Theme.of(context).textTheme.titleMedium,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           if (onScheduled != null)
@@ -1192,8 +1221,7 @@ class _Bubble extends StatelessWidget {
     final m = message;
     final mine = m.outgoing;
     final a = m.attachment;
-    final media =
-        a != null &&
+    final media = a != null &&
         (m.kind == MessageKind.photo || m.kind == MessageKind.video);
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
@@ -1329,9 +1357,7 @@ class _Bubble extends StatelessWidget {
                             InkWell(
                               key: Key('reaction-${r.emoji}'),
                               borderRadius: BorderRadius.circular(12),
-                              onTap: onReact == null
-                                  ? null
-                                  : () => onReact!(r.emoji),
+                              onTap: onReact == null ? null : () => onReact!(r.emoji),
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 8,
@@ -1351,11 +1377,14 @@ class _Bubble extends StatelessWidget {
                     ),
                   Align(
                     alignment: Alignment.centerRight,
-                    child: Text(switch (m.state) {
-                      SendState.sending => l.chatSending,
-                      SendState.failed => l.chatSendFailed,
-                      SendState.sent => formatClock(m.date),
-                    }, style: Theme.of(context).textTheme.labelSmall),
+                    child: Text(
+                      switch (m.state) {
+                        SendState.sending => l.chatSending,
+                        SendState.failed => l.chatSendFailed,
+                        SendState.sent => formatClock(m.date),
+                      },
+                      style: Theme.of(context).textTheme.labelSmall,
+                    ),
                   ),
                 ],
               ),

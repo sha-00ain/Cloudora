@@ -123,6 +123,21 @@ if [ ! -f "$PREFIX/include/wels/codec_api.h" ]; then
   cp "$WORK/openh264/codec/api/wels/"*.h "$PREFIX/include/wels/"
 fi
 
+# ---- libjpeg-turbo (libyuv inside tg_owt wants the headers and the library) ---
+if [ ! -f "$PREFIX/lib/libjpeg.a" ]; then
+  echo "== libjpeg-turbo $LIBJPEG_TURBO_VERSION"
+  rm -rf "$WORK/libjpeg"; mkdir -p "$WORK/libjpeg"
+  curl -fsSL "https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/$LIBJPEG_TURBO_VERSION/libjpeg-turbo-$LIBJPEG_TURBO_VERSION.tar.gz" \
+    | tar -xz -C "$WORK/libjpeg" --strip-components=1
+  cmake -S "$WORK/libjpeg" -B "$WORK/libjpeg/build" -G Ninja \
+    -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN_FILE" -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM="android-$API" \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PREFIX" -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+    -DENABLE_SHARED=OFF -DENABLE_STATIC=ON -DWITH_TURBOJPEG=OFF -DWITH_JAVA=OFF
+  cmake --build "$WORK/libjpeg/build" -j"$JOBS"
+  cmake --install "$WORK/libjpeg/build"
+  [ -f "$PREFIX/lib/libjpeg.a" ] || fail "libjpeg.a was not produced."
+fi
+
 # ---- tg_owt ---------------------------------------------------------------
 OWT="$WORK/tg_owt"
 OWT_BUILD="$WORK/tg_owt-build"
@@ -140,6 +155,7 @@ if [ ! -f "$OWT_BUILD/.done" ]; then
     -DTG_OWT_OPENSSL_INCLUDE_PATH="$PREFIX/include" -DTG_OWT_OPUS_INCLUDE_PATH="$PREFIX/include/opus" \
     -DTG_OWT_FFMPEG_INCLUDE_PATH="$PREFIX/include" -DTG_OWT_LIBVPX_INCLUDE_PATH="$PREFIX/include" \
     -DTG_OWT_OPENH264_INCLUDE_PATH="$PREFIX/include" \
+    -DTG_OWT_LIBJPEG_INCLUDE_PATH="$PREFIX/include" \
     -DCMAKE_C_FLAGS="$COMMON" -DCMAKE_CXX_FLAGS="$COMMON"
   cmake --build "$OWT_BUILD" -j"$JOBS"
   touch "$OWT_BUILD/.done"

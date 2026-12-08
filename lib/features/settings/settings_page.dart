@@ -9,6 +9,8 @@ import '../home/accounts_section.dart';
 import '../profile/profile_avatar.dart';
 import '../security/devices_page.dart';
 import '../security/privacy_security_page.dart';
+import '../branding/branding.dart';
+import '../feedback/feedback_page.dart';
 import 'about_page.dart';
 import 'account_settings_page.dart';
 import 'appearance_page.dart';
@@ -21,8 +23,8 @@ import 'settings_widgets.dart';
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
 
-  void _push(BuildContext context, Widget page) =>
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+  void _push(BuildContext context, Widget page) => Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => page));
 
   @override
   Widget build(BuildContext context) {
@@ -41,14 +43,15 @@ class SettingsPage extends StatelessWidget {
             ? '?'
             : String.fromCharCode(name.trim().runes.first).toUpperCase();
         return ListView(
-          padding: const EdgeInsets.fromLTRB(
-            Gaps.md,
-            Gaps.md,
-            Gaps.md,
-            Gaps.xl,
-          ),
+          padding: const EdgeInsets.fromLTRB(Gaps.md, Gaps.md, Gaps.md, Gaps.xl),
           children: [
-            Column(
+            Stack(
+              children: [
+                const Align(
+                  alignment: AlignmentDirectional.topEnd,
+                  child: SupportButton(),
+                ),
+                Center(child: Column(
               children: [
                 ProfileAvatar(
                   key: ValueKey('settings-avatar-${account?.photoFileId}'),
@@ -70,10 +73,11 @@ class SettingsPage extends StatelessWidget {
                     ),
                   ),
               ],
+            )),
+              ],
             ),
             const SizedBox(height: Gaps.lg),
-            if (scope.accounts != null)
-              AccountsSection(accounts: scope.accounts!),
+            if (scope.accounts != null) AccountsSection(accounts: scope.accounts!),
             SettingsGroup(
               children: [
                 SettingsRow(
@@ -141,12 +145,18 @@ class SettingsPage extends StatelessWidget {
                   icon: Icons.language,
                   color: SettingsColors.purple,
                   title: l.settingsMenuLanguage,
-                  subtitle: languageName(
-                    l,
-                    scope.settings.locale?.languageCode,
-                  ),
+                  subtitle: languageName(l, scope.settings.locale?.languageCode),
                   onTap: () => _push(context, const LanguagePage()),
                 ),
+                if (scope.feedback != null)
+                  SettingsRow(
+                    key: const Key('settings-feedback'),
+                    icon: Icons.feedback,
+                    color: SettingsColors.orange,
+                    title: l.settingsMenuFeedback,
+                    subtitle: l.settingsMenuFeedbackHint,
+                    onTap: () => _push(context, FeedbackPage(sender: scope.feedback!)),
+                  ),
                 SettingsRow(
                   key: const Key('settings-about'),
                   icon: Icons.info,

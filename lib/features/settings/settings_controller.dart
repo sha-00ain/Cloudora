@@ -14,6 +14,20 @@ class SettingsController extends ChangeNotifier {
   final ScreenProtection? _protection;
   bool _blockScreenshots = false;
   bool _lowData = false;
+  bool _welcomeSeen = false;
+
+  /// The first-launch welcome dialog is due: only when preferences can be
+  /// saved, so it can never come back on every launch.
+  bool get showWelcome => _store != null && _loaded && !_welcomeSeen;
+  bool _loaded = false;
+
+  /// Remembers that the welcome dialog was shown and dismissed.
+  void markWelcomeSeen() {
+    if (_welcomeSeen) return;
+    _welcomeSeen = true;
+    notifyListeners();
+    _save();
+  }
 
   /// Low-data mode was switched on (the real switch lives in the Telegram account).
   bool get lowData => _lowData;
@@ -67,6 +81,9 @@ class SettingsController extends ChangeNotifier {
     _amoled = data['amoled'] == true;
     _blockScreenshots = data['blockScreenshots'] == true;
     _lowData = data['lowData'] == true;
+    // Settings saved by an older version mean an existing install: no welcome.
+    _welcomeSeen = data['welcomeSeen'] == true || (data.isNotEmpty && !data.containsKey('welcomeSeen'));
+    _loaded = true;
     if (_blockScreenshots) await _protection?.setSecure(true);
     final a = data['accent'];
     _accent = a is int && a >= 0 && a < CloudoraTheme.accents.length ? a : null;
@@ -88,6 +105,7 @@ class SettingsController extends ChangeNotifier {
       'accent': _accent,
       'blockScreenshots': _blockScreenshots,
       'lowData': _lowData,
+      'welcomeSeen': _welcomeSeen,
     });
   }
 

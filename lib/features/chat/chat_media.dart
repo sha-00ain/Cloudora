@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -5,9 +6,12 @@ import 'package:flutter/material.dart';
 import '../../data/io/external_opener.dart';
 import '../../domain/chat/chat_gateway.dart';
 import '../../domain/chat/chat_models.dart';
+import '../../domain/preview/media_streamer.dart';
 import '../../l10n/app_localizations.dart';
 import '../files/media_viewers.dart';
 import 'chat_labels.dart';
+import 'download_manager.dart';
+import 'downloads_page.dart';
 
 /// A round chat picture, or the initials when there is none.
 class ChatAvatar extends StatefulWidget {
@@ -123,6 +127,43 @@ Future<void> openAttachment(
   final navigator = Navigator.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final l = AppLocalizations.of(context);
+
+  // Video and audio start playing while they download (seeking works); there
+  // is no "Downloading..." wait. A finished download plays from disk.
+  if (m.kind == MessageKind.video || m.kind == MessageKind.audio || m.kind == MessageKind.voice) {
+    String? source;
+    MediaStream? stream;
+    try {
+      final pr = await gateway.fileProgress(a.fileId);
+      if (pr.done && pr.path != null) source = pr.path;
+    } on Object {
+      // Fall through to streaming.
+    }
+    if (source == null) {
+      stream = await gateway.openStream(a);
+      source = stream?.url;
+    }
+    if (source != null) {
+      try {
+        await navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => _PlayerPage(
+              gateway: gateway,
+              attachment: a,
+              kind: m.kind,
+              source: source!,
+            ),
+          ),
+        );
+      } finally {
+        await stream?.close(); // this also stops an unfinished download...
+        // ...so one the user asked for with the Download button is resumed.
+        await DownloadManager.of(gateway).resumeActive(a.fileId);
+      }
+      return;
+    }
+  }
+
   messenger.showSnackBar(SnackBar(content: Text(l.chatDownloading)));
   final path = await gateway.localPath(a.fileId);
   messenger.hideCurrentSnackBar();
@@ -159,5 +200,58 @@ Future<void> openAttachment(
       if (!ok) {
         messenger.showSnackBar(SnackBar(content: Text(l.previewNoApp)));
       }
+  }
+}
+
+
+/// Plays a video or audio file: from a streaming URL while it downloads, or
+/// from disk. The app bar offers Download (into the download manager).
+class _PlayerPage extends StatelessWidget {
+  const _PlayerPage({
+    required this.gateway,
+    required this.attachment,
+    required this.kind,
+    required this.source,
+  });
+
+  final ChatGateway gateway;
+  final ChatAttachment attachment;
+  final MessageKind kind;
+  final String source;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(attachment.name),
+        actions: [
+          IconButton(
+            key: const Key('player-download'),
+            tooltip: l.downloadAction,
+            icon: const Icon(Icons.download_outlined),
+            onPressed: () {
+              unawaited(DownloadManager.of(gateway).start(attachment, kind));
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(l.downloadStarted),
+                  action: SnackBarAction(
+                    label: l.downloadsTitle,
+                    onPressed: () => unawaited(
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => DownloadsPage(manager: DownloadManager.of(gateway)),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+      body: MediaViewer(source: source, audio: kind != MessageKind.video),
+    );
   }
 }

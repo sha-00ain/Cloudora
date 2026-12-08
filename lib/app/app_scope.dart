@@ -3,7 +3,10 @@ import 'package:flutter/widgets.dart';
 import '../domain/accounts/accounts_controller.dart';
 import '../domain/backup/backup_models.dart';
 import '../domain/backup/backup_platform.dart';
+import '../data/io/external_launcher.dart';
 import '../domain/chat/chat_gateway.dart';
+import '../domain/feedback/feedback_models.dart';
+import '../domain/links/remote_links.dart';
 import '../domain/gallery/media_scanner.dart';
 import '../domain/privacy/privacy_gateway.dart';
 import '../domain/profile/profile_gateway.dart';
@@ -41,6 +44,9 @@ class AppScope extends InheritedWidget {
     this.backupHub,
     this.filePicker = const PlatformFilePicker(),
     this.shareIntake,
+    this.links,
+    this.feedback,
+    this.launcher = const SystemLauncher(),
     super.key,
   });
 
@@ -49,7 +55,6 @@ class AppScope extends InheritedWidget {
 
   /// Builds the file services after sign-in. `null` -> Files tab placeholder.
   final FilesServicesFactory? filesFactory;
-
   /// Builds the chat client (full edition only); `null` -> no Chats tab.
   final ChatGatewayFactory? chatFactory;
 
@@ -88,6 +93,16 @@ class AppScope extends InheritedWidget {
 
   /// Android share sheet; `null` elsewhere.
   final ShareIntake? shareIntake;
+
+  /// The Get In Touch and Support links (central, see docs/CENTRAL_LINKS.md);
+  /// `null` -> the compiled-in defaults.
+  final LinksService? links;
+
+  /// Sends feedback to AUS; `null` hides the Feedback entry.
+  final FeedbackSender? feedback;
+
+  /// Opens links in the default browser.
+  final ExternalLauncher launcher;
 
   /// Like [of], but null when there is no scope (small widget tests, previews).
   static AppScope? maybeOf(BuildContext context) =>

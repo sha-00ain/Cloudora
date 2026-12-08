@@ -6,9 +6,12 @@ import '../../domain/transfers/transfer_repository.dart';
 import 'cloudora_database.dart';
 
 class SqliteTransferRepository implements TransferRepository {
-  SqliteTransferRepository(this._db, {IdGenerator? ids, Clock? clock})
-    : _ids = ids ?? generateId,
-      _clock = clock ?? DateTime.now;
+  SqliteTransferRepository(
+    this._db, {
+    IdGenerator? ids,
+    Clock? clock,
+  }) : _ids = ids ?? generateId,
+       _clock = clock ?? DateTime.now;
 
   final CloudoraDatabase _db;
   final IdGenerator _ids;
@@ -46,9 +49,10 @@ class SqliteTransferRepository implements TransferRepository {
   );
 
   Transfer _getSync(String id) {
-    final rows = _raw.select('SELECT $_columns FROM transfers WHERE id = ?', [
-      id,
-    ]);
+    final rows = _raw.select(
+      'SELECT $_columns FROM transfers WHERE id = ?',
+      [id],
+    );
     if (rows.isEmpty) throw NotFoundException('Transfer $id does not exist.');
     return _map(rows.first);
   }
@@ -93,9 +97,10 @@ class SqliteTransferRepository implements TransferRepository {
 
   @override
   Future<Transfer?> get(String id) async {
-    final rows = _raw.select('SELECT $_columns FROM transfers WHERE id = ?', [
-      id,
-    ]);
+    final rows = _raw.select(
+      'SELECT $_columns FROM transfers WHERE id = ?',
+      [id],
+    );
     return rows.isEmpty ? null : _map(rows.first);
   }
 
@@ -179,11 +184,10 @@ class SqliteTransferRepository implements TransferRepository {
   Future<Transfer> requeue(String id) async {
     return _db.transaction(() {
       _getSync(id);
-      final key =
-          _raw.select('SELECT dedupe_key FROM transfers WHERE id = ?', [
-                id,
-              ]).first['dedupe_key']
-              as String;
+      final key = _raw.select(
+        'SELECT dedupe_key FROM transfers WHERE id = ?',
+        [id],
+      ).first['dedupe_key'] as String;
       final clash = _activeWithKey(key, exceptId: id);
       if (clash != null) throw DuplicateTransferException(clash);
       _raw.execute(

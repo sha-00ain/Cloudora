@@ -61,3 +61,10 @@ https://github.com/sha-00ain/Cloudora/issues (never post codes, passwords, api_h
 - Location is read only when you choose "Here" or "Live location"; live updates run only while the app is open. Nothing is sent otherwise.
 
 - Voice calls (when the engine is built in): the microphone is used only during a call; the call key stays in memory; audio goes through Telegram's servers or peer-to-peer as chosen by Telegram (the "Allow P2P" setting of the call). An ongoing-call notification is shown while a call is active.
+
+
+## Links and feedback (AUS)
+The app asks the Aethryon Universal Update System for the two published links (Get In Touch,
+Support) at start and every 6 hours. The request has no identifier. Feedback is sent only when you
+press Send and contains your text, the optional contact you typed, the app version and the platform
+name. See docs/CENTRAL_LINKS.md.

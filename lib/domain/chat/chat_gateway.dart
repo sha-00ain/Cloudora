@@ -1,3 +1,4 @@
+import '../preview/media_streamer.dart';
 import 'chat_models.dart';
 
 sealed class ChatEvent {
@@ -79,12 +80,7 @@ abstract interface class ChatGateway {
   });
 
   Future<ChatMessage> sendText(int chatId, String text, {int? replyTo});
-  Future<ChatMessage> sendFile(
-    int chatId,
-    String path, {
-    String caption = '',
-    int? replyTo,
-  });
+  Future<ChatMessage> sendFile(int chatId, String path, {String caption = '', int? replyTo});
 
   /// Changes the text of a message the user sent. Returns the new version.
   Future<ChatMessage> editText(int chatId, int messageId, String text);
@@ -136,12 +132,7 @@ abstract interface class ChatGateway {
   Future<void> setMessagePinned(int chatId, int messageId, bool pinned);
 
   /// Adds or removes the user's emoji reaction on a message.
-  Future<void> react(
-    int chatId,
-    int messageId,
-    String emoji, {
-    required bool add,
-  });
+  Future<void> react(int chatId, int messageId, String emoji, {required bool add});
 
   /// Moves a chat to the archive or back to the main list.
   Future<void> setArchived(int chatId, bool archived);
@@ -192,12 +183,29 @@ abstract interface class ChatGateway {
   /// Details of a group or channel, including what the user may do there.
   Future<ChatDetails> details(int chatId);
 
+  /// Name, username, phone, bio and online status of the other person in a
+  /// private chat (what Telegram shows when you tap their photo).
+  Future<ContactProfile> contactProfile(int chatId);
+
+  /// Blocks or unblocks a person (Telegram's block list).
+  Future<void> setBlocked(int userId, {required bool blocked});
+
+  /// A local URL to play [a] while it is still downloading (seeking works), or
+  /// `null` when streaming is not available (then download first).
+  Future<MediaStream?> openStream(ChatAttachment a);
+
+  /// Current download state of a file, without waiting.
+  Future<FileProgress> fileProgress(int fileId);
+
+  /// Starts downloading [fileId] in the background (visible in the download
+  /// manager) and returns at once.
+  Future<void> startDownload(int fileId);
+
+  /// Stops an unfinished download.
+  Future<void> cancelDownload(int fileId);
+
   /// Members of a group or channel (first [limit]; [query] filters by name).
-  Future<List<ChatMember>> members(
-    int chatId, {
-    String query = '',
-    int limit = 200,
-  });
+  Future<List<ChatMember>> members(int chatId, {String query = '', int limit = 200});
 
   /// Leaves a group or channel.
   Future<void> leave(int chatId);
@@ -233,11 +241,7 @@ abstract interface class ChatGateway {
   Future<void> setAdmin(int chatId, int userId, {required bool admin});
 
   /// Sends a location pin (not live).
-  Future<ChatMessage> sendLocation(
-    int chatId,
-    double latitude,
-    double longitude,
-  );
+  Future<ChatMessage> sendLocation(int chatId, double latitude, double longitude);
 
   /// Sends a voice note recorded to [path] (Ogg Opus, [seconds] long).
   Future<ChatMessage> sendVoiceNote(int chatId, String path, int seconds);
@@ -247,11 +251,7 @@ abstract interface class ChatGateway {
   Future<void> createFolder(String title, List<int> chatIds);
   Future<void> renameFolder(int folderId, String title);
   Future<void> deleteFolder(int folderId);
-  Future<void> setChatInFolder(
-    int folderId,
-    int chatId, {
-    required bool included,
-  });
+  Future<void> setChatInFolder(int folderId, int chatId, {required bool included});
 
   /// Default permissions of the members of a group.
   Future<MemberPermissions> memberPermissions(int chatId);
@@ -264,18 +264,8 @@ abstract interface class ChatGateway {
   Future<void> clearImportedContacts();
 
   /// Live location: [seconds] is how long it stays live (60 to 86400).
-  Future<ChatMessage> sendLiveLocation(
-    int chatId,
-    double lat,
-    double lng,
-    int seconds,
-  );
-  Future<void> updateLiveLocation(
-    int chatId,
-    int messageId,
-    double lat,
-    double lng,
-  );
+  Future<ChatMessage> sendLiveLocation(int chatId, double lat, double lng, int seconds);
+  Future<void> updateLiveLocation(int chatId, int messageId, double lat, double lng);
   Future<void> stopLiveLocation(int chatId, int messageId);
 
   /// Installed sticker sets, the stickers of one, and sending one.
@@ -289,11 +279,7 @@ abstract interface class ChatGateway {
 
   /// Sends a photo that disappears after viewing: [seconds] 0 = view once,
   /// otherwise 1-60 seconds. Telegram allows this in one-to-one chats only.
-  Future<ChatMessage> sendDisappearingPhoto(
-    int chatId,
-    String path,
-    int seconds,
-  );
+  Future<ChatMessage> sendDisappearingPhoto(int chatId, String path, int seconds);
 
   /// The command menu of the bot in a private chat; empty for people and
   /// for chats that are not with a bot.

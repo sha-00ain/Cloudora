@@ -7,6 +7,9 @@ import '../../domain/chat/chat_gateway.dart';
 import '../../domain/chat/chat_models.dart';
 import '../../l10n/app_localizations.dart';
 import 'archived_chats_page.dart';
+import 'download_manager.dart';
+import 'downloads_page.dart';
+import 'folder_bar.dart';
 import 'manage_folders_page.dart';
 import 'chat_labels.dart';
 import 'chat_list_controller.dart';
@@ -216,97 +219,86 @@ class ChatListView extends StatelessWidget {
       builder: (context) => SafeArea(
         child: SingleChildScrollView(
           child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              key: const Key('chat-action-pin'),
+              leading: Icon(chat.pinned ? Icons.push_pin : Icons.push_pin_outlined),
+              title: Text(chat.pinned ? l.chatUnpin : l.chatPin),
+              onTap: () => Navigator.pop(context, 'pin'),
+            ),
+            if (hideAllowed)
               ListTile(
-                key: const Key('chat-action-pin'),
+                key: Key(hidden ? 'chat-action-unhide' : 'chat-action-hide'),
                 leading: Icon(
-                  chat.pinned ? Icons.push_pin : Icons.push_pin_outlined,
+                  hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined,
                 ),
-                title: Text(chat.pinned ? l.chatUnpin : l.chatPin),
-                onTap: () => Navigator.pop(context, 'pin'),
+                title: Text(hidden ? l.chatUnhide : l.chatHide),
+                onTap: () => Navigator.pop(context, hidden ? 'unhide' : 'hide'),
               ),
-              if (hideAllowed)
-                ListTile(
-                  key: Key(hidden ? 'chat-action-unhide' : 'chat-action-hide'),
-                  leading: Icon(
-                    hidden
-                        ? Icons.visibility_outlined
-                        : Icons.visibility_off_outlined,
-                  ),
-                  title: Text(hidden ? l.chatUnhide : l.chatHide),
-                  onTap: () =>
-                      Navigator.pop(context, hidden ? 'unhide' : 'hide'),
-                ),
+            ListTile(
+              key: Key(chat.markedUnread || chat.unread > 0 ? 'chat-action-read' : 'chat-action-unread'),
+              leading: Icon(
+                chat.markedUnread || chat.unread > 0
+                    ? Icons.mark_chat_read_outlined
+                    : Icons.mark_chat_unread_outlined,
+              ),
+              title: Text(
+                chat.markedUnread || chat.unread > 0 ? l.chatMarkRead : l.chatMarkUnread,
+              ),
+              onTap: () => Navigator.pop(
+                context,
+                chat.markedUnread || chat.unread > 0 ? 'read' : 'unread',
+              ),
+            ),
+            if (controller.folders.isNotEmpty)
               ListTile(
-                key: Key(
-                  chat.markedUnread || chat.unread > 0
-                      ? 'chat-action-read'
-                      : 'chat-action-unread',
-                ),
-                leading: Icon(
-                  chat.markedUnread || chat.unread > 0
-                      ? Icons.mark_chat_read_outlined
-                      : Icons.mark_chat_unread_outlined,
-                ),
-                title: Text(
-                  chat.markedUnread || chat.unread > 0
-                      ? l.chatMarkRead
-                      : l.chatMarkUnread,
-                ),
-                onTap: () => Navigator.pop(
-                  context,
-                  chat.markedUnread || chat.unread > 0 ? 'read' : 'unread',
-                ),
+                key: const Key('chat-action-folder'),
+                leading: const Icon(Icons.folder_open_outlined),
+                title: Text(l.folderMoveChat),
+                onTap: () => Navigator.pop(context, 'folder'),
               ),
-              if (controller.folders.isNotEmpty)
-                ListTile(
-                  key: const Key('chat-action-folder'),
-                  leading: const Icon(Icons.folder_open_outlined),
-                  title: Text(l.folderMoveChat),
-                  onTap: () => Navigator.pop(context, 'folder'),
-                ),
+            ListTile(
+              key: const Key('chat-action-archive'),
+              leading: const Icon(Icons.archive_outlined),
+              title: Text(l.chatArchive),
+              onTap: () => Navigator.pop(context, 'archive'),
+            ),
+            if (chat.muted)
               ListTile(
-                key: const Key('chat-action-archive'),
-                leading: const Icon(Icons.archive_outlined),
-                title: Text(l.chatArchive),
-                onTap: () => Navigator.pop(context, 'archive'),
+                key: const Key('chat-action-unmute'),
+                leading: const Icon(Icons.volume_up_outlined),
+                title: Text(l.chatUnmute),
+                onTap: () => Navigator.pop(context, 'unmute'),
+              )
+            else ...[
+              ListTile(
+                key: const Key('chat-action-mute-1h'),
+                leading: const Icon(Icons.volume_off_outlined),
+                title: Text('${l.chatMute} · ${l.chatMute1h}'),
+                onTap: () => Navigator.pop(context, 'mute-1h'),
               ),
-              if (chat.muted)
-                ListTile(
-                  key: const Key('chat-action-unmute'),
-                  leading: const Icon(Icons.volume_up_outlined),
-                  title: Text(l.chatUnmute),
-                  onTap: () => Navigator.pop(context, 'unmute'),
-                )
-              else ...[
-                ListTile(
-                  key: const Key('chat-action-mute-1h'),
-                  leading: const Icon(Icons.volume_off_outlined),
-                  title: Text('${l.chatMute} · ${l.chatMute1h}'),
-                  onTap: () => Navigator.pop(context, 'mute-1h'),
-                ),
-                ListTile(
-                  key: const Key('chat-action-mute-8h'),
-                  leading: const Icon(Icons.volume_off_outlined),
-                  title: Text('${l.chatMute} · ${l.chatMute8h}'),
-                  onTap: () => Navigator.pop(context, 'mute-8h'),
-                ),
-                ListTile(
-                  key: const Key('chat-action-mute-2d'),
-                  leading: const Icon(Icons.volume_off_outlined),
-                  title: Text('${l.chatMute} · ${l.chatMute2d}'),
-                  onTap: () => Navigator.pop(context, 'mute-2d'),
-                ),
-                ListTile(
-                  key: const Key('chat-action-mute-forever'),
-                  leading: const Icon(Icons.volume_off_outlined),
-                  title: Text('${l.chatMute} · ${l.chatMuteForever}'),
-                  onTap: () => Navigator.pop(context, 'mute-forever'),
-                ),
-              ],
+              ListTile(
+                key: const Key('chat-action-mute-8h'),
+                leading: const Icon(Icons.volume_off_outlined),
+                title: Text('${l.chatMute} · ${l.chatMute8h}'),
+                onTap: () => Navigator.pop(context, 'mute-8h'),
+              ),
+              ListTile(
+                key: const Key('chat-action-mute-2d'),
+                leading: const Icon(Icons.volume_off_outlined),
+                title: Text('${l.chatMute} · ${l.chatMute2d}'),
+                onTap: () => Navigator.pop(context, 'mute-2d'),
+              ),
+              ListTile(
+                key: const Key('chat-action-mute-forever'),
+                leading: const Icon(Icons.volume_off_outlined),
+                title: Text('${l.chatMute} · ${l.chatMuteForever}'),
+                onTap: () => Navigator.pop(context, 'mute-forever'),
+              ),
             ],
-          ),
+          ],
+        ),
         ),
       ),
     );
@@ -390,8 +382,7 @@ class ChatListView extends StatelessWidget {
       default:
         ok = await controller.setMuted(chat, muteForever);
     }
-    if (!ok)
-      messenger.showSnackBar(SnackBar(content: Text(l.chatActionFailed)));
+    if (!ok) messenger.showSnackBar(SnackBar(content: Text(l.chatActionFailed)));
   }
 
   @override
@@ -433,9 +424,7 @@ class ChatListView extends StatelessWidget {
         } else if (chats.isEmpty) {
           body = Center(
             child: Text(
-              controller.selectedFolderId == null
-                  ? l.chatEmpty
-                  : l.chatFolderEmpty,
+              controller.selectedFolderId == null ? l.chatEmpty : l.chatFolderEmpty,
             ),
           );
         } else {
@@ -467,6 +456,7 @@ class ChatListView extends StatelessWidget {
                       ),
                     ),
                   ),
+                  _DownloadsButton(gateway: gateway),
                   IconButton(
                     key: const Key('chats-archived'),
                     tooltip: AppLocalizations.of(context).chatArchivedTitle,
@@ -501,8 +491,7 @@ class ChatListView extends StatelessWidget {
                   if (_canReveal(context))
                     IconButton(
                       key: const Key('chats-reveal'),
-                      tooltip:
-                          AppScope.maybeOf(context)!.passcode!.hiddenRevealed
+                      tooltip: AppScope.maybeOf(context)!.passcode!.hiddenRevealed
                           ? l.chatHideAgain
                           : l.chatShowHidden,
                       icon: Icon(
@@ -516,28 +505,11 @@ class ChatListView extends StatelessWidget {
               ),
             ),
             if (controller.folders.isNotEmpty)
-              SizedBox(
-                height: 44,
-                child: ListView(
-                  key: const Key('chat-folders'),
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  children: [
-                    _FolderChip(
-                      key: const Key('folder-all'),
-                      label: l.chatFolderAll,
-                      selected: controller.selectedFolderId == null,
-                      onTap: () => controller.selectFolder(null),
-                    ),
-                    for (final f in controller.folders)
-                      _FolderChip(
-                        key: Key('folder-${f.id}'),
-                        label: f.title,
-                        selected: controller.selectedFolderId == f.id,
-                        onTap: () => controller.selectFolder(f.id),
-                      ),
-                  ],
-                ),
+              FolderBar(
+                allLabel: l.chatFolderAll,
+                folders: controller.folders,
+                selectedId: controller.selectedFolderId,
+                onSelect: controller.selectFolder,
               ),
             Expanded(child: body),
           ],
@@ -545,29 +517,6 @@ class ChatListView extends StatelessWidget {
       },
     );
   }
-}
-
-class _FolderChip extends StatelessWidget {
-  const _FolderChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    super.key,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsetsDirectional.only(end: 8),
-    child: ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      onSelected: (_) => onTap(),
-    ),
-  );
 }
 
 class _ChatTile extends StatelessWidget {
@@ -666,6 +615,36 @@ class _ChatTile extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+
+/// Opens the download manager; a badge shows how many files are on their way.
+class _DownloadsButton extends StatelessWidget {
+  const _DownloadsButton({required this.gateway});
+  final ChatGateway gateway;
+
+  @override
+  Widget build(BuildContext context) {
+    final manager = DownloadManager.of(gateway);
+    final l = AppLocalizations.of(context);
+    return ListenableBuilder(
+      listenable: manager,
+      builder: (context, _) => IconButton(
+        key: const Key('chats-downloads'),
+        tooltip: l.downloadsTitle,
+        icon: Badge(
+          isLabelVisible: manager.activeCount > 0,
+          label: Text('${manager.activeCount}'),
+          child: const Icon(Icons.download_outlined),
+        ),
+        onPressed: () => unawaited(
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => DownloadsPage(manager: manager)),
+          ),
+        ),
       ),
     );
   }

@@ -2,6 +2,31 @@
 
 ## 0.9.0 (release candidate) - Phases 21 to 31 in one release
 
+### Added - Aethryon Labs welcome, About, Support and Feedback
+- First-launch **welcome dialog** (once; remembered in the settings file; older installs skip it).
+- **About** shows the Aethryon Labs logo, company and developer credits (kept separate), the real
+  app version (from package metadata), **Get In Touch** and **Support**.
+- A small **Support** button in the top-right corner of Settings.
+- Both links come from one place (`LinksService`), refreshed from AUS Central Links, cached, with
+  built-in defaults. See docs/CENTRAL_LINKS.md.
+- **Feedback** page in Settings (sends to AUS, no personal data).
+
+### Added - chat media like Telegram
+- **Play without downloading:** video, audio and voice start while they download (local streaming
+  with seeking); a finished download plays from disk. No more "Downloading..." wait.
+- **Download** button in the player and in the message menu, and a **Downloads** page (chat header)
+  with progress, cancel, retry, open and "Save to Downloads".
+- Tap a person's photo or name for the **contact page** (photo, status, phone, username, bio,
+  message / call / mute, block / unblock). Groups open the group info as before.
+- **Chat folder tabs:** the mouse wheel scrolls them sideways on a PC, left / right buttons appear
+  when there is more to see; swipe on a phone.
+
+### Fixed
+- Chat bubble long-press menu, chat sheet overflow, dialogs that disposed their text controller
+  while animating out, live-location stop, and several test expectations.
+- CI: format check no longer fails on `pubspec.lock`; Android build frees runner disk space; the
+  calls engine build now builds libjpeg for libyuv.
+
 ### Added - Phases 26 to 31 (chat extras, groups, bots, secret chats, screenshot block)
 - **Translate** a message (Telegram's own translator; the app language is the target) and **Save to Saved Messages**.
 - **Repeating scheduled message** (daily / weekly, 2-10 copies; Telegram has no repeat option, so each copy is its own scheduled message).
@@ -392,3 +417,7 @@ Virtual folders, uploads/downloads, transfer queue, search, previews, trash.
 Nothing was compiled or executed in the authoring environment. Static checks
 done: bracket/import structure of all Dart files, ARB key parity, shell and
 Python syntax, secret scan. **CI has not run.**
+
+## Phase 34j
+- Shared media page (photos, videos, files, audio, links) opened from the contact page.
+- Image cache capped at 64 MiB / 300 images; chat bubbles wrapped in RepaintBoundary.

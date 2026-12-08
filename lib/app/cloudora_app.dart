@@ -7,7 +7,11 @@ import '../domain/accounts/accounts_controller.dart';
 import '../domain/auth/auth_gateway.dart';
 import '../domain/backup/backup_models.dart';
 import '../domain/backup/backup_platform.dart';
+import '../data/io/external_launcher.dart';
 import '../domain/chat/chat_gateway.dart';
+import '../domain/feedback/feedback_models.dart';
+import '../domain/links/remote_links.dart';
+import '../features/onboarding/welcome_gate.dart';
 import '../domain/gallery/media_scanner.dart';
 import '../domain/privacy/privacy_gateway.dart';
 import '../domain/profile/profile_gateway.dart';
@@ -53,6 +57,9 @@ class CloudoraApp extends StatefulWidget {
     this.filePicker = const PlatformFilePicker(),
     this.shareIntake,
     this.settingsStore,
+    this.links,
+    this.feedback,
+    this.launcher = const SystemLauncher(),
     super.key,
   });
 
@@ -79,6 +86,9 @@ class CloudoraApp extends StatefulWidget {
   final FilePickerPort filePicker;
   final ShareIntake? shareIntake;
   final SettingsStore? settingsStore;
+  final LinksService? links;
+  final FeedbackSender? feedback;
+  final ExternalLauncher launcher;
 
   @override
   State<CloudoraApp> createState() => _CloudoraAppState();
@@ -127,6 +137,9 @@ class _CloudoraAppState extends State<CloudoraApp> {
       backupHub: widget.backupHub,
       filePicker: widget.filePicker,
       shareIntake: widget.shareIntake,
+      links: widget.links,
+      feedback: widget.feedback,
+      launcher: widget.launcher,
       child: ListenableBuilder(
         listenable: _settings,
         builder: (context, _) => MaterialApp(
@@ -177,7 +190,7 @@ class _CloudoraAppState extends State<CloudoraApp> {
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
-          home: const AuthFlow(),
+          home: const WelcomeGate(child: AuthFlow()),
         ),
       ),
     );

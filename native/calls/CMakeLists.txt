@@ -91,6 +91,7 @@ set(DEP_LIBS
   ${DEPS_PREFIX}/lib/libcrypto.a
   ${DEPS_PREFIX}/lib/libopus.a
   ${DEPS_PREFIX}/lib/libvpx.a
+  ${DEPS_PREFIX}/lib/libjpeg.a
   ${DEPS_PREFIX}/lib/libavcodec.a
   ${DEPS_PREFIX}/lib/libavformat.a
   ${DEPS_PREFIX}/lib/libswresample.a
