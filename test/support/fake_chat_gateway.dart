@@ -113,11 +113,7 @@ class FakeChatGateway implements ChatGateway {
   }
 
   @override
-  Future<ChatMessage> sendText(
-    int chatId,
-    String text, {
-    int? replyTo,
-  }) async {
+  Future<ChatMessage> sendText(int chatId, String text, {int? replyTo}) async {
     if (failSend) throw StateError('no');
     sent.add(text);
     return message(nextId++, chatId: chatId, outgoing: true, text: text);
@@ -184,7 +180,12 @@ class FakeChatGateway implements ChatGateway {
   }
 
   @override
-  Future<void> react(int chatId, int id, String emoji, {required bool add}) async {
+  Future<void> react(
+    int chatId,
+    int id,
+    String emoji, {
+    required bool add,
+  }) async {
     if (failAction) throw StateError('no');
     reactionCalls.add((chatId, id, emoji, add));
   }
@@ -280,7 +281,6 @@ class FakeChatGateway implements ChatGateway {
     scheduledBy[chatId]?.removeWhere((m) => ids.contains(m.id));
   }
 
-
   // ---- Phases 26-31
   var failExtra = false;
   final translateCalls = <(String, String)>[];
@@ -372,7 +372,8 @@ class FakeChatGateway implements ChatGateway {
 
   @override
   Future<FileProgress> fileProgress(int fileId) async =>
-      progress[fileId] ?? const FileProgress(downloaded: 0, total: 100, done: false);
+      progress[fileId] ??
+      const FileProgress(downloaded: 0, total: 100, done: false);
 
   @override
   Future<void> startDownload(int fileId) async {
@@ -385,7 +386,10 @@ class FakeChatGateway implements ChatGateway {
     cancelled.add(fileId);
   }
 
-  ContactProfile contactValue = const ContactProfile(userId: 5, name: 'Ann Lee');
+  ContactProfile contactValue = const ContactProfile(
+    userId: 5,
+    name: 'Ann Lee',
+  );
   final blockedCalls = <(int, bool)>[];
 
   @override
@@ -419,11 +423,16 @@ class FakeChatGateway implements ChatGateway {
   }
 
   @override
-  Future<List<ChatMember>> members(int chatId, {String query = '', int limit = 200}) async {
+  Future<List<ChatMember>> members(
+    int chatId, {
+    String query = '',
+    int limit = 200,
+  }) async {
     _x();
     return [
       for (final m in memberList)
-        if (query.isEmpty || m.name.toLowerCase().contains(query.toLowerCase())) m,
+        if (query.isEmpty || m.name.toLowerCase().contains(query.toLowerCase()))
+          m,
     ];
   }
 
@@ -502,14 +511,22 @@ class FakeChatGateway implements ChatGateway {
   }
 
   @override
-  Future<ChatMessage> sendLocation(int chatId, double latitude, double longitude) async {
+  Future<ChatMessage> sendLocation(
+    int chatId,
+    double latitude,
+    double longitude,
+  ) async {
     _x();
     locations.add((chatId, latitude, longitude));
     return message(nextId++, chatId: chatId, outgoing: true, text: '📍');
   }
 
   @override
-  Future<ChatMessage> sendVoiceNote(int chatId, String path, int seconds) async {
+  Future<ChatMessage> sendVoiceNote(
+    int chatId,
+    String path,
+    int seconds,
+  ) async {
     _x();
     voiceNotes.add((chatId, path, seconds));
     return message(nextId++, chatId: chatId, outgoing: true, text: '');
@@ -538,7 +555,12 @@ class FakeChatGateway implements ChatGateway {
   Future<ChatMessage> sendSticker(int chatId, StickerItem sticker) async {
     _x();
     stickersSent.add((chatId, sticker.fileId));
-    return message(nextId++, chatId: chatId, outgoing: true, text: sticker.emoji);
+    return message(
+      nextId++,
+      chatId: chatId,
+      outgoing: true,
+      text: sticker.emoji,
+    );
   }
 
   @override
@@ -555,7 +577,11 @@ class FakeChatGateway implements ChatGateway {
   }
 
   @override
-  Future<ChatMessage> sendDisappearingPhoto(int chatId, String path, int seconds) async {
+  Future<ChatMessage> sendDisappearingPhoto(
+    int chatId,
+    String path,
+    int seconds,
+  ) async {
     _x();
     disappearing.add((chatId, path, seconds));
     return message(nextId++, chatId: chatId, outgoing: true, text: 'photo');
@@ -595,7 +621,11 @@ class FakeChatGateway implements ChatGateway {
   }
 
   @override
-  Future<void> setChatInFolder(int folderId, int chatId, {required bool included}) async {
+  Future<void> setChatInFolder(
+    int folderId,
+    int chatId, {
+    required bool included,
+  }) async {
     _x();
     folderCalls.add('chat:$folderId:$chatId:$included');
   }
@@ -607,7 +637,10 @@ class FakeChatGateway implements ChatGateway {
   }
 
   @override
-  Future<void> setMemberPermissions(int chatId, MemberPermissions permissions) async {
+  Future<void> setMemberPermissions(
+    int chatId,
+    MemberPermissions permissions,
+  ) async {
     _x();
     permissionWrites.add(permissions);
     permissionsValue = permissions;
@@ -626,14 +659,24 @@ class FakeChatGateway implements ChatGateway {
   }
 
   @override
-  Future<ChatMessage> sendLiveLocation(int chatId, double lat, double lng, int seconds) async {
+  Future<ChatMessage> sendLiveLocation(
+    int chatId,
+    double lat,
+    double lng,
+    int seconds,
+  ) async {
     _x();
     liveCalls.add('send:$chatId:$lat:$lng:$seconds');
     return message(nextId++, chatId: chatId, outgoing: true, text: '📍');
   }
 
   @override
-  Future<void> updateLiveLocation(int chatId, int messageId, double lat, double lng) async {
+  Future<void> updateLiveLocation(
+    int chatId,
+    int messageId,
+    double lat,
+    double lng,
+  ) async {
     _x();
     liveCalls.add('update:$messageId:$lat:$lng');
   }

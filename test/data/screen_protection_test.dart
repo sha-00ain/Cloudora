@@ -20,21 +20,17 @@ void main() {
   final calls = <MethodCall>[];
 
   void answer(Object? Function(MethodCall) handler) {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-      channel,
-      (c) async {
-        calls.add(c);
-        return handler(c);
-      },
-    );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (c) async {
+          calls.add(c);
+          return handler(c);
+        });
   }
 
   setUp(calls.clear);
   tearDown(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-      channel,
-      null,
-    );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null);
   });
 
   test('setSecure sends the flag and returns the native answer', () async {
@@ -44,17 +40,23 @@ void main() {
     expect((calls.single.arguments as Map)['secure'], true);
   });
 
-  test('a missing native side or an error means false, never a crash', () async {
-    // no handler registered -> MissingPluginException
-    expect(await const ScreenProtection().setSecure(true), isFalse);
-    answer((_) => throw PlatformException(code: 'x'));
-    expect(await const ScreenProtection().setSecure(true), isFalse);
-  });
+  test(
+    'a missing native side or an error means false, never a crash',
+    () async {
+      // no handler registered -> MissingPluginException
+      expect(await const ScreenProtection().setSecure(true), isFalse);
+      answer((_) => throw PlatformException(code: 'x'));
+      expect(await const ScreenProtection().setSecure(true), isFalse);
+    },
+  );
 
   test('the setting is only switched on when the device accepts it', () async {
     answer((_) => false);
     final store = _Store();
-    final c = SettingsController(store: store, protection: const ScreenProtection());
+    final c = SettingsController(
+      store: store,
+      protection: const ScreenProtection(),
+    );
     expect(await c.setBlockScreenshots(true), isFalse);
     expect(c.blockScreenshots, isFalse);
     expect(store.data['blockScreenshots'], isNull);
@@ -68,7 +70,10 @@ void main() {
   test('a saved choice is applied again when the app starts', () async {
     answer((_) => true);
     final store = _Store()..data = {'blockScreenshots': true};
-    final c = SettingsController(store: store, protection: const ScreenProtection());
+    final c = SettingsController(
+      store: store,
+      protection: const ScreenProtection(),
+    );
     await c.load();
     expect(c.blockScreenshots, isTrue);
     expect(calls.single.method, 'setSecure');
@@ -76,10 +81,13 @@ void main() {
     c.dispose();
   });
 
-  test('without a native side the controller still remembers the choice', () async {
-    final c = SettingsController(store: _Store());
-    expect(await c.setBlockScreenshots(true), isTrue);
-    expect(c.blockScreenshots, isTrue);
-    c.dispose();
-  });
+  test(
+    'without a native side the controller still remembers the choice',
+    () async {
+      final c = SettingsController(store: _Store());
+      expect(await c.setBlockScreenshots(true), isTrue);
+      expect(c.blockScreenshots, isTrue);
+      c.dispose();
+    },
+  );
 }
