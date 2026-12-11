@@ -84,14 +84,9 @@ class GroupInfoController extends ChangeNotifier {
   Future<bool> remove(ChatMember m, {bool ban = false}) async {
     if (details == null || !details!.rights.canRestrict) return false;
     if (m.role == MemberRole.owner || m.role == MemberRole.admin) return false;
-    final ok = await _act(
-      () => gateway.removeMember(chat.id, m.userId, ban: ban),
-    );
+    final ok = await _act(() => gateway.removeMember(chat.id, m.userId, ban: ban));
     if (ok) {
-      members = [
-        for (final x in members)
-          if (x.userId != m.userId) x,
-      ];
+      members = [for (final x in members) if (x.userId != m.userId) x];
       _changed();
     }
     return ok;
@@ -103,9 +98,7 @@ class GroupInfoController extends ChangeNotifier {
     if (m.role == MemberRole.owner) return false;
     if (admin && m.role == MemberRole.admin) return false;
     if (!admin && m.role != MemberRole.admin) return false;
-    final ok = await _act(
-      () => gateway.setAdmin(chat.id, m.userId, admin: admin),
-    );
+    final ok = await _act(() => gateway.setAdmin(chat.id, m.userId, admin: admin));
     if (ok) {
       members = [
         for (final x in members)

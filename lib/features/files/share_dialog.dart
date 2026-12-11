@@ -117,9 +117,7 @@ class _ShareDialogState extends State<_ShareDialog> {
               value: _chosen.contains(t.chatId),
               secondary: Icon(_icon(t.kind)),
               title: Text(
-                t.kind == ShareKind.savedMessages
-                    ? l.shareSavedMessages
-                    : t.title,
+                t.kind == ShareKind.savedMessages ? l.shareSavedMessages : t.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),

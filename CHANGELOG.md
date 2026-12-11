@@ -467,3 +467,6 @@ Python syntax, secret scan. **CI has not run.**
 
 ## Phase 35g
 - Fixed CI analyze error in chats_tab (mark-all-read used a missing field) and the unused-element warning in chat_labels; braces added to long one-line ifs; ignore comments for known false positives (cancel_subscriptions, close_sinks).
+
+## Phase 35h
+- Tests fixed after CI run (850 passed, 4 failed): contact add test clears the pre-filled last name; record comparison with a list; typing indicator test pumps twice; New-chat menu items no longer overflow (Flexible + ellipsis).

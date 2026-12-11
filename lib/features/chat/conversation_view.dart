@@ -1,8 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform;
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -78,27 +77,20 @@ class ConversationView extends StatefulWidget {
 class _ConversationViewState extends State<ConversationView> {
   late final VoiceRecorder? _recorder =
       widget.recorder ??
-      (defaultTargetPlatform == TargetPlatform.android
-          ? PlatformVoiceRecorder()
-          : null);
+      (defaultTargetPlatform == TargetPlatform.android ? PlatformVoiceRecorder() : null);
   late final TextReader _reader = widget.reader ?? SystemTextReader();
   var _recording = false;
-  LocationProvider get _location =>
-      widget.location ?? const SystemLocationProvider();
+  LocationProvider get _location => widget.location ?? const SystemLocationProvider();
   ExternalLauncher get _launcher => widget.launcher ?? const SystemLauncher();
 
   late final ConversationController _c = ConversationController(
     widget.gateway,
     widget.chat,
-    sendReadReceipts: () =>
-        AppScope.maybeOf(context)?.settings.ghostNoRead != true,
-    noLinkPreview: () =>
-        AppScope.maybeOf(context)?.settings.noLinkPreview == true,
-    rewriteOutgoing: (t) =>
-        AppScope.maybeOf(context)?.settings.applyReplacements(t) ?? t,
+    sendReadReceipts: () => AppScope.maybeOf(context)?.settings.ghostNoRead != true,
+    noLinkPreview: () => AppScope.maybeOf(context)?.settings.noLinkPreview == true,
+    rewriteOutgoing: (t) => AppScope.maybeOf(context)?.settings.applyReplacements(t) ?? t,
     topicId: widget.topic?.id ?? 0,
-    autoTranslateTo: () =>
-        AppScope.maybeOf(context)?.settings.autoTranslate == true
+    autoTranslateTo: () => AppScope.maybeOf(context)?.settings.autoTranslate == true
         ? Localizations.localeOf(context).languageCode
         : null,
   );
@@ -161,12 +153,7 @@ class _ConversationViewState extends State<ConversationView> {
             builder: (context) => AlertDialog(
               title: Text(l.chatPinned),
               content: SingleChildScrollView(child: SelectableText(text)),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: Text(l.closeLabel),
-                ),
-              ],
+              actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(l.closeLabel))],
             ),
           ),
         ),
@@ -174,15 +161,9 @@ class _ConversationViewState extends State<ConversationView> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           child: Row(
             children: [
-              Icon(
-                Icons.push_pin,
-                size: 16,
-                color: Theme.of(context).colorScheme.primary,
-              ),
+              Icon(Icons.push_pin, size: 16, color: Theme.of(context).colorScheme.primary),
               const SizedBox(width: 8),
-              Expanded(
-                child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
-              ),
+              Expanded(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis)),
             ],
           ),
         ),
@@ -262,13 +243,7 @@ class _ConversationViewState extends State<ConversationView> {
       initialTime: TimeOfDay.fromDateTime(first),
     );
     if (time == null || !mounted) return;
-    final at = DateTime(
-      date.year,
-      date.month,
-      date.day,
-      time.hour,
-      time.minute,
-    );
+    final at = DateTime(date.year, date.month, date.day, time.hour, time.minute);
     final ok = await _c.schedule(text, at);
     if (!ok || !mounted) return;
     _text.clear();
@@ -305,13 +280,7 @@ class _ConversationViewState extends State<ConversationView> {
     if (time == null || !mounted) return;
     final rep = await askRepeat(context);
     if (rep == null || !mounted) return;
-    final at = DateTime(
-      date.year,
-      date.month,
-      date.day,
-      time.hour,
-      time.minute,
-    );
+    final at = DateTime(date.year, date.month, date.day, time.hour, time.minute);
     final done = await _c.scheduleRepeating(text, at, rep.repeat, rep.count);
     if (done == 0 || !mounted) return;
     _text.clear();
@@ -428,12 +397,7 @@ class _ConversationViewState extends State<ConversationView> {
     final l = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final ok = await runReportFlow(
-        context,
-        widget.gateway,
-        widget.chat.id,
-        messageIds: ids,
-      );
+      final ok = await runReportFlow(context, widget.gateway, widget.chat.id, messageIds: ids);
       if (ok) messenger.showSnackBar(SnackBar(content: Text(l.reportThanks)));
     } on Object {
       messenger.showSnackBar(SnackBar(content: Text(l.chatActionFailed)));
@@ -467,7 +431,9 @@ class _ConversationViewState extends State<ConversationView> {
   void _openScheduled() {
     unawaited(
       Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => ScheduledPage(controller: _c)),
+        MaterialPageRoute<void>(
+          builder: (_) => ScheduledPage(controller: _c),
+        ),
       ),
     );
   }
@@ -480,11 +446,8 @@ class _ConversationViewState extends State<ConversationView> {
       unawaited(
         Navigator.of(context).push(
           MaterialPageRoute<void>(
-            builder: (_) => GroupInfoPage(
-              gateway: widget.gateway,
-              chat: chat,
-              onLeft: widget.onBack,
-            ),
+            builder: (_) =>
+                GroupInfoPage(gateway: widget.gateway, chat: chat, onLeft: widget.onBack),
           ),
         ),
       );
@@ -497,9 +460,7 @@ class _ConversationViewState extends State<ConversationView> {
             builder: (_) => ContactInfoPage(
               gateway: widget.gateway,
               chat: chat,
-              onCall: calls == null || callee == null
-                  ? null
-                  : () => unawaited(calls.start(callee)),
+              onCall: calls == null || callee == null ? null : () => unawaited(calls.start(callee)),
             ),
           ),
         ),
@@ -540,8 +501,7 @@ class _ConversationViewState extends State<ConversationView> {
   Future<void> _more() async {
     final l = AppLocalizations.of(context);
     final box = _moreKey.currentContext?.findRenderObject() as RenderBox?;
-    final overlay =
-        Overlay.of(context).context.findRenderObject()! as RenderBox;
+    final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
     final anchor = box == null
         ? RelativeRect.fromLTRB(overlay.size.width - 8, 56, 8, 0)
         : RelativeRect.fromRect(
@@ -553,134 +513,43 @@ class _ConversationViewState extends State<ConversationView> {
       position: anchor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       items: [
-        if (widget.chat.kind == ChatKind.group ||
-            widget.chat.kind == ChatKind.channel)
-          _menuItem(
-            const Key('chat-info'),
-            const Icon(Icons.info_outline),
-            l.groupInfo,
-            'info',
-          )
-        else if (widget.chat.kind == ChatKind.person &&
-            widget.chat.userId != null)
-          _menuItem(
-            const Key('chat-info'),
-            const Icon(Icons.info_outline),
-            l.contactInfoTitle,
-            'info',
-          ),
-        _menuItem(
-          const Key('chat-stats'),
-          const Icon(Icons.bar_chart),
-          l.chatStats,
-          'stats',
-        ),
-        if (_forum)
-          _menuItem(
-            const Key('chat-topics'),
-            const Icon(Icons.forum_outlined),
-            l.topicsTitle,
-            'topics',
-          ),
-        if (_miniApp != null)
-          _menuItem(
-            const Key('chat-miniapp'),
-            const Icon(Icons.apps),
-            l.miniAppOpen,
-            'miniapp',
-          ),
-        if (widget.chat.canSend)
-          _menuItem(
-            const Key('chat-poll'),
-            const Icon(Icons.poll_outlined),
-            l.chatPoll,
-            'poll',
-          ),
-        if (widget.chat.canSend)
-          _menuItem(
-            const Key('chat-contact'),
-            const Icon(Icons.contact_page_outlined),
-            l.chatContactCard,
-            'contact',
-          ),
-        if (widget.chat.canSend)
-          _menuItem(
-            const Key('chat-stickers'),
-            const Icon(Icons.emoji_emotions_outlined),
-            l.stickersAndGifs,
-            'stickers',
-          ),
-        if (widget.chat.canSend &&
-            widget.chat.kind == ChatKind.person &&
-            !widget.chat.secret)
-          _menuItem(
-            const Key('chat-disappearing'),
-            const Icon(Icons.timer_outlined),
-            l.disappearingPhoto,
-            'disappearing',
-            subtitle: l.disappearingNote,
-          ),
-        if (widget.chat.canSend)
-          _menuItem(
-            const Key('chat-location'),
-            const Icon(Icons.location_on_outlined),
-            l.chatLocation,
-            'location',
-          ),
-        if (!widget.chat.secret &&
-            widget.chat.kind == ChatKind.person &&
-            widget.chat.userId != null &&
-            AppScope.maybeOf(context)?.calls != null)
-          _menuItem(
-            const Key('chat-call-voice'),
-            const Icon(Icons.call),
-            l.chatCallVoice,
-            'voiceCall',
-          ),
-        if (!widget.chat.secret &&
-            widget.chat.kind == ChatKind.person &&
-            widget.chat.userId != null &&
-            AppScope.maybeOf(context)?.calls == null)
-          _menuItem(
-            const Key('chat-call-telegram'),
-            const Icon(Icons.call_outlined),
-            l.callOpenTelegram,
-            'telegramCall',
-            subtitle: l.callOpenNote,
-          ),
-        if (!widget.chat.secret && widget.chat.kind != ChatKind.savedMessages)
-          _menuItem(
-            const Key('chat-report'),
-            const Icon(Icons.flag_outlined),
-            l.reportChat,
-            'report',
-          ),
-        if (widget.chat.canSend && !widget.chat.secret)
-          _menuItem(
-            const Key('chat-repeat'),
-            const Icon(Icons.repeat),
-            l.chatRepeatSchedule,
-            'repeat',
-          ),
-        _menuItem(
-          const Key('chat-export'),
-          const Icon(Icons.download_outlined),
-          l.chatExport,
-          'export',
-        ),
-        if (widget.chat.kind != ChatKind.channel)
-          _menuItem(
-            const Key('chat-autodelete'),
-            const Icon(Icons.timer_outlined),
-            l.chatAutoDelete,
-            'autodelete',
-          ),
-        _menuItem(
-          const Key('chat-clear'),
-          const Icon(Icons.cleaning_services_outlined),
-          l.chatClearHistory,
-          'clear',
-        ),
+            if (widget.chat.kind == ChatKind.group || widget.chat.kind == ChatKind.channel)
+              _menuItem(const Key('chat-info'), const Icon(Icons.info_outline), l.groupInfo, 'info')
+            else if (widget.chat.kind == ChatKind.person && widget.chat.userId != null)
+              _menuItem(const Key('chat-info'), const Icon(Icons.info_outline), l.contactInfoTitle, 'info'),
+            _menuItem(const Key('chat-stats'), const Icon(Icons.bar_chart), l.chatStats, 'stats'),
+            if (_forum)
+              _menuItem(const Key('chat-topics'), const Icon(Icons.forum_outlined), l.topicsTitle, 'topics'),
+            if (_miniApp != null)
+              _menuItem(const Key('chat-miniapp'), const Icon(Icons.apps), l.miniAppOpen, 'miniapp'),
+            if (widget.chat.canSend)
+              _menuItem(const Key('chat-poll'), const Icon(Icons.poll_outlined), l.chatPoll, 'poll'),
+            if (widget.chat.canSend)
+              _menuItem(const Key('chat-contact'), const Icon(Icons.contact_page_outlined), l.chatContactCard, 'contact'),
+            if (widget.chat.canSend)
+              _menuItem(const Key('chat-stickers'), const Icon(Icons.emoji_emotions_outlined), l.stickersAndGifs, 'stickers'),
+            if (widget.chat.canSend && widget.chat.kind == ChatKind.person && !widget.chat.secret)
+              _menuItem(const Key('chat-disappearing'), const Icon(Icons.timer_outlined), l.disappearingPhoto, 'disappearing', subtitle: l.disappearingNote),
+            if (widget.chat.canSend)
+              _menuItem(const Key('chat-location'), const Icon(Icons.location_on_outlined), l.chatLocation, 'location'),
+            if (!widget.chat.secret &&
+                widget.chat.kind == ChatKind.person &&
+                widget.chat.userId != null &&
+                AppScope.maybeOf(context)?.calls != null)
+              _menuItem(const Key('chat-call-voice'), const Icon(Icons.call), l.chatCallVoice, 'voiceCall'),
+            if (!widget.chat.secret &&
+                widget.chat.kind == ChatKind.person &&
+                widget.chat.userId != null &&
+                AppScope.maybeOf(context)?.calls == null)
+              _menuItem(const Key('chat-call-telegram'), const Icon(Icons.call_outlined), l.callOpenTelegram, 'telegramCall', subtitle: l.callOpenNote),
+            if (!widget.chat.secret && widget.chat.kind != ChatKind.savedMessages)
+              _menuItem(const Key('chat-report'), const Icon(Icons.flag_outlined), l.reportChat, 'report'),
+            if (widget.chat.canSend && !widget.chat.secret)
+              _menuItem(const Key('chat-repeat'), const Icon(Icons.repeat), l.chatRepeatSchedule, 'repeat'),
+            _menuItem(const Key('chat-export'), const Icon(Icons.download_outlined), l.chatExport, 'export'),
+            if (widget.chat.kind != ChatKind.channel)
+              _menuItem(const Key('chat-autodelete'), const Icon(Icons.timer_outlined), l.chatAutoDelete, 'autodelete'),
+            _menuItem(const Key('chat-clear'), const Icon(Icons.cleaning_services_outlined), l.chatClearHistory, 'clear'),
       ],
     );
     if (!mounted) return;
@@ -706,10 +575,7 @@ class _ConversationViewState extends State<ConversationView> {
               ],
             ),
             actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(l.closeLabel),
-              ),
+              TextButton(onPressed: () => Navigator.pop(context), child: Text(l.closeLabel)),
             ],
           ),
         );
@@ -726,9 +592,7 @@ class _ConversationViewState extends State<ConversationView> {
       case 'miniapp':
         final url = _miniApp;
         if (url != null && !await _launcher.open(Uri.parse(url)) && mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(l.miniAppFailed)));
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.miniAppFailed)));
         }
       case 'poll':
         final input = await askPoll(context);
@@ -761,8 +625,7 @@ class _ConversationViewState extends State<ConversationView> {
         final messenger = ScaffoldMessenger.of(context);
         final failed = l.callOpenFailed;
         final id = widget.chat.userId;
-        if (id == null ||
-            !await _launcher.open(Uri.parse('tg://user?id=$id'))) {
+        if (id == null || !await _launcher.open(Uri.parse('tg://user?id=$id'))) {
           messenger.showSnackBar(SnackBar(content: Text(failed)));
         }
       case 'report':
@@ -807,9 +670,11 @@ class _ConversationViewState extends State<ConversationView> {
     if (format == null || !mounted) return;
     messenger.showSnackBar(SnackBar(content: Text(l.chatExporting)));
     try {
-      final r = await ChatExportAction(
-        widget.gateway,
-      ).run(widget.chat.id, chatTitle(l, widget.chat), format);
+      final r = await ChatExportAction(widget.gateway).run(
+        widget.chat.id,
+        chatTitle(l, widget.chat),
+        format,
+      );
       messenger.showSnackBar(
         SnackBar(
           content: Text(
@@ -933,11 +798,7 @@ class _ConversationViewState extends State<ConversationView> {
     final choice = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(
-          items.length == 1
-              ? l.chatDeleteTitle
-              : l.chatDeleteManyTitle(items.length),
-        ),
+        title: Text(items.length == 1 ? l.chatDeleteTitle : l.chatDeleteManyTitle(items.length)),
         content: Text(canRevoke ? l.chatDeleteBody : l.chatDeleteOnlyMeBody),
         actions: [
           TextButton(
@@ -967,20 +828,12 @@ class _ConversationViewState extends State<ConversationView> {
     final l = AppLocalizations.of(context);
     final items = _selectedMessages;
     if (items.isEmpty) return;
-    final target = await pickChat(
-      context,
-      widget.gateway,
-      exclude: widget.chat.id,
-    );
+    final target = await pickChat(context, widget.gateway, exclude: widget.chat.id);
     if (target == null || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await widget.gateway.forward(widget.chat.id, [
-        for (final m in items) m.id,
-      ], target.id);
-      messenger.showSnackBar(
-        SnackBar(content: Text(l.chatForwarded(chatTitle(l, target)))),
-      );
+      await widget.gateway.forward(widget.chat.id, [for (final m in items) m.id], target.id);
+      messenger.showSnackBar(SnackBar(content: Text(l.chatForwarded(chatTitle(l, target)))));
       _exitSelect();
     } on Object {
       messenger.showSnackBar(SnackBar(content: Text(l.chatActionFailed)));
@@ -1039,9 +892,7 @@ class _ConversationViewState extends State<ConversationView> {
               key: const Key('select-copy'),
               tooltip: l.chatCopy,
               icon: const Icon(Icons.copy_outlined),
-              onPressed: _selected.isEmpty
-                  ? null
-                  : () => unawaited(_copySelected()),
+              onPressed: _selected.isEmpty ? null : () => unawaited(_copySelected()),
             ),
             IconButton(
               key: const Key('select-combine'),
@@ -1054,17 +905,13 @@ class _ConversationViewState extends State<ConversationView> {
                 key: const Key('select-forward'),
                 tooltip: l.chatForward,
                 icon: const Icon(Icons.forward),
-                onPressed: _selected.isEmpty
-                    ? null
-                    : () => unawaited(_forwardSelected()),
+                onPressed: _selected.isEmpty ? null : () => unawaited(_forwardSelected()),
               ),
             IconButton(
               key: const Key('select-delete'),
               tooltip: l.chatDelete,
               icon: const Icon(Icons.delete_outline),
-              onPressed: _selected.isEmpty
-                  ? null
-                  : () => unawaited(_deleteMessages(_selectedMessages)),
+              onPressed: _selected.isEmpty ? null : () => unawaited(_deleteMessages(_selectedMessages)),
             ),
           ],
         ),
@@ -1088,10 +935,7 @@ class _ConversationViewState extends State<ConversationView> {
               ),
             if (widget.chat.canSend && !widget.chat.secret)
               Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 4,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                 child: Wrap(
                   spacing: 4,
                   children: [
@@ -1115,8 +959,7 @@ class _ConversationViewState extends State<ConversationView> {
                 title: Text(l.chatForward),
                 onTap: () => Navigator.pop(context, 'forward'),
               ),
-            if (!widget.chat.secret &&
-                widget.chat.kind != ChatKind.savedMessages)
+            if (!widget.chat.secret && widget.chat.kind != ChatKind.savedMessages)
               ListTile(
                 key: const Key('msg-save-saved'),
                 leading: const Icon(Icons.bookmark_add_outlined),
@@ -1137,9 +980,7 @@ class _ConversationViewState extends State<ConversationView> {
                 title: Text(l.chatReadAloud),
                 onTap: () => Navigator.pop(context, 'speak'),
               ),
-            if (!m.outgoing &&
-                !widget.chat.secret &&
-                widget.chat.kind != ChatKind.savedMessages)
+            if (!m.outgoing && !widget.chat.secret && widget.chat.kind != ChatKind.savedMessages)
               ListTile(
                 key: const Key('msg-report'),
                 leading: const Icon(Icons.flag_outlined),
@@ -1153,14 +994,10 @@ class _ConversationViewState extends State<ConversationView> {
                 title: Text(l.chatTranslate),
                 onTap: () => Navigator.pop(context, 'translate'),
               ),
-            if (widget.chat.kind != ChatKind.savedMessages &&
-                widget.chat.canSend &&
-                !widget.chat.secret)
+            if (widget.chat.kind != ChatKind.savedMessages && widget.chat.canSend && !widget.chat.secret)
               ListTile(
                 key: const Key('msg-pin'),
-                leading: Icon(
-                  m.pinned ? Icons.push_pin : Icons.push_pin_outlined,
-                ),
+                leading: Icon(m.pinned ? Icons.push_pin : Icons.push_pin_outlined),
                 title: Text(m.pinned ? l.chatUnpin : l.chatPin),
                 onTap: () => Navigator.pop(context, 'pin'),
               ),
@@ -1219,43 +1056,27 @@ class _ConversationViewState extends State<ConversationView> {
     }
     switch (action) {
       case 'forward':
-        final target = await pickChat(
-          context,
-          widget.gateway,
-          exclude: widget.chat.id,
-        );
+        final target = await pickChat(context, widget.gateway, exclude: widget.chat.id);
         if (target == null || !mounted) return;
         final messenger = ScaffoldMessenger.of(context);
         if (await _c.forward(m, target.id)) {
-          messenger.showSnackBar(
-            SnackBar(content: Text(l.chatForwarded(chatTitle(l, target)))),
-          );
+          messenger.showSnackBar(SnackBar(content: Text(l.chatForwarded(chatTitle(l, target)))));
         }
       case 'forwardCopy':
-        final target = await pickChat(
-          context,
-          widget.gateway,
-          exclude: widget.chat.id,
-        );
+        final target = await pickChat(context, widget.gateway, exclude: widget.chat.id);
         if (target == null || !mounted) return;
         final messenger = ScaffoldMessenger.of(context);
         if (await _c.forward(m, target.id, asCopy: true)) {
-          messenger.showSnackBar(
-            SnackBar(content: Text(l.chatForwarded(chatTitle(l, target)))),
-          );
+          messenger.showSnackBar(SnackBar(content: Text(l.chatForwarded(chatTitle(l, target)))));
         }
       case 'transcribe':
         final messenger = ScaffoldMessenger.of(context);
         messenger.showSnackBar(SnackBar(content: Text(l.transcribing)));
-        final String? text = await widget.gateway
-            .transcribe(m)
-            .catchError((Object _) => null);
+        final String? text = await widget.gateway.transcribe(m).catchError((Object _) => null);
         messenger.hideCurrentSnackBar();
         if (!mounted) return;
         if (text == null || text.isEmpty) {
-          messenger.showSnackBar(
-            SnackBar(content: Text(l.transcribeUnavailable)),
-          );
+          messenger.showSnackBar(SnackBar(content: Text(l.transcribeUnavailable)));
         } else {
           await showDialog<void>(
             context: context,
@@ -1263,10 +1084,7 @@ class _ConversationViewState extends State<ConversationView> {
               title: Text(l.transcribe),
               content: SelectableText(text, key: const Key('transcript-text')),
               actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: Text(l.closeLabel),
-                ),
+                TextButton(onPressed: () => Navigator.pop(context), child: Text(l.closeLabel)),
               ],
             ),
           );
@@ -1275,9 +1093,7 @@ class _ConversationViewState extends State<ConversationView> {
         final lang = Localizations.localeOf(context).languageCode;
         final messenger = ScaffoldMessenger.of(context);
         if (!await _reader.speak(m.text, lang)) {
-          messenger.showSnackBar(
-            SnackBar(content: Text(l.readAloudUnavailable)),
-          );
+          messenger.showSnackBar(SnackBar(content: Text(l.readAloudUnavailable)));
         }
       case 'report':
         await _report([m.id]);
@@ -1334,9 +1150,7 @@ class _ConversationViewState extends State<ConversationView> {
                 label: l.downloadsTitle,
                 onPressed: () => unawaited(
                   Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => DownloadsPage(manager: manager),
-                    ),
+                    MaterialPageRoute<void>(builder: (_) => DownloadsPage(manager: manager)),
                   ),
                 ),
               ),
@@ -1369,9 +1183,7 @@ class _ConversationViewState extends State<ConversationView> {
               chat: widget.chat,
               gateway: widget.gateway,
               onBack: widget.onBack,
-              onScheduled: widget.chat.canSend && !widget.chat.secret
-                  ? _openScheduled
-                  : null,
+              onScheduled: widget.chat.canSend && !widget.chat.secret ? _openScheduled : null,
               onMore: _more,
               moreKey: _moreKey,
               onInfo: _openInfo,
@@ -1394,10 +1206,7 @@ class _ConversationViewState extends State<ConversationView> {
                 key: const Key('topic-banner'),
                 width: double.infinity,
                 color: Theme.of(context).colorScheme.secondaryContainer,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 6,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                 child: Text(
                   '${l.topicLabel}: ${widget.topic!.title}',
                   style: Theme.of(context).textTheme.labelLarge,
@@ -1442,10 +1251,7 @@ class _ConversationViewState extends State<ConversationView> {
         : Color(SettingsController.chatBackgrounds[settings.chatBackground]);
     return Stack(
       children: [
-        if (bg != null)
-          Positioned.fill(
-            child: ColoredBox(key: const Key('chat-bg'), color: bg),
-          ),
+        if (bg != null) Positioned.fill(child: ColoredBox(key: const Key('chat-bg'), color: bg)),
         _messageList(l, msgs, group),
         if (_showJump)
           Positioned(
@@ -1455,11 +1261,7 @@ class _ConversationViewState extends State<ConversationView> {
               key: const Key('jump-to-latest'),
               tooltip: l.chatJumpLatest,
               onPressed: () => unawaited(
-                _scroll.animateTo(
-                  0,
-                  duration: const Duration(milliseconds: 250),
-                  curve: Curves.easeOut,
-                ),
+                _scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut),
               ),
               child: const Icon(Icons.keyboard_arrow_down),
             ),
@@ -1499,24 +1301,19 @@ class _ConversationViewState extends State<ConversationView> {
               child: _selectable(
                 m,
                 _Bubble(
-                  message: m,
-                  gateway: widget.gateway,
-                  showSender: group && !m.outgoing,
-                  replyTo: _c.byId(m.replyToId),
-                  translation: _c.translations[m.id],
-                  onMenu: () => unawaited(_menu(m)),
-                  onOpenMedia: () => unawaited(
-                    openAttachment(
-                      context,
-                      widget.gateway,
-                      m,
-                      siblings: _c.messages,
-                    ),
-                  ),
-                  onReact: widget.chat.canSend
-                      ? (e) => unawaited(_c.toggleReaction(m, e))
-                      : null,
-                ),
+              message: m,
+              gateway: widget.gateway,
+              showSender: group && !m.outgoing,
+              replyTo: _c.byId(m.replyToId),
+              translation: _c.translations[m.id],
+              onMenu: () => unawaited(_menu(m)),
+              onOpenMedia: () => unawaited(
+                openAttachment(context, widget.gateway, m, siblings: _c.messages),
+              ),
+              onReact: widget.chat.canSend
+                  ? (e) => unawaited(_c.toggleReaction(m, e))
+                  : null,
+              ),
               ),
             ),
           ],
@@ -1530,9 +1327,7 @@ class _ConversationViewState extends State<ConversationView> {
     if (!_selectMode) {
       if (!widget.chat.canSend) return bubble;
       final settings = AppScope.maybeOf(context)?.settings;
-      final touch =
-          defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS;
+      final touch = defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS;
       final invert = settings?.invertSwipe == true;
       final doubleTap = settings?.doubleTapReply == true;
       if (!touch && !doubleTap) return bubble;
@@ -1568,9 +1363,7 @@ class _ConversationViewState extends State<ConversationView> {
             top: 8,
             child: Icon(
               on ? Icons.check_circle : Icons.radio_button_unchecked,
-              color: on
-                  ? Theme.of(context).colorScheme.primary
-                  : Theme.of(context).colorScheme.outline,
+              color: on ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.outline,
             ),
           ),
         ],
@@ -1629,18 +1422,9 @@ class _ConversationViewState extends State<ConversationView> {
     }
     unawaited(() async {
       try {
-        final found = await widget.gateway.members(
-          widget.chat.id,
-          query: m.group(1) ?? '',
-          limit: 8,
-        );
+        final found = await widget.gateway.members(widget.chat.id, query: m.group(1) ?? '', limit: 8);
         if (!mounted || token != _mentionToken) return;
-        setState(
-          () => _mentions = [
-            for (final x in found)
-              if (x.username != null) x,
-          ],
-        );
+        setState(() => _mentions = [for (final x in found) if (x.username != null) x]);
       } on Object {
         // No suggestions.
       }
@@ -1675,12 +1459,7 @@ class _ConversationViewState extends State<ConversationView> {
             padding: const EdgeInsets.only(right: 6),
             child: ActionChip(
               key: Key('mention-${x.userId}'),
-              avatar: ChatAvatar(
-                gateway: widget.gateway,
-                title: x.name,
-                fileId: x.avatarFileId,
-                radius: 12,
-              ),
+              avatar: ChatAvatar(gateway: widget.gateway, title: x.name, fileId: x.avatarFileId, radius: 12),
               label: Text('${x.name}  @${x.username}'),
               onPressed: () => _pickMention(x),
             ),
@@ -1727,43 +1506,11 @@ class _ConversationViewState extends State<ConversationView> {
             icon: const Icon(Icons.text_format),
             onSelected: _format,
             itemBuilder: (_) => [
-              PopupMenuItem(
-                value: '**',
-                child: Text(
-                  l.formatBold,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-              ),
-              PopupMenuItem(
-                value: '__',
-                child: Text(
-                  l.formatItalic,
-                  style: const TextStyle(fontStyle: FontStyle.italic),
-                ),
-              ),
-              PopupMenuItem(
-                value: '^^',
-                child: Text(
-                  l.formatUnderline,
-                  style: const TextStyle(decoration: TextDecoration.underline),
-                ),
-              ),
-              PopupMenuItem(
-                value: '~~',
-                child: Text(
-                  l.formatStrike,
-                  style: const TextStyle(
-                    decoration: TextDecoration.lineThrough,
-                  ),
-                ),
-              ),
-              PopupMenuItem(
-                value: '`',
-                child: Text(
-                  l.formatMono,
-                  style: const TextStyle(fontFamily: 'monospace'),
-                ),
-              ),
+              PopupMenuItem(value: '**', child: Text(l.formatBold, style: const TextStyle(fontWeight: FontWeight.w700))),
+              PopupMenuItem(value: '__', child: Text(l.formatItalic, style: const TextStyle(fontStyle: FontStyle.italic))),
+              PopupMenuItem(value: '^^', child: Text(l.formatUnderline, style: const TextStyle(decoration: TextDecoration.underline))),
+              PopupMenuItem(value: '~~', child: Text(l.formatStrike, style: const TextStyle(decoration: TextDecoration.lineThrough))),
+              PopupMenuItem(value: '`', child: Text(l.formatMono, style: const TextStyle(fontFamily: 'monospace'))),
               PopupMenuItem(value: '||', child: Text(l.formatSpoiler)),
             ],
           ),
@@ -1781,21 +1528,21 @@ class _ConversationViewState extends State<ConversationView> {
                 return KeyEventResult.ignored;
               },
               child: TextField(
-                controller: _text,
-                undoController: _undo,
-                onChanged: (v) {
-                  _typed(v);
-                  _updateMentions(v);
-                },
-                minLines: 1,
-                maxLines: 5,
-                textInputAction: TextInputAction.newline,
-                decoration: InputDecoration(
-                  hintText: l.chatMessageHint,
-                  isDense: true,
-                  border: const OutlineInputBorder(),
-                ),
+              controller: _text,
+              undoController: _undo,
+              onChanged: (v) {
+                _typed(v);
+                _updateMentions(v);
+              },
+              minLines: 1,
+              maxLines: 5,
+              textInputAction: TextInputAction.newline,
+              decoration: InputDecoration(
+                hintText: l.chatMessageHint,
+                isDense: true,
+                border: const OutlineInputBorder(),
               ),
+            ),
             ),
           ),
           ValueListenableBuilder<UndoHistoryValue>(
@@ -1824,10 +1571,7 @@ class _ConversationViewState extends State<ConversationView> {
             IconButton(
               key: const Key('live-stop'),
               tooltip: l.locationLiveStop,
-              icon: Icon(
-                Icons.location_off,
-                color: Theme.of(context).colorScheme.error,
-              ),
+              icon: Icon(Icons.location_off, color: Theme.of(context).colorScheme.error),
               onPressed: () => unawaited(_c.stopLiveLocation()),
             ),
           if (_c.botCommands.isNotEmpty)
@@ -1839,11 +1583,11 @@ class _ConversationViewState extends State<ConversationView> {
             ),
           if (!widget.chat.secret)
             IconButton(
-              key: const Key('chat-schedule'),
-              tooltip: l.chatSchedule,
-              icon: const Icon(Icons.schedule_send_outlined),
-              onPressed: () => unawaited(_schedule()),
-            ),
+            key: const Key('chat-schedule'),
+            tooltip: l.chatSchedule,
+            icon: const Icon(Icons.schedule_send_outlined),
+            onPressed: () => unawaited(_schedule()),
+          ),
           if (_recording)
             IconButton(
               key: const Key('voice-cancel'),
@@ -1873,7 +1617,10 @@ class _ConversationViewState extends State<ConversationView> {
 
   Widget _readOnly(AppLocalizations l) => Padding(
     padding: const EdgeInsets.all(12),
-    child: Text(l.chatReadOnly, style: Theme.of(context).textTheme.bodySmall),
+    child: Text(
+      l.chatReadOnly,
+      style: Theme.of(context).textTheme.bodySmall,
+    ),
   );
 }
 
@@ -1941,9 +1688,7 @@ class _StatusLineState extends State<_StatusLine> {
         key: const Key('chat-action'),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: Theme.of(context).colorScheme.primary,
-        ),
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.primary),
       );
     }
     if (s == null) return const SizedBox.shrink();
@@ -1977,40 +1722,21 @@ class _PreviewCard extends StatelessWidget {
     final uri = Uri.tryParse(preview.url);
     return InkWell(
       key: const Key('bubble-preview'),
-      onTap: uri == null
-          ? null
-          : () => unawaited(const SystemLauncher().open(uri)),
+      onTap: uri == null ? null : () => unawaited(const SystemLauncher().open(uri)),
       child: Container(
         margin: const EdgeInsets.only(top: 6, bottom: 2),
         padding: const EdgeInsets.only(left: 8),
-        decoration: BoxDecoration(
-          border: Border(left: BorderSide(color: scheme.primary, width: 3)),
-        ),
+        decoration: BoxDecoration(border: Border(left: BorderSide(color: scheme.primary, width: 3))),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
             if (preview.siteName.isNotEmpty)
-              Text(
-                preview.siteName,
-                style: TextStyle(
-                  color: scheme.primary,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 12,
-                ),
-              ),
+              Text(preview.siteName, style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w600, fontSize: 12)),
             if (preview.title.isNotEmpty)
-              Text(
-                preview.title,
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
+              Text(preview.title, style: const TextStyle(fontWeight: FontWeight.w700)),
             if (preview.description.isNotEmpty)
-              Text(
-                preview.description,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
+              Text(preview.description, maxLines: 3, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
           ],
         ),
       ),
@@ -2072,11 +1798,7 @@ class _Header extends StatelessWidget {
                   if (chat.secret)
                     const Padding(
                       padding: EdgeInsetsDirectional.only(end: 4),
-                      child: Icon(
-                        Icons.lock,
-                        size: 16,
-                        key: Key('secret-lock'),
-                      ),
+                      child: Icon(Icons.lock, size: 16, key: Key('secret-lock')),
                     ),
                   Expanded(
                     child: Column(
@@ -2155,8 +1877,7 @@ class _Bubble extends StatelessWidget {
     final mine = m.outgoing;
     final bubbleFree = AppScope.maybeOf(context)?.settings.bubbleFree == true;
     final a = m.attachment;
-    final media =
-        a != null &&
+    final media = a != null &&
         (m.kind == MessageKind.photo || m.kind == MessageKind.video);
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
@@ -2198,15 +1919,9 @@ class _Bubble extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(bottom: 2),
                       child: Text(
-                        m.forwardedFrom!.isEmpty
-                            ? l.chatForwardedMark
-                            : l.chatForwardedFrom(m.forwardedFrom!),
+                        m.forwardedFrom!.isEmpty ? l.chatForwardedMark : l.chatForwardedFrom(m.forwardedFrom!),
                         key: const Key('bubble-forwarded'),
-                        style: TextStyle(
-                          color: scheme.primary,
-                          fontStyle: FontStyle.italic,
-                          fontSize: 12,
-                        ),
+                        style: TextStyle(color: scheme.primary, fontStyle: FontStyle.italic, fontSize: 12),
                       ),
                     ),
                   if (m.pinned)
@@ -2293,14 +2008,9 @@ class _Bubble extends StatelessWidget {
                       margin: const EdgeInsets.only(top: 4),
                       padding: const EdgeInsets.only(left: 6),
                       decoration: BoxDecoration(
-                        border: Border(
-                          left: BorderSide(color: scheme.primary, width: 2),
-                        ),
+                        border: Border(left: BorderSide(color: scheme.primary, width: 2)),
                       ),
-                      child: SelectableText(
-                        translation!,
-                        style: const TextStyle(fontStyle: FontStyle.italic),
-                      ),
+                      child: SelectableText(translation!, style: const TextStyle(fontStyle: FontStyle.italic)),
                     ),
                   if (m.preview != null) _PreviewCard(preview: m.preview!),
                   for (final w in LinkSafety.check(m.text))
@@ -2330,9 +2040,7 @@ class _Bubble extends StatelessWidget {
                             InkWell(
                               key: Key('reaction-${r.emoji}'),
                               borderRadius: BorderRadius.circular(12),
-                              onTap: onReact == null
-                                  ? null
-                                  : () => onReact!(r.emoji),
+                              onTap: onReact == null ? null : () => onReact!(r.emoji),
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 8,
@@ -2352,14 +2060,14 @@ class _Bubble extends StatelessWidget {
                     ),
                   Align(
                     alignment: Alignment.centerRight,
-                    child: Text(switch (m.state) {
-                      SendState.sending => l.chatSending,
-                      SendState.failed => l.chatSendFailed,
-                      SendState.sent =>
-                        m.edited
-                            ? '${l.chatEdited} ${formatClock(m.date)}'
-                            : formatClock(m.date),
-                    }, style: Theme.of(context).textTheme.labelSmall),
+                    child: Text(
+                      switch (m.state) {
+                        SendState.sending => l.chatSending,
+                        SendState.failed => l.chatSendFailed,
+                        SendState.sent => m.edited ? '${l.chatEdited} ${formatClock(m.date)}' : formatClock(m.date),
+                      },
+                      style: Theme.of(context).textTheme.labelSmall,
+                    ),
                   ),
                 ],
               ),

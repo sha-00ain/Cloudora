@@ -36,7 +36,8 @@ void main() {
   });
 
   test('unknown or corrupt saved values are ignored', () async {
-    final store = _MemoryStore()..data = {'theme': 'neon', 'language': 'xx'};
+    final store = _MemoryStore()
+      ..data = {'theme': 'neon', 'language': 'xx'};
     final c = SettingsController(store: store);
     await c.load();
     expect(c.themeMode, ThemeMode.system);
@@ -108,14 +109,8 @@ void main() {
 
   test('every accent builds a usable theme', () {
     for (final color in CloudoraTheme.accents) {
-      expect(
-        CloudoraTheme.light(accent: color).colorScheme.primary,
-        isNot(Colors.transparent),
-      );
-      expect(
-        CloudoraTheme.dark(accent: color, amoled: true).scaffoldBackgroundColor,
-        Colors.black,
-      );
+      expect(CloudoraTheme.light(accent: color).colorScheme.primary, isNot(Colors.transparent));
+      expect(CloudoraTheme.dark(accent: color, amoled: true).scaffoldBackgroundColor, Colors.black);
     }
   });
 }
