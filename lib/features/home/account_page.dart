@@ -31,8 +31,10 @@ class _AccountPageState extends State<AccountPage> {
     final scope = AppScope.of(context);
     final factory = scope.profileFactory;
     if (factory == null) return;
-    _profile = ProfileController(factory(), onChanged: scope.auth.refreshAccount)
-      ..load();
+    _profile = ProfileController(
+      factory(),
+      onChanged: scope.auth.refreshAccount,
+    )..load();
   }
 
   @override
@@ -123,7 +125,12 @@ class _AccountPageState extends State<AccountPage> {
         final editable = _profile != null;
 
         return ListView(
-          padding: const EdgeInsets.fromLTRB(Gaps.md, Gaps.sm, Gaps.md, Gaps.xl),
+          padding: const EdgeInsets.fromLTRB(
+            Gaps.md,
+            Gaps.sm,
+            Gaps.md,
+            Gaps.xl,
+          ),
           children: [
             Align(
               alignment: AlignmentDirectional.centerEnd,
@@ -176,7 +183,9 @@ class _AccountPageState extends State<AccountPage> {
                   key: const Key('profile-edit'),
                   icon: Icons.edit_outlined,
                   label: l.profileEditInfo,
-                  onTap: editable && !(_profile?.loading ?? true) ? _edit : null,
+                  onTap: editable && !(_profile?.loading ?? true)
+                      ? _edit
+                      : null,
                 ),
                 const SizedBox(width: Gaps.sm),
                 _ActionTile(
