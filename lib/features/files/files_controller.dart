@@ -396,8 +396,7 @@ class FilesController extends ChangeNotifier {
       descending = !descending;
     } else {
       sort = value;
-      descending =
-          desc ?? (value == FileSort.recent || value == FileSort.added);
+      descending = desc ?? (value == FileSort.recent || value == FileSort.added);
     }
     await _loadFolder();
   }
@@ -517,9 +516,7 @@ class FilesController extends ChangeNotifier {
     try {
       final r = await services.trash.emptyTrash();
       await _loadFolder();
-      _notify(
-        r.hasFailures ? FilesNotice.partialFailure : FilesNotice.deletedForever,
-      );
+      _notify(r.hasFailures ? FilesNotice.partialFailure : FilesNotice.deletedForever);
     } on Object {
       _notify(FilesNotice.actionFailed);
     }
@@ -574,9 +571,7 @@ class FilesController extends ChangeNotifier {
       final r = await services.trash.trash(ids);
       selection.removeAll(r.done);
       await _loadFolder();
-      _notify(
-        r.hasFailures ? FilesNotice.partialFailure : FilesNotice.movedToTrash,
-      );
+      _notify(r.hasFailures ? FilesNotice.partialFailure : FilesNotice.movedToTrash);
       return r;
     } on Object {
       _notify(FilesNotice.actionFailed);
@@ -642,10 +637,7 @@ class FilesController extends ChangeNotifier {
     services.transfers.maxConcurrent = value;
     notifyListeners();
     try {
-      await services.meta?.write(
-        parallelKey,
-        '${services.transfers.maxConcurrent}',
-      );
+      await services.meta?.write(parallelKey, '${services.transfers.maxConcurrent}');
     } on Object {
       // Applies for this session even when it cannot be saved.
     }
@@ -705,11 +697,7 @@ class FilesController extends ChangeNotifier {
     final s = services.sharing;
     if (s == null) return null;
     try {
-      return await s.share(
-        fileIds: fileIds,
-        folderIds: folderIds,
-        targets: targets,
-      );
+      return await s.share(fileIds: fileIds, folderIds: folderIds, targets: targets);
     } on Object {
       return null;
     }
@@ -797,8 +785,9 @@ class FilesController extends ChangeNotifier {
     await _loadFolder();
   }
 
-  Future<void> createFolder(String name) =>
-      _guard(() => services.folders.create(parentId: folderId, name: name));
+  Future<void> createFolder(String name) => _guard(
+    () => services.folders.create(parentId: folderId, name: name),
+  );
 
   Future<void> renameFolder(String id, String name) =>
       _guard(() => services.folders.rename(id, name));
@@ -811,8 +800,7 @@ class FilesController extends ChangeNotifier {
 
   Future<void> trashFile(String id) => _guard(() => services.files.trash(id));
 
-  Future<void> restoreFile(String id) =>
-      _guard(() => services.files.restore(id));
+  Future<void> restoreFile(String id) => _guard(() => services.files.restore(id));
 
   // -------------------------------------------------------------- transfers
 
@@ -835,8 +823,10 @@ class FilesController extends ChangeNotifier {
 
   /// Uploads local files into a named Drive folder (created when missing),
   /// e.g. "From chat" for files saved from a conversation.
-  Future<void> uploadPathsToFolder(List<String> paths, List<String> segments) =>
-      _enqueueAll(paths, () => services.folders.ensurePath(segments));
+  Future<void> uploadPathsToFolder(
+    List<String> paths,
+    List<String> segments,
+  ) => _enqueueAll(paths, () => services.folders.ensurePath(segments));
 
   Future<void> _enqueueAll(
     List<String> paths,

@@ -77,6 +77,7 @@ final class TdlibAuthGateway implements AuthGateway {
     try {
       final transport = await _factory();
       _transport = transport;
+      // ignore: cancel_subscriptions
       _subscription = transport.updates.listen(
         (u) => unawaited(_onUpdate(u)),
         onError: (Object _) {},

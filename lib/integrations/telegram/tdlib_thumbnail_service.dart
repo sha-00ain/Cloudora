@@ -49,10 +49,10 @@ class TdlibThumbnailService implements ThumbnailService {
       final path = local is Map && local['path'] is String
           ? local['path'] as String
           : '';
-      final complete =
-          local is Map && local['is_downloading_completed'] == true;
+      final complete = local is Map && local['is_downloading_completed'] == true;
       return complete && path.isNotEmpty ? path : null;
     } on Object {
+      // ignore: unawaited_futures
       _done.remove(key); // allow a retry later
       return null;
     } finally {

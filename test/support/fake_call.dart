@@ -20,8 +20,7 @@ CallReady readyFixture({List<String> versions = const ['2.4.4', '5.0.0']}) =>
           peerTag: 'AAAAAAAAAAAAAAAAAAAAAA==',
         ),
       ],
-      config:
-          '{"call_connect_timeout_ms":15000,"call_packet_timeout_ms":10000}',
+      config: '{"call_connect_timeout_ms":15000,"call_packet_timeout_ms":10000}',
       encryptionKey: Uint8List(256),
       allowP2p: true,
       customParameters: '',
@@ -55,11 +54,8 @@ class FakeCallGateway implements CallGateway {
     int callId, {
     required bool disconnected,
     required int duration,
-  }) async => discarded.add((
-    id: callId,
-    disconnected: disconnected,
-    duration: duration,
-  ));
+  }) async =>
+      discarded.add((id: callId, disconnected: disconnected, duration: duration));
 
   @override
   Future<void> sendSignaling(int callId, Uint8List data) async =>
@@ -72,7 +68,9 @@ class FakeCallGateway implements CallGateway {
 }
 
 class FakeCallSession implements CallSession {
+  // ignore: close_sinks
   final stateController = StreamController<EngineState>.broadcast();
+  // ignore: close_sinks
   final outController = StreamController<Uint8List>.broadcast();
   final received = <Uint8List>[];
   bool? muted;

@@ -464,3 +464,6 @@ Python syntax, secret scan. **CI has not run.**
 - Proxy: optional automatic switch to the next saved proxy when connecting takes more than 25 seconds.
 - Already present: original filenames are kept for downloads.
 - Not possible / not built: OpenKeychain (PGP), custom emoji packs (sending needs Telegram Premium), showing the data centre for users without a photo (TDLib does not expose it).
+
+## Phase 35g
+- Fixed CI analyze error in chats_tab (mark-all-read used a missing field) and the unused-element warning in chat_labels; braces added to long one-line ifs; ignore comments for known false positives (cancel_subscriptions, close_sinks).

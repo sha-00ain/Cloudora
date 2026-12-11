@@ -36,9 +36,7 @@ abstract final class ChatTranscript {
     final sorted = [...messages]..sort((a, b) => a.date.compareTo(b.date));
     final b = StringBuffer('$title\n${'=' * title.length}\n');
     for (final m in sorted) {
-      b.writeln(
-        '[${stamp(m.date)}] ${_who(m, me)}: ${body(m).replaceAll('\n', '\n    ')}',
-      );
+      b.writeln('[${stamp(m.date)}] ${_who(m, me)}: ${body(m).replaceAll('\n', '\n    ')}');
     }
     return b.toString();
   }
@@ -79,8 +77,6 @@ abstract final class ChatTranscript {
   /// One text block per message for the PDF export (oldest first).
   static List<String> blocks(List<ChatMessage> messages, {String me = 'Me'}) {
     final sorted = [...messages]..sort((a, b) => a.date.compareTo(b.date));
-    return [
-      for (final m in sorted) '${_who(m, me)}  ·  ${stamp(m.date)}\n${body(m)}',
-    ];
+    return [for (final m in sorted) '${_who(m, me)}  ·  ${stamp(m.date)}\n${body(m)}'];
   }
 }

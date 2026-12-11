@@ -6,6 +6,7 @@ import 'package:cloudora/domain/security/security_gateway.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _Monitor implements ConnectionMonitor {
+  // ignore: close_sinks
   final controller = StreamController<ConnectionStatus>.broadcast();
   @override
   ConnectionStatus current = ConnectionStatus.online;
