@@ -11,6 +11,7 @@ import '../../l10n/app_localizations.dart';
 import '../files/media_viewers.dart';
 import 'chat_labels.dart';
 import 'download_manager.dart';
+import 'media_gallery.dart';
 import 'downloads_page.dart';
 
 /// A round chat picture, or the initials when there is none.
@@ -120,19 +121,32 @@ class _ChatImageState extends State<ChatImage> {
 Future<void> openAttachment(
   BuildContext context,
   ChatGateway gateway,
-  ChatMessage m,
-) async {
+  ChatMessage m, {
+  List<ChatMessage> siblings = const [],
+}) async {
   final a = m.attachment;
   if (a == null) return;
+  // Photos and videos open in the gallery (instantly, with next / previous).
+  if (m.kind == MessageKind.photo || m.kind == MessageKind.video) {
+    final list = [
+      for (final x in siblings)
+        if (x.attachment != null && (x.kind == MessageKind.photo || x.kind == MessageKind.video)) x,
+    ];
+    var at = list.indexWhere((x) => x.id == m.id);
+    if (at < 0) {
+      list.add(m);
+      at = list.length - 1;
+    }
+    await openMediaGallery(context, gateway, list, at);
+    return;
+  }
   final navigator = Navigator.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final l = AppLocalizations.of(context);
 
   // Video and audio start playing while they download (seeking works); there
   // is no "Downloading..." wait. A finished download plays from disk.
-  if (m.kind == MessageKind.video ||
-      m.kind == MessageKind.audio ||
-      m.kind == MessageKind.voice) {
+  if (m.kind == MessageKind.video || m.kind == MessageKind.audio || m.kind == MessageKind.voice) {
     String? source;
     MediaStream? stream;
     try {
@@ -205,6 +219,7 @@ Future<void> openAttachment(
   }
 }
 
+
 /// Plays a video or audio file: from a streaming URL while it downloads, or
 /// from disk. The app bar offers Download (into the download manager).
 class _PlayerPage extends StatelessWidget {
@@ -241,9 +256,7 @@ class _PlayerPage extends StatelessWidget {
                     onPressed: () => unawaited(
                       Navigator.of(context).push(
                         MaterialPageRoute<void>(
-                          builder: (_) => DownloadsPage(
-                            manager: DownloadManager.of(gateway),
-                          ),
+                          builder: (_) => DownloadsPage(manager: DownloadManager.of(gateway)),
                         ),
                       ),
                     ),

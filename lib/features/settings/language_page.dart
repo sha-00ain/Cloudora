@@ -16,12 +16,11 @@ class LanguagePage extends StatelessWidget {
       listenable: settings,
       builder: (context, _) {
         final current = settings.locale?.languageCode;
-        Widget option(String? code, String label) => RadioListTile<String?>(
+        Widget option(String? code, String label) => ListTile(
           key: Key('language-${code ?? 'system'}'),
           title: Text(label),
-          value: code,
-          groupValue: current,
-          onChanged: (v) => settings.setLocale(v == null ? null : Locale(v)),
+          trailing: code == current ? const Icon(Icons.check) : null,
+          onTap: () => settings.setLocale(code == null ? null : Locale(code)),
         );
         return SettingsSubPage(
           title: l.settingsMenuLanguage,

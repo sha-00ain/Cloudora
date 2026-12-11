@@ -17,8 +17,8 @@ import 'two_step_page.dart';
 class PrivacySecurityPage extends StatelessWidget {
   const PrivacySecurityPage({super.key});
 
-  void _push(BuildContext context, Widget page) =>
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+  void _push(BuildContext context, Widget page) => Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => page));
 
   @override
   Widget build(BuildContext context) {
@@ -51,8 +51,7 @@ class PrivacySecurityPage extends StatelessWidget {
                   icon: Icons.block,
                   color: SettingsColors.red,
                   title: l.securityBlocked,
-                  onTap: () =>
-                      _push(context, BlockedUsersPage(gateway: security())),
+                  onTap: () => _push(context, BlockedUsersPage(gateway: security())),
                 ),
             ],
           ),
@@ -97,6 +96,45 @@ class PrivacySecurityPage extends StatelessWidget {
                 title: l.proxyTitle,
                 onTap: () => _push(context, ProxyPage(gateway: security())),
               ),
+            ListenableBuilder(
+              listenable: scope.settings,
+              builder: (context, _) => Column(
+                children: [
+                  SwitchListTile(
+                    key: const Key('ghost-no-read'),
+                    secondary: const Icon(Icons.visibility_off_outlined),
+                    title: Text(l.ghostNoRead),
+                    subtitle: Text(l.ghostNoReadNote),
+                    value: scope.settings.ghostNoRead,
+                    onChanged: scope.settings.setGhostNoRead,
+                  ),
+                  SwitchListTile(
+                    key: const Key('ghost-no-typing'),
+                    secondary: const Icon(Icons.keyboard_alt_outlined),
+                    title: Text(l.ghostNoTyping),
+                    subtitle: Text(l.ghostNoTypingNote),
+                    value: scope.settings.ghostNoTyping,
+                    onChanged: scope.settings.setGhostNoTyping,
+                  ),
+                  SwitchListTile(
+                    key: const Key('no-link-preview'),
+                    secondary: const Icon(Icons.link_off),
+                    title: Text(l.noLinkPreview),
+                    subtitle: Text(l.noLinkPreviewNote),
+                    value: scope.settings.noLinkPreview,
+                    onChanged: scope.settings.setNoLinkPreview,
+                  ),
+                  SwitchListTile(
+                    key: const Key('streamer-mode'),
+                    secondary: const Icon(Icons.live_tv_outlined),
+                    title: Text(l.streamerMode),
+                    subtitle: Text(l.streamerModeNote),
+                    value: scope.settings.streamerMode,
+                    onChanged: scope.settings.setStreamerMode,
+                  ),
+                ],
+              ),
+            ),
             if (defaultTargetPlatform == TargetPlatform.android)
               ListenableBuilder(
                 listenable: scope.settings,
@@ -109,9 +147,7 @@ class PrivacySecurityPage extends StatelessWidget {
                   onChanged: (v) async {
                     final messenger = ScaffoldMessenger.of(context);
                     if (!await scope.settings.setBlockScreenshots(v)) {
-                      messenger.showSnackBar(
-                        SnackBar(content: Text(l.screenBlockFailed)),
-                      );
+                      messenger.showSnackBar(SnackBar(content: Text(l.screenBlockFailed)));
                     }
                   },
                 ),

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../app/theme/cloudora_theme.dart';
 import '../../core/format_bytes.dart';
+import '../../data/io/file_splitter.dart';
 import '../../domain/cache/cache_manager.dart';
 import '../../domain/connectivity/connection_monitor.dart';
 import '../../domain/index/file_categories.dart';
@@ -267,8 +268,7 @@ class _FilesPageState extends State<FilesPage> {
         title: Text(l.moveToTitle),
         children: [
           SimpleDialogOption(
-            onPressed: () =>
-                Navigator.of(context).pop(const _FolderChoice(null)),
+            onPressed: () => Navigator.of(context).pop(const _FolderChoice(null)),
             child: Text(l.filesRoot),
           ),
           for (final f in all)
@@ -538,9 +538,9 @@ class _FilesPageState extends State<FilesPage> {
             if (_dragging)
               IgnorePointer(
                 child: ColoredBox(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.primary.withValues(alpha: 0.12),
+                  color: Theme.of(context).colorScheme.primary.withValues(
+                    alpha: 0.12,
+                  ),
                   child: Center(
                     child: Chip(
                       avatar: const Icon(Icons.upload_file),
@@ -645,30 +645,30 @@ class _FilesPageState extends State<FilesPage> {
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: box.maxHeight),
           child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(Gaps.lg),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.folder_open_outlined,
-                    size: 56,
-                    color: theme.colorScheme.outline,
-                  ),
-                  const SizedBox(height: Gaps.sm),
-                  Text(
-                    folderView ? l.filesEmptyTitle : l.noResultsTitle,
-                    style: theme.textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: Gaps.xs),
-                  Text(
-                    folderView ? l.filesEmptyHint : l.noResultsHint,
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
+      child: Padding(
+        padding: const EdgeInsets.all(Gaps.lg),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.folder_open_outlined,
+              size: 56,
+              color: theme.colorScheme.outline,
             ),
-          ),
+            const SizedBox(height: Gaps.sm),
+            Text(
+              folderView ? l.filesEmptyTitle : l.noResultsTitle,
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: Gaps.xs),
+            Text(
+              folderView ? l.filesEmptyHint : l.noResultsHint,
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    ),
         ),
       ),
     );
@@ -800,6 +800,9 @@ class _FilesPageState extends State<FilesPage> {
               if (v == 'zip') {
                 _compressToZip();
               }
+              if (v == 'join') {
+                _joinParts();
+              }
             },
             itemBuilder: (context) => [
               if (c.inFolderView)
@@ -817,6 +820,11 @@ class _FilesPageState extends State<FilesPage> {
               PopupMenuItem(value: 'vault', child: Text(l.vaultAdd)),
               PopupMenuItem(value: 'url', child: Text(l.urlTitle)),
               PopupMenuItem(value: 'zip', child: Text(l.zipCompress)),
+              PopupMenuItem(
+                key: const Key('menu-join-parts'),
+                value: 'join',
+                child: Text(l.joinPartsTitle),
+              ),
               if (c.services.rules != null)
                 PopupMenuItem(value: 'rules', child: Text(l.rulesTitle)),
               PopupMenuItem(value: 'cache', child: Text(l.storageCacheTitle)),
@@ -855,6 +863,31 @@ class _FilesPageState extends State<FilesPage> {
   late final UrlUpload _url = UrlUpload(c);
   late final ZipActions _zip = ZipActions(c);
 
+  /// Joins downloaded `.part001`, `.part002`… files back into the original.
+  Future<void> _joinParts() async {
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(SnackBar(content: Text(l.joinPartsPick)));
+    final List<String> paths;
+    try {
+      paths = await c.picker.pickFiles();
+    } on Object {
+      return;
+    }
+    if (paths.isEmpty || !mounted) return;
+    final plan = planJoin(paths);
+    if (plan == null) {
+      messenger.showSnackBar(SnackBar(content: Text(l.joinPartsBadNames)));
+      return;
+    }
+    try {
+      await joinParts(plan.ordered, plan.output);
+      messenger.showSnackBar(SnackBar(content: Text(plan.output)));
+    } on Object {
+      messenger.showSnackBar(SnackBar(content: Text(l.joinPartsFailed)));
+    }
+  }
+
   Future<void> _compressToZip() async {
     final l = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -867,8 +900,7 @@ class _FilesPageState extends State<FilesPage> {
     if (paths.isEmpty || !mounted) return;
     final now = DateTime.now();
     String two(int n) => n.toString().padLeft(2, '0');
-    final name =
-        'Cloudora-${now.year}${two(now.month)}${two(now.day)}-${two(now.hour)}${two(now.minute)}.zip';
+    final name = 'Cloudora-${now.year}${two(now.month)}${two(now.day)}-${two(now.hour)}${two(now.minute)}.zip';
     messenger.showSnackBar(SnackBar(content: Text(l.zipCompressing)));
     try {
       final n = await _zip.compressAndUpload(paths, name);
@@ -953,10 +985,8 @@ class _FilesPageState extends State<FilesPage> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) {
-          final mismatch =
-              confirm && second.text.isNotEmpty && first.text != second.text;
-          final ok =
-              first.text.isNotEmpty && (!confirm || first.text == second.text);
+          final mismatch = confirm && second.text.isNotEmpty && first.text != second.text;
+          final ok = first.text.isNotEmpty && (!confirm || first.text == second.text);
           return AlertDialog(
             title: Text(title),
             content: Column(
@@ -1170,25 +1200,16 @@ class _FilesPageState extends State<FilesPage> {
                 if (!inTrash) ...[
                   PopupMenuItem(value: 'tag', child: Text(l.addTagLabel)),
                   PopupMenuItem(value: 'move', child: Text(l.moveLabel)),
-                  PopupMenuItem(
-                    value: 'rename',
-                    child: Text(l.toolsRenameTitle),
-                  ),
+                  PopupMenuItem(value: 'rename', child: Text(l.toolsRenameTitle)),
                   if (c.selectedFiles.length == 1 && c.services.notes != null)
                     PopupMenuItem(value: 'note', child: Text(l.noteMenu)),
-                  PopupMenuItem(
-                    value: 'download',
-                    child: Text(l.downloadLabel),
-                  ),
+                  PopupMenuItem(value: 'download', child: Text(l.downloadLabel)),
                   if (c.selectedFiles.length == 1 &&
                       ZipActions.isZipName(c.selectedFiles.single.name))
                     PopupMenuItem(value: 'extract', child: Text(l.zipExtract)),
                   if (c.selectedFiles.length == 1 &&
                       VaultCipher.isVaultName(c.selectedFiles.single.name))
-                    PopupMenuItem(
-                      value: 'decrypt',
-                      child: Text(l.vaultDecrypt),
-                    ),
+                    PopupMenuItem(value: 'decrypt', child: Text(l.vaultDecrypt)),
                   if (c.canShare)
                     PopupMenuItem(value: 'share', child: Text(l.shareLabel)),
                 ],
@@ -1238,30 +1259,30 @@ class _FilesPageState extends State<FilesPage> {
                   child: SizedBox(
                     width: 150,
                     child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        FileThumb(
-                          service: c.services.thumbnails,
-                          file: f,
-                          size: 64,
-                          fallback: Icon(_iconFor(f), size: 40),
-                        ),
-                        const SizedBox(height: Gaps.xs),
-                        Text(
-                          f.name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                        ),
-                        Text(
-                          f.state == FileState.missing
-                              ? l.fileMissingBadge
-                              : formatBytes(f.size),
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                        if (f.starred) const Icon(Icons.star, size: 16),
-                      ],
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    FileThumb(
+                      service: c.services.thumbnails,
+                      file: f,
+                      size: 64,
+                      fallback: Icon(_iconFor(f), size: 40),
                     ),
+                    const SizedBox(height: Gaps.xs),
+                    Text(
+                      f.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                    ),
+                    Text(
+                      f.state == FileState.missing
+                          ? l.fileMissingBadge
+                          : formatBytes(f.size),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    if (f.starred) const Icon(Icons.star, size: 16),
+                  ],
+                ),
                   ),
                 ),
               ),

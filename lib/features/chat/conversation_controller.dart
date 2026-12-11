@@ -23,7 +23,67 @@ enum ConversationNotice {
 
 /// State of one open chat. Pure Dart: tested without widgets.
 class ConversationController extends ChangeNotifier {
-  ConversationController(this.gateway, this.chat, {this.pageSize = 40});
+  ConversationController(
+    this.gateway,
+    this.chat, {
+    this.pageSize = 40,
+    this.sendReadReceipts,
+    this.noLinkPreview,
+    this.rewriteOutgoing,
+    this.topicId = 0,
+    this.autoTranslateTo,
+  });
+
+  /// Language to translate incoming messages into; null or empty: off.
+  final String? Function()? autoTranslateTo;
+
+  /// Automatic translations of incoming messages, by message id.
+  final translations = <int, String>{};
+
+  /// Numbers about the messages loaded so far.
+  ({int total, int mine, int media, int words}) stats() {
+    var mine = 0;
+    var media = 0;
+    var words = 0;
+    for (final m in messages) {
+      if (m.outgoing) mine++;
+      if (m.attachment != null) media++;
+      final t = m.text.trim();
+      if (t.isNotEmpty) words += t.split(RegExp(r'\s+')).length;
+    }
+    return (total: messages.length, mine: mine, media: media, words: words);
+  }
+
+  Future<void> _autoTranslate(List<ChatMessage> page) async {
+    final lang = autoTranslateTo?.call();
+    if (lang == null || lang.isEmpty) return;
+    for (final m in page) {
+      if (m.outgoing || m.text.trim().isEmpty || translations.containsKey(m.id)) continue;
+      try {
+        final t = await gateway.translate(m.text, lang);
+        if (t.trim().isNotEmpty && t.trim() != m.text.trim()) {
+          translations[m.id] = t;
+          _changed();
+        }
+      } on Object {
+        return; // Translation is optional; stop on the first failure.
+      }
+    }
+  }
+
+  /// Root message id of the forum topic this view shows (0: the whole chat).
+  final int topicId;
+
+  /// Text replacer: rewrites outgoing text just before it is sent.
+  final String Function(String)? rewriteOutgoing;
+
+  /// Ghost mode asks here whether to tell others their messages were read.
+  final bool Function()? sendReadReceipts;
+
+  /// Whether new messages go out without a link preview.
+  final bool Function()? noLinkPreview;
+
+  bool get _mayRead => sendReadReceipts?.call() ?? true;
 
   final ChatGateway gateway;
   final ChatSummary chat;
@@ -52,13 +112,14 @@ class ConversationController extends ChangeNotifier {
     status = ConversationStatus.loading;
     _changed();
     try {
-      final page = await gateway.history(chat.id, limit: pageSize);
+      final page = await gateway.history(chat.id, limit: pageSize, topicId: topicId);
       messages
         ..clear()
         ..addAll(page.reversed);
       hasOlder = page.length >= pageSize;
       status = ConversationStatus.ready;
       await _markIncomingRead(page);
+      unawaited(_autoTranslate(page.reversed.toList()));
     } on Object {
       status = ConversationStatus.error;
     }
@@ -89,6 +150,7 @@ class ConversationController extends ChangeNotifier {
         chat.id,
         beforeMessageId: messages.first.id,
         limit: pageSize,
+        topicId: topicId,
       );
       final known = messages.map((m) => m.id).toSet();
       final fresh = page.where((m) => !known.contains(m.id)).toList();
@@ -106,7 +168,7 @@ class ConversationController extends ChangeNotifier {
       for (final m in page)
         if (!m.outgoing) m.id,
     ];
-    if (ids.isNotEmpty) await gateway.markRead(chat.id, ids);
+    if (ids.isNotEmpty && _mayRead) await gateway.markRead(chat.id, ids);
   }
 
   // ----------------------------------------------------------------- sending
@@ -117,12 +179,17 @@ class ConversationController extends ChangeNotifier {
   }
 
   Future<void> sendText(String text) async {
-    final t = text.trim();
+    final t = (rewriteOutgoing?.call(text.trim()) ?? text.trim()).trim();
     if (t.isEmpty || !chat.canSend) return;
-    final reply = replyTo?.id;
+    final reply = replyTo?.id ?? (topicId != 0 ? topicId : null);
     replyTo = null;
     try {
-      final m = await gateway.sendText(chat.id, t, replyTo: reply);
+      final m = await gateway.sendText(
+        chat.id,
+        t,
+        replyTo: reply,
+        noLinkPreview: noLinkPreview?.call() ?? false,
+      );
       _insert(m);
     } on Object {
       notice = ConversationNotice.sendFailed;
@@ -214,6 +281,22 @@ class ConversationController extends ChangeNotifier {
     _changed();
   }
 
+  /// Deletes any messages of this chat (for everyone when [revoke]).
+  Future<bool> deleteMessages(List<ChatMessage> items, {required bool revoke}) async {
+    if (items.isEmpty) return true;
+    final ids = [for (final m in items) m.id];
+    try {
+      await gateway.deleteMessages(chat.id, ids, revoke: revoke);
+      messages.removeWhere((x) => ids.contains(x.id));
+      _changed();
+      return true;
+    } on Object {
+      notice = ConversationNotice.deleteFailed;
+      _changed();
+      return false;
+    }
+  }
+
   /// Changes the text of one of the user's own text messages.
   Future<void> editText(ChatMessage m, String text) async {
     final clean = text.trim();
@@ -238,9 +321,7 @@ class ConversationController extends ChangeNotifier {
     final i = messages.indexWhere((x) => x.id == m.id);
     final before = i >= 0 ? messages[i] : null;
     if (before != null) {
-      messages[i] = before.withReactions(
-        _applyReaction(before.reactions, emoji, add: !had),
-      );
+      messages[i] = before.withReactions(_applyReaction(before.reactions, emoji, add: !had));
       _changed();
     }
     try {
@@ -266,26 +347,19 @@ class ConversationController extends ChangeNotifier {
       if (r.emoji == emoji) {
         found = true;
         if (add) {
-          out.add(
-            MessageReaction(emoji: emoji, count: r.count + 1, mine: true),
-          );
+          out.add(MessageReaction(emoji: emoji, count: r.count + 1, mine: true));
         } else if (r.count > 1) {
-          out.add(
-            MessageReaction(emoji: emoji, count: r.count - 1, mine: false),
-          );
+          out.add(MessageReaction(emoji: emoji, count: r.count - 1, mine: false));
         }
       } else if (add && r.mine) {
         if (r.count > 1) {
-          out.add(
-            MessageReaction(emoji: r.emoji, count: r.count - 1, mine: false),
-          );
+          out.add(MessageReaction(emoji: r.emoji, count: r.count - 1, mine: false));
         }
       } else {
         out.add(r);
       }
     }
-    if (add && !found)
-      out.add(MessageReaction(emoji: emoji, count: 1, mine: true));
+    if (add && !found) out.add(MessageReaction(emoji: emoji, count: 1, mine: true));
     out.sort((a, b) => b.count.compareTo(a.count));
     return out;
   }
@@ -307,9 +381,9 @@ class ConversationController extends ChangeNotifier {
   }
 
   /// Forwards [m] to chat [toChatId].
-  Future<bool> forward(ChatMessage m, int toChatId) async {
+  Future<bool> forward(ChatMessage m, int toChatId, {bool asCopy = false}) async {
     try {
-      await gateway.forward(chat.id, [m.id], toChatId);
+      await gateway.forward(chat.id, [m.id], toChatId, asCopy: asCopy);
       return true;
     } on Object {
       notice = ConversationNotice.actionFailed;
@@ -342,6 +416,7 @@ class ConversationController extends ChangeNotifier {
       return false;
     }
   }
+
 
   // ---------------------------------------------------- Phase 26 / 29 extras
 
@@ -382,12 +457,7 @@ class ConversationController extends ChangeNotifier {
   }) async {
     final t = text.trim();
     if (t.isEmpty || !chat.canSend) return 0;
-    final times = ScheduleRules.occurrences(
-      first,
-      repeat,
-      count,
-      now ?? DateTime.now(),
-    );
+    final times = ScheduleRules.occurrences(first, repeat, count, now ?? DateTime.now());
     if (times.isEmpty) {
       notice = ConversationNotice.scheduleTooSoon;
       _changed();
@@ -404,8 +474,7 @@ class ConversationController extends ChangeNotifier {
         break;
       }
     }
-    scheduledMessages = [...scheduledMessages]
-      ..sort((a, b) => a.sendAt.compareTo(b.sendAt));
+    scheduledMessages = [...scheduledMessages]..sort((a, b) => a.sendAt.compareTo(b.sendAt));
     _changed();
     return done;
   }
@@ -418,22 +487,10 @@ class ConversationController extends ChangeNotifier {
     bool multiple = false,
   }) async {
     final q = question.trim();
-    final o = [
-      for (final x in options)
-        if (x.trim().isNotEmpty) x.trim(),
-    ];
-    if (q.isEmpty || o.length < 2 || o.length > 10 || !chat.canSend)
-      return false;
+    final o = [for (final x in options) if (x.trim().isNotEmpty) x.trim()];
+    if (q.isEmpty || o.length < 2 || o.length > 10 || !chat.canSend) return false;
     try {
-      _insert(
-        await gateway.sendPoll(
-          chat.id,
-          q,
-          o,
-          anonymous: anonymous,
-          multiple: multiple,
-        ),
-      );
+      _insert(await gateway.sendPoll(chat.id, q, o, anonymous: anonymous, multiple: multiple));
       _changed();
       return true;
     } on Object {
@@ -466,8 +523,7 @@ class ConversationController extends ChangeNotifier {
   /// Starts a live location for [seconds]. Position updates are sent while the
   /// app stays open; Telegram stops showing it when the time is over.
   Future<bool> startLiveLocation(LocationProvider provider, int seconds) async {
-    if (!chat.canSend || liveActive || seconds < 60 || seconds > 86400)
-      return false;
+    if (!chat.canSend || liveActive || seconds < 60 || seconds > 86400) return false;
     final p = await provider.current();
     if (p == null) {
       notice = ConversationNotice.locationUnavailable;
@@ -482,10 +538,7 @@ class ConversationController extends ChangeNotifier {
         final id = _liveMessageId;
         if (id != null) unawaited(_pushLive(id, g));
       });
-      _liveTimer = Timer(
-        Duration(seconds: seconds),
-        () => unawaited(stopLiveLocation()),
-      );
+      _liveTimer = Timer(Duration(seconds: seconds), () => unawaited(stopLiveLocation()));
       _changed();
       return true;
     } on Object {
@@ -522,10 +575,7 @@ class ConversationController extends ChangeNotifier {
     _changed();
   }
 
-  Future<bool> _send(
-    Future<ChatMessage> Function() body, {
-    ConversationNotice? fail,
-  }) async {
+  Future<bool> _send(Future<ChatMessage> Function() body, {ConversationNotice? fail}) async {
     if (!chat.canSend) return false;
     try {
       _insert(await body());
@@ -538,17 +588,13 @@ class ConversationController extends ChangeNotifier {
     }
   }
 
-  Future<bool> sendSticker(StickerItem s) =>
-      _send(() => gateway.sendSticker(chat.id, s));
+  Future<bool> sendSticker(StickerItem s) => _send(() => gateway.sendSticker(chat.id, s));
 
   Future<bool> sendGif(GifItem g) => _send(() => gateway.sendGif(chat.id, g));
 
   /// A photo that disappears: [seconds] 0 = once, else 1-60.
   Future<bool> sendDisappearing(String path, int seconds) {
-    if (seconds < 0 ||
-        seconds > 60 ||
-        chat.kind != ChatKind.person ||
-        chat.secret) {
+    if (seconds < 0 || seconds > 60 || chat.kind != ChatKind.person || chat.secret) {
       return Future.value(false);
     }
     return _send(() => gateway.sendDisappearingPhoto(chat.id, path, seconds));
@@ -570,13 +616,7 @@ class ConversationController extends ChangeNotifier {
 
   /// Sends a location pin; coordinates outside the globe are refused.
   Future<bool> sendLocation(double lat, double lng) async {
-    if (!chat.canSend ||
-        lat.isNaN ||
-        lng.isNaN ||
-        lat < -90 ||
-        lat > 90 ||
-        lng < -180 ||
-        lng > 180) {
+    if (!chat.canSend || lat.isNaN || lng.isNaN || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
       return false;
     }
     try {
@@ -591,23 +631,12 @@ class ConversationController extends ChangeNotifier {
   }
 
   /// Sends a contact card typed in by the user.
-  Future<bool> sendContact(
-    String phone,
-    String firstName, {
-    String lastName = '',
-  }) async {
+  Future<bool> sendContact(String phone, String firstName, {String lastName = ''}) async {
     final p = phone.trim();
     final f = firstName.trim();
     if (p.isEmpty || f.isEmpty || !chat.canSend) return false;
     try {
-      _insert(
-        await gateway.sendContact(
-          chat.id,
-          phone: p,
-          firstName: f,
-          lastName: lastName.trim(),
-        ),
-      );
+      _insert(await gateway.sendContact(chat.id, phone: p, firstName: f, lastName: lastName.trim()));
       _changed();
       return true;
     } on Object {
@@ -664,7 +693,8 @@ class ConversationController extends ChangeNotifier {
     switch (e) {
       case MessageAdded(:final message) when message.chatId == chat.id:
         _insert(message);
-        if (!message.outgoing) {
+        unawaited(_autoTranslate([message]));
+        if (!message.outgoing && _mayRead) {
           unawaited(gateway.markRead(chat.id, [message.id]));
         }
         _changed();

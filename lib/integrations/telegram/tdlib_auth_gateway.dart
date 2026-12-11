@@ -397,7 +397,8 @@ final class TdlibAuthGateway implements AuthGateway {
 
   @override
   Future<void> requestQrLogin() {
-    if (_state is! AuthWaitingForPhone) {
+    // Telegram also allows it while a code is pending: "no code? use QR".
+    if (_state is! AuthWaitingForPhone && _state is! AuthWaitingForCode) {
       throw const AuthFailure(AuthFailureKind.unknown);
     }
     return _call(<String, dynamic>{

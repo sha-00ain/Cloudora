@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../app/app_scope.dart';
 import '../../app/theme/cloudora_theme.dart';
+import '../../domain/security/proxy_link.dart';
 import '../../domain/security/security_gateway.dart';
 import '../../l10n/app_localizations.dart';
 
@@ -63,8 +65,7 @@ class _ProxyPageState extends State<ProxyPage> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) {
           final p = int.tryParse(port.text);
-          final valid =
-              server.text.trim().isNotEmpty &&
+          final valid = server.text.trim().isNotEmpty &&
               p != null &&
               p > 0 &&
               p < 65536 &&
@@ -80,18 +81,9 @@ class _ProxyPageState extends State<ProxyPage> {
                     value: kind,
                     isExpanded: true,
                     items: const [
-                      DropdownMenuItem(
-                        value: ProxyKind.socks5,
-                        child: Text('SOCKS5'),
-                      ),
-                      DropdownMenuItem(
-                        value: ProxyKind.http,
-                        child: Text('HTTP'),
-                      ),
-                      DropdownMenuItem(
-                        value: ProxyKind.mtproto,
-                        child: Text('MTProto'),
-                      ),
+                      DropdownMenuItem(value: ProxyKind.socks5, child: Text('SOCKS5')),
+                      DropdownMenuItem(value: ProxyKind.http, child: Text('HTTP')),
+                      DropdownMenuItem(value: ProxyKind.mtproto, child: Text('MTProto')),
                     ],
                     onChanged: (k) => setState(() => kind = k ?? kind),
                   ),
@@ -160,6 +152,30 @@ class _ProxyPageState extends State<ProxyPage> {
     );
   }
 
+  Future<void> _importLink() async {
+    final l = AppLocalizations.of(context);
+    final text = await showDialog<String>(
+      context: context,
+      builder: (ctx) => const _LinkDialog(),
+    );
+    if (text == null || !mounted) return;
+    final link = parseProxyLink(text);
+    if (link == null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.proxyLinkInvalid)));
+      return;
+    }
+    await _run(
+      () => widget.gateway.addProxy(
+        server: link.server,
+        port: link.port,
+        kind: link.kind,
+        username: link.username,
+        password: link.password,
+        secret: link.secret,
+      ),
+    );
+  }
+
   String _kindLabel(ProxyKind k) => switch (k) {
     ProxyKind.socks5 => 'SOCKS5',
     ProxyKind.http => 'HTTP',
@@ -181,25 +197,29 @@ class _ProxyPageState extends State<ProxyPage> {
         children: [
           Text(l.proxyNote),
           const SizedBox(height: Gaps.sm),
+          if (AppScope.maybeOf(context) case final scope?)
+            ListenableBuilder(
+              listenable: scope.settings,
+              builder: (context, _) => SwitchListTile(
+                key: const Key('auto-switch-proxy'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(l.autoSwitchProxy),
+                subtitle: Text(l.autoSwitchProxyNote),
+                value: scope.settings.autoSwitchProxy,
+                onChanged: scope.settings.setAutoSwitchProxy,
+              ),
+            ),
           if (list.isEmpty)
             Padding(
               padding: const EdgeInsets.all(Gaps.lg),
-              child: Text(
-                l.proxyEmpty,
-                key: const Key('proxy-empty'),
-                textAlign: TextAlign.center,
-              ),
+              child: Text(l.proxyEmpty, key: const Key('proxy-empty'), textAlign: TextAlign.center),
             ),
           for (final p in list)
             ListTile(
               key: Key('proxy-${p.id}'),
-              leading: Icon(
-                p.enabled ? Icons.vpn_lock : Icons.vpn_lock_outlined,
-              ),
+              leading: Icon(p.enabled ? Icons.vpn_lock : Icons.vpn_lock_outlined),
               title: Text('${p.server}:${p.port}'),
-              subtitle: Text(
-                '${_kindLabel(p.kind)}${p.enabled ? ' · ${l.proxyInUse}' : ''}',
-              ),
+              subtitle: Text('${_kindLabel(p.kind)}${p.enabled ? ' · ${l.proxyInUse}' : ''}'),
               onTap: () => _run(
                 () => p.enabled
                     ? widget.gateway.disableProxy()
@@ -216,7 +236,17 @@ class _ProxyPageState extends State<ProxyPage> {
       );
     }
     return Scaffold(
-      appBar: AppBar(title: Text(l.proxyTitle)),
+      appBar: AppBar(
+        title: Text(l.proxyTitle),
+        actions: [
+          IconButton(
+            key: const Key('proxy-import-link'),
+            tooltip: l.proxyImportLink,
+            icon: const Icon(Icons.link),
+            onPressed: _importLink,
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('proxy-add'),
         onPressed: _add,
@@ -224,6 +254,49 @@ class _ProxyPageState extends State<ProxyPage> {
         label: Text(l.proxyAdd),
       ),
       body: body,
+    );
+  }
+}
+
+class _LinkDialog extends StatefulWidget {
+  const _LinkDialog();
+
+  @override
+  State<_LinkDialog> createState() => _LinkDialogState();
+}
+
+class _LinkDialogState extends State<_LinkDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(l.proxyImportLink),
+      content: TextField(
+        key: const Key('proxy-link-field'),
+        controller: _controller,
+        autofocus: true,
+        decoration: InputDecoration(
+          hintText: 'tg://proxy?server=…&port=…&secret=…',
+          helperText: l.proxyLinkNote,
+          helperMaxLines: 3,
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
+        FilledButton(
+          key: const Key('proxy-link-ok'),
+          onPressed: () => Navigator.pop(context, _controller.text),
+          child: Text(l.proxyAdd),
+        ),
+      ],
     );
   }
 }

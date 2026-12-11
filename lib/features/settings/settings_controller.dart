@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/cloudora_theme.dart';
+import '../../domain/chat/jalali.dart';
 import '../../data/io/screen_protection.dart';
 import 'settings_store.dart';
 
@@ -15,6 +16,144 @@ class SettingsController extends ChangeNotifier {
   bool _blockScreenshots = false;
   bool _lowData = false;
   bool _welcomeSeen = false;
+  bool _ghostNoRead = false;
+  bool _ghostNoTyping = false;
+  bool _noLinkPreview = false;
+  bool _streamerMode = false;
+  bool _unreadFirst = false;
+  int _chatBackground = 0;
+  bool _bubbleFree = false;
+  bool _autoTranslate = false;
+  bool _doubleTapReply = false;
+  bool _invertSwipe = false;
+  bool _autoSwitchProxy = false;
+  Set<int> _localPins = <int>{};
+  bool _persianCalendar = false;
+  int _fontFamily = 0;
+  List<String> _replacements = const [];
+
+  /// Chats pinned on this device beyond Telegram's own pin limit.
+  Set<int> get localPins => _localPins;
+
+  void setLocalPins(Set<int> ids) => _flag(() => _localPins = Set.of(ids), true);
+
+  /// Double-tap a message to reply to it.
+  bool get doubleTapReply => _doubleTapReply;
+
+  /// Swipe a message to the left (instead of the right) to reply.
+  bool get invertSwipe => _invertSwipe;
+
+  /// Switch to another saved proxy when Telegram cannot connect.
+  bool get autoSwitchProxy => _autoSwitchProxy;
+
+  void setDoubleTapReply(bool v) => _flag(() => _doubleTapReply = v, _doubleTapReply != v);
+
+  void setInvertSwipe(bool v) => _flag(() => _invertSwipe = v, _invertSwipe != v);
+
+  void setAutoSwitchProxy(bool v) => _flag(() => _autoSwitchProxy = v, _autoSwitchProxy != v);
+
+  /// Incoming messages are translated into the app language automatically.
+  bool get autoTranslate => _autoTranslate;
+
+  void setAutoTranslate(bool v) => _flag(() => _autoTranslate = v, _autoTranslate != v);
+
+  /// Messages shown as plain lines without a coloured bubble.
+  bool get bubbleFree => _bubbleFree;
+
+  /// Dates in chats use the Persian (Solar Hijri) calendar.
+  bool get persianCalendar => _persianCalendar;
+
+  /// Index into [fontFamilies]; 0 is the app's own font.
+  int get fontFamily => _fontFamily;
+
+  /// Font choices: label key, family (null = default).
+  static const fontFamilies = <String?>[null, 'serif', 'monospace'];
+
+  /// Text replacer rules, each `from=>to`, applied to messages as they are sent.
+  List<String> get replacements => _replacements;
+
+  void setBubbleFree(bool v) => _flag(() => _bubbleFree = v, _bubbleFree != v);
+
+  void setPersianCalendar(bool v) => _flag(() {
+    _persianCalendar = v;
+    DateStyle.persian = v;
+  }, _persianCalendar != v);
+
+  void setFontFamily(int i) {
+    if (i < 0 || i >= fontFamilies.length) return;
+    _flag(() => _fontFamily = i, _fontFamily != i);
+  }
+
+  void setReplacements(List<String> rules) {
+    final clean = [
+      for (final r in rules)
+        if (r.contains('=>') && r.split('=>').first.isNotEmpty) r,
+    ];
+    _flag(() => _replacements = List.unmodifiable(clean), true);
+  }
+
+  /// Applies the text replacer rules to [text].
+  String applyReplacements(String text) {
+    var out = text;
+    for (final r in _replacements) {
+      final i = r.indexOf('=>');
+      if (i <= 0) continue;
+      out = out.replaceAll(r.substring(0, i), r.substring(i + 2));
+    }
+    return out;
+  }
+
+  /// Ghost mode: do not tell others that their messages were read.
+  bool get ghostNoRead => _ghostNoRead;
+
+  /// Ghost mode: do not show "typing…" to the other side.
+  bool get ghostNoTyping => _ghostNoTyping;
+
+  /// Send messages without a link preview card.
+  bool get noLinkPreview => _noLinkPreview;
+
+  /// Streamer mode: hide phone numbers on screen.
+  bool get streamerMode => _streamerMode;
+
+  /// Chats with unread messages first in the list.
+  bool get unreadFirst => _unreadFirst;
+
+  /// Index into [chatBackgrounds]; 0 is the plain theme background.
+  int get chatBackground => _chatBackground;
+
+  /// Backgrounds for the chat area (ARGB), index 0 means none.
+  static const chatBackgrounds = <int>[
+    0,
+    0xFFE3F2FD,
+    0xFFE8F5E9,
+    0xFFFFF3E0,
+    0xFFF3E5F5,
+    0xFF263238,
+    0xFF1B2A41,
+    0xFF2D1B3D,
+  ];
+
+  void setGhostNoRead(bool v) => _flag(() => _ghostNoRead = v, _ghostNoRead != v);
+
+  void setGhostNoTyping(bool v) => _flag(() => _ghostNoTyping = v, _ghostNoTyping != v);
+
+  void setNoLinkPreview(bool v) => _flag(() => _noLinkPreview = v, _noLinkPreview != v);
+
+  void setStreamerMode(bool v) => _flag(() => _streamerMode = v, _streamerMode != v);
+
+  void setUnreadFirst(bool v) => _flag(() => _unreadFirst = v, _unreadFirst != v);
+
+  void setChatBackground(int i) {
+    if (i < 0 || i >= chatBackgrounds.length) return;
+    _flag(() => _chatBackground = i, _chatBackground != i);
+  }
+
+  void _flag(void Function() change, bool changed) {
+    if (!changed) return;
+    change();
+    notifyListeners();
+    _save();
+  }
 
   /// The first-launch welcome dialog is due: only when preferences can be
   /// saved, so it can never come back on every launch.
@@ -82,9 +221,27 @@ class SettingsController extends ChangeNotifier {
     _blockScreenshots = data['blockScreenshots'] == true;
     _lowData = data['lowData'] == true;
     // Settings saved by an older version mean an existing install: no welcome.
-    _welcomeSeen =
-        data['welcomeSeen'] == true ||
-        (data.isNotEmpty && !data.containsKey('welcomeSeen'));
+    _welcomeSeen = data['welcomeSeen'] == true || (data.isNotEmpty && !data.containsKey('welcomeSeen'));
+    _ghostNoRead = data['ghostNoRead'] == true;
+    _ghostNoTyping = data['ghostNoTyping'] == true;
+    _noLinkPreview = data['noLinkPreview'] == true;
+    _streamerMode = data['streamerMode'] == true;
+    _unreadFirst = data['unreadFirst'] == true;
+    final bg = data['chatBackground'];
+    _chatBackground = bg is int && bg >= 0 && bg < chatBackgrounds.length ? bg : 0;
+    final pins = data['localPins'];
+    _localPins = pins is List ? {for (final x in pins) if (x is int) x} : <int>{};
+    _autoTranslate = data['autoTranslate'] == true;
+    _doubleTapReply = data['doubleTapReply'] == true;
+    _invertSwipe = data['invertSwipe'] == true;
+    _autoSwitchProxy = data['autoSwitchProxy'] == true;
+    _bubbleFree = data['bubbleFree'] == true;
+    _persianCalendar = data['persianCalendar'] == true;
+    DateStyle.persian = _persianCalendar;
+    final ff = data['fontFamily'];
+    _fontFamily = ff is int && ff >= 0 && ff < fontFamilies.length ? ff : 0;
+    final rep = data['replacements'];
+    _replacements = rep is List ? [for (final r in rep) if (r is String) r] : const [];
     _loaded = true;
     if (_blockScreenshots) await _protection?.setSecure(true);
     final a = data['accent'];
@@ -108,6 +265,21 @@ class SettingsController extends ChangeNotifier {
       'blockScreenshots': _blockScreenshots,
       'lowData': _lowData,
       'welcomeSeen': _welcomeSeen,
+      'ghostNoRead': _ghostNoRead,
+      'ghostNoTyping': _ghostNoTyping,
+      'noLinkPreview': _noLinkPreview,
+      'streamerMode': _streamerMode,
+      'unreadFirst': _unreadFirst,
+      'chatBackground': _chatBackground,
+      'bubbleFree': _bubbleFree,
+      'autoTranslate': _autoTranslate,
+      'doubleTapReply': _doubleTapReply,
+      'invertSwipe': _invertSwipe,
+      'autoSwitchProxy': _autoSwitchProxy,
+      'localPins': _localPins.toList(),
+      'persianCalendar': _persianCalendar,
+      'fontFamily': _fontFamily,
+      'replacements': _replacements,
     });
   }
 
@@ -162,4 +334,13 @@ class SettingsController extends ChangeNotifier {
     notifyListeners();
     _save();
   }
+}
+
+/// Hides the middle of a phone number (streamer mode).
+String maskPhone(String phone) {
+  if (phone.length <= 4) return phone;
+  final keep = phone.length > 6 ? 3 : 1;
+  final head = phone.substring(0, phone.startsWith('+') ? keep + 1 : keep);
+  final tail = phone.substring(phone.length - 2);
+  return '$head${'•' * (phone.length - head.length - 2)}$tail';
 }

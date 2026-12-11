@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/app_scope.dart';
 import '../../domain/backup/backup_service.dart';
+import '../../domain/security/proxy_auto_switch.dart';
 import '../backup/backup_hub.dart';
 import '../backup/backup_page.dart';
 import '../backup/backup_runner.dart';
@@ -31,6 +32,7 @@ class _FilesTabState extends State<FilesTab> {
   StreamSubscription<List<String>>? _shareSub;
   BackupRunner? _backup;
   BackupHub? _hub;
+  ProxyAutoSwitcher? _proxySwitch;
   StreamSubscription<List<String>>? _inboxSub;
 
   @override
@@ -83,12 +85,24 @@ class _FilesTabState extends State<FilesTab> {
     _hub = scope.backupHub;
     scope.backupHub?.drive.value = controller;
     await _startBackup(scope);
+    _startProxySwitch(scope);
     if (intake == null || _disposed) return;
     _shareSub = intake.incoming.listen(controller.uploadPaths);
     final initial = await intake.takeInitial();
     if (initial.isNotEmpty && !_disposed) {
       await controller.uploadPaths(initial);
     }
+  }
+
+  void _startProxySwitch(AppScope scope) {
+    final factory = scope.securityFactory;
+    final monitor = _services?.connection;
+    if (factory == null || monitor == null || _disposed) return;
+    _proxySwitch = ProxyAutoSwitcher(
+      monitor: monitor,
+      gateway: factory(),
+      enabled: () => scope.settings.autoSwitchProxy,
+    )..start();
   }
 
   Future<void> _startBackup(AppScope scope) async {
@@ -125,14 +139,13 @@ class _FilesTabState extends State<FilesTab> {
     final driveHub = hub?.drive;
     final ctl = _controller;
     if (driveHub != null && driveHub.value == ctl) {
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => driveHub.value = null,
-      );
+      WidgetsBinding.instance.addPostFrameCallback((_) => driveHub.value = null);
     }
     if (hub != null && hub.value == runner) {
       WidgetsBinding.instance.addPostFrameCallback((_) => hub.value = null);
     }
     runner?.dispose();
+    _proxySwitch?.dispose();
     unawaited(_inboxSub?.cancel());
     unawaited(_shareSub?.cancel());
     _controller?.dispose();

@@ -421,3 +421,46 @@ Python syntax, secret scan. **CI has not run.**
 ## Phase 34j
 - Shared media page (photos, videos, files, audio, links) opened from the contact page.
 - Image cache capped at 64 MiB / 300 images; chat bubbles wrapped in RepaintBoundary.
+- Photo/video gallery: opens at once, previous/next preview strip, arrow keys, swipe, in-place video streaming, download button.
+- Fix: all accounts share one TDLib receive loop and messages go to their own client (the "closed" event of the account being left could end the new account's session).
+- Login: "No code? Sign in with a QR code" on the code screen, with a note when the code goes to the Telegram app.
+- Fix: calls build (AAudio name clash, API-28 setters looked up at run time).
+- Fix: group/channel info no longer fails when the member list is hidden (channels) or full info is refused.
+- Chat three-dot menu is now a popup anchored at the button (was a bottom sheet).
+- Group/channel info: large avatar and Shared media entry.
+
+## Phase 35
+- Message formatting: bold/italic/underline/strike/mono/spoiler and tappable links render; composer has a formatting menu (`**b** __i__ ^^u^^ ~~s~~ ||spoiler|| `mono``); Windows Enter sends, Shift+Enter new line.
+- Chat header status line (online / last seen / N members) and live "typing…" / recording indicators; own typing is sent.
+- Profile: add / edit / delete contact, share contact, mute durations, clear history, delete chat, Shared media (contact and group), add members.
+- Chat list: delete chat; New menu (group, channel, join by invite link).
+- Messages: select several (copy, forward, delete), delete for me / for everyone, edited mark, forwarded-from label, link preview card, jump-to-latest button.
+
+## Phase 35b — fork-client features (unverified: not built or run in the sandbox)
+- Privacy: ghost mode (no read receipts, no typing indicator), send links without preview, streamer mode (masks phone numbers).
+- Chats: forward without author, swipe-to-reply (mobile), pinned message bar, @mention suggestions in groups, unread-first sorting, "mark all as read", chat background colours.
+- Lints: single quotes in SQLite repositories, language page no longer uses deprecated RadioListTile.
+- Deliberately NOT built: message-deletion retention (anti-recall), bypassing protected content, local Premium.
+
+## Phase 35c — remaining fork-client features (unverified: not built or run in the sandbox)
+- Appearance: bubble-free messages, font family (default / serif / monospace), Persian (Solar Hijri) calendar for chat dates, text replacer (rules applied to outgoing text).
+- Forum topics: topic list from the group menu; a topic opens as its own chat view (history by thread, sends reply into the topic).
+- Stories: bar above the chat list, viewer through the media gallery; ghost mode does not mark stories as seen.
+- Mini apps: bots with a menu-button web app get an "Open mini app" item (opens in the system browser, no embedded web view).
+- Voice transcription through Telegram's own speech recognition (needs Telegram Premium; no on-device Whisper).
+- Sticker sets: back up names to the clipboard and restore them later.
+- Proxies: add from a `tg://proxy`, `tg://socks`, `t.me/proxy` or `t.me/socks` link.
+- Already present: phone-number privacy (Privacy settings → Phone number).
+- Not possible with TDLib: custom MTProto server addresses, VMess/Shadowsocks proxies (need their own proxy core).
+- Premium-like limits raised on the client: up to 10 accounts (was 5); chats can be pinned beyond Telegram's own pin limit (extra pins are kept on this device).
+
+## Phase 35e (unverified: not built or run in the sandbox)
+- Drive: files above 1.9 GB are uploaded as numbered parts (`name.part001`, …) because Telegram refuses single uploads above 2 GB; `joinParts` joins them (no UI for joining yet).
+- 16 accent colours (was 7), auto-translate of incoming messages (Appearance → Auto-translate messages).
+
+## Phase 35f (unverified: not built or run in the sandbox)
+- Drive: "Join file parts" in the more-menu joins downloaded `.part001…` files back into the original.
+- Chat: combine selected messages into the input field, double-tap to reply, swipe-left (inverted) reply, undo/redo in the input, chat statistics (from loaded messages).
+- Proxy: optional automatic switch to the next saved proxy when connecting takes more than 25 seconds.
+- Already present: original filenames are kept for downloads.
+- Not possible / not built: OpenKeychain (PGP), custom emoji packs (sending needs Telegram Premium), showing the data centre for users without a photo (TDLib does not expose it).

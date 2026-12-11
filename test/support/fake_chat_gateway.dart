@@ -63,6 +63,7 @@ class FakeChatGateway implements ChatGateway {
   final read = <int>[];
   final deleted = <int>[];
   final sent = <String>[];
+  final sentReplyTo = <int?>[];
   var opened = 0;
   var closed = 0;
   var nextId = 1000;
@@ -104,7 +105,9 @@ class FakeChatGateway implements ChatGateway {
     int chatId, {
     int beforeMessageId = 0,
     int limit = 40,
+    int topicId = 0,
   }) async {
+    historyTopics.add(topicId);
     if (failHistory) throw StateError('offline');
     final older = beforeMessageId == 0
         ? pages
@@ -113,9 +116,16 @@ class FakeChatGateway implements ChatGateway {
   }
 
   @override
-  Future<ChatMessage> sendText(int chatId, String text, {int? replyTo}) async {
+  Future<ChatMessage> sendText(
+    int chatId,
+    String text, {
+    int? replyTo,
+    bool noLinkPreview = false,
+  }) async {
     if (failSend) throw StateError('no');
     sent.add(text);
+    sentReplyTo.add(replyTo);
+    if (noLinkPreview) sentWithoutPreview.add(text);
     return message(nextId++, chatId: chatId, outgoing: true, text: text);
   }
 
@@ -158,6 +168,8 @@ class FakeChatGateway implements ChatGateway {
   final searchFilters = <MessageFilter>[];
 
   final forwarded = <(int, List<int>, int)>[];
+  final forwardedAsCopy = <int>[];
+  final sentWithoutPreview = <String>[];
   final pinnedMessages = <(int, int, bool)>[];
   final reactionCalls = <(int, int, String, bool)>[];
   final archiveCalls = <(int, bool)>[];
@@ -168,10 +180,17 @@ class FakeChatGateway implements ChatGateway {
   List<ChatSummary> archived = [];
 
   @override
-  Future<void> forward(int from, List<int> ids, int to) async {
+  Future<void> forward(int from, List<int> ids, int to, {bool asCopy = false}) async {
     if (failAction) throw StateError('no');
     forwarded.add((from, ids, to));
+    if (asCopy) forwardedAsCopy.add(to);
   }
+
+  /// The chat's pinned message for the bar under the header.
+  ChatMessage? pinnedValue;
+
+  @override
+  Future<ChatMessage?> pinnedMessage(int chatId) async => pinnedValue;
 
   @override
   Future<void> setMessagePinned(int chatId, int id, bool pinned) async {
@@ -180,12 +199,7 @@ class FakeChatGateway implements ChatGateway {
   }
 
   @override
-  Future<void> react(
-    int chatId,
-    int id,
-    String emoji, {
-    required bool add,
-  }) async {
+  Future<void> react(int chatId, int id, String emoji, {required bool add}) async {
     if (failAction) throw StateError('no');
     reactionCalls.add((chatId, id, emoji, add));
   }
@@ -225,6 +239,14 @@ class FakeChatGateway implements ChatGateway {
 
   @override
   Future<void> markRead(int chatId, List<int> ids) async => read.addAll(ids);
+
+  final deletedMessages = <(int, List<int>, bool)>[];
+
+  @override
+  Future<void> deleteMessages(int chatId, List<int> ids, {required bool revoke}) async {
+    _x();
+    deletedMessages.add((chatId, ids, revoke));
+  }
 
   @override
   Future<void> deleteOwn(int chatId, List<int> ids) async =>
@@ -280,6 +302,7 @@ class FakeChatGateway implements ChatGateway {
     if (failSchedule) throw StateError('no');
     scheduledBy[chatId]?.removeWhere((m) => ids.contains(m.id));
   }
+
 
   // ---- Phases 26-31
   var failExtra = false;
@@ -372,8 +395,7 @@ class FakeChatGateway implements ChatGateway {
 
   @override
   Future<FileProgress> fileProgress(int fileId) async =>
-      progress[fileId] ??
-      const FileProgress(downloaded: 0, total: 100, done: false);
+      progress[fileId] ?? const FileProgress(downloaded: 0, total: 100, done: false);
 
   @override
   Future<void> startDownload(int fileId) async {
@@ -386,11 +408,19 @@ class FakeChatGateway implements ChatGateway {
     cancelled.add(fileId);
   }
 
-  ContactProfile contactValue = const ContactProfile(
-    userId: 5,
-    name: 'Ann Lee',
-  );
+  ContactProfile contactValue = const ContactProfile(userId: 5, name: 'Ann Lee');
   final blockedCalls = <(int, bool)>[];
+
+  /// What the chat header's status line shows (`null`: nothing).
+  ChatStatus? statusValue;
+
+  int typingCalls = 0;
+
+  @override
+  Future<void> setTyping(int chatId) async => typingCalls++;
+
+  @override
+  Future<ChatStatus?> chatStatus(ChatSummary chat) async => statusValue;
 
   @override
   Future<ContactProfile> contactProfile(int chatId) async {
@@ -423,16 +453,11 @@ class FakeChatGateway implements ChatGateway {
   }
 
   @override
-  Future<List<ChatMember>> members(
-    int chatId, {
-    String query = '',
-    int limit = 200,
-  }) async {
+  Future<List<ChatMember>> members(int chatId, {String query = '', int limit = 200}) async {
     _x();
     return [
       for (final m in memberList)
-        if (query.isEmpty || m.name.toLowerCase().contains(query.toLowerCase()))
-          m,
+        if (query.isEmpty || m.name.toLowerCase().contains(query.toLowerCase())) m,
     ];
   }
 
@@ -511,22 +536,14 @@ class FakeChatGateway implements ChatGateway {
   }
 
   @override
-  Future<ChatMessage> sendLocation(
-    int chatId,
-    double latitude,
-    double longitude,
-  ) async {
+  Future<ChatMessage> sendLocation(int chatId, double latitude, double longitude) async {
     _x();
     locations.add((chatId, latitude, longitude));
     return message(nextId++, chatId: chatId, outgoing: true, text: '📍');
   }
 
   @override
-  Future<ChatMessage> sendVoiceNote(
-    int chatId,
-    String path,
-    int seconds,
-  ) async {
+  Future<ChatMessage> sendVoiceNote(int chatId, String path, int seconds) async {
     _x();
     voiceNotes.add((chatId, path, seconds));
     return message(nextId++, chatId: chatId, outgoing: true, text: '');
@@ -555,12 +572,7 @@ class FakeChatGateway implements ChatGateway {
   Future<ChatMessage> sendSticker(int chatId, StickerItem sticker) async {
     _x();
     stickersSent.add((chatId, sticker.fileId));
-    return message(
-      nextId++,
-      chatId: chatId,
-      outgoing: true,
-      text: sticker.emoji,
-    );
+    return message(nextId++, chatId: chatId, outgoing: true, text: sticker.emoji);
   }
 
   @override
@@ -577,11 +589,7 @@ class FakeChatGateway implements ChatGateway {
   }
 
   @override
-  Future<ChatMessage> sendDisappearingPhoto(
-    int chatId,
-    String path,
-    int seconds,
-  ) async {
+  Future<ChatMessage> sendDisappearingPhoto(int chatId, String path, int seconds) async {
     _x();
     disappearing.add((chatId, path, seconds));
     return message(nextId++, chatId: chatId, outgoing: true, text: 'photo');
@@ -621,11 +629,7 @@ class FakeChatGateway implements ChatGateway {
   }
 
   @override
-  Future<void> setChatInFolder(
-    int folderId,
-    int chatId, {
-    required bool included,
-  }) async {
+  Future<void> setChatInFolder(int folderId, int chatId, {required bool included}) async {
     _x();
     folderCalls.add('chat:$folderId:$chatId:$included');
   }
@@ -637,10 +641,7 @@ class FakeChatGateway implements ChatGateway {
   }
 
   @override
-  Future<void> setMemberPermissions(
-    int chatId,
-    MemberPermissions permissions,
-  ) async {
+  Future<void> setMemberPermissions(int chatId, MemberPermissions permissions) async {
     _x();
     permissionWrites.add(permissions);
     permissionsValue = permissions;
@@ -659,24 +660,14 @@ class FakeChatGateway implements ChatGateway {
   }
 
   @override
-  Future<ChatMessage> sendLiveLocation(
-    int chatId,
-    double lat,
-    double lng,
-    int seconds,
-  ) async {
+  Future<ChatMessage> sendLiveLocation(int chatId, double lat, double lng, int seconds) async {
     _x();
     liveCalls.add('send:$chatId:$lat:$lng:$seconds');
     return message(nextId++, chatId: chatId, outgoing: true, text: '📍');
   }
 
   @override
-  Future<void> updateLiveLocation(
-    int chatId,
-    int messageId,
-    double lat,
-    double lng,
-  ) async {
+  Future<void> updateLiveLocation(int chatId, int messageId, double lat, double lng) async {
     _x();
     liveCalls.add('update:$messageId:$lat:$lng');
   }
@@ -697,6 +688,114 @@ class FakeChatGateway implements ChatGateway {
 
   @override
   Future<String?> localPath(int fileId, {bool wait = true}) async => null;
+
+  final addedContacts = <(int, String, String)>[];
+  final removedContacts = <int>[];
+  final sharedContacts = <(int, int)>[];
+  final deletedChats = <int>[];
+  final createdGroups = <(String, List<int>)>[];
+  final createdChannels = <(String, String)>[];
+  final joinedLinks = <String>[];
+  final addedMembers = <(int, List<int>)>[];
+
+  @override
+  Future<void> addContact(int userId, String firstName, String lastName) async {
+    _x();
+    addedContacts.add((userId, firstName, lastName));
+  }
+
+  @override
+  Future<void> removeContact(int userId) async {
+    _x();
+    removedContacts.add(userId);
+  }
+
+  @override
+  Future<ChatMessage> shareContact(int toChatId, int userId) async {
+    _x();
+    sharedContacts.add((toChatId, userId));
+    return message(900, chatId: toChatId, outgoing: true, text: 'contact');
+  }
+
+  @override
+  Future<void> deleteChat(int chatId) async {
+    _x();
+    deletedChats.add(chatId);
+  }
+
+  @override
+  Future<ChatSummary?> createGroup(String title, List<int> userIds) async {
+    _x();
+    createdGroups.add((title, userIds));
+    return summary(77, title: title);
+  }
+
+  @override
+  Future<ChatSummary?> createChannel(String title, String description) async {
+    _x();
+    createdChannels.add((title, description));
+    return summary(78, title: title);
+  }
+
+  @override
+  Future<ChatSummary?> joinByLink(String link) async {
+    _x();
+    joinedLinks.add(link);
+    return summary(79, title: 'Joined');
+  }
+
+  @override
+  Future<void> addMembers(int chatId, List<int> userIds) async {
+    _x();
+    addedMembers.add((chatId, userIds));
+  }
+
+  final historyTopics = <int>[];
+  bool forum = false;
+  List<ForumTopic> topics = [];
+  List<StoryChat> storyChats = [];
+  List<StoryItem> storyItems = [];
+  final seenStories = <(int, int)>[];
+  final restoredStickers = <String>[];
+  String? transcript;
+  String? miniApp;
+
+  @override
+  Future<bool> isForum(int chatId) async => forum;
+
+  @override
+  Future<List<ForumTopic>> forumTopics(int chatId) async {
+    _x();
+    return topics;
+  }
+
+  @override
+  Future<List<StoryChat>> activeStories() async {
+    _x();
+    return storyChats;
+  }
+
+  @override
+  Future<List<StoryItem>> stories(int chatId) async {
+    _x();
+    return [for (final s in storyItems) if (s.chatId == chatId) s];
+  }
+
+  @override
+  Future<void> markStorySeen(int chatId, int storyId) async => seenStories.add((chatId, storyId));
+
+  @override
+  Future<int> restoreStickerSets(List<String> names) async {
+    _x();
+    restoredStickers.addAll(names);
+    return names.length;
+  }
+
+  @override
+  Future<String?> transcribe(ChatMessage message) async => transcript;
+
+  @override
+  Future<String?> miniAppUrl(int chatId) async => miniApp;
 
   @override
   Future<void> dispose() async => controller.close();

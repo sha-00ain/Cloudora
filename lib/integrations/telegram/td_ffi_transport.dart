@@ -26,7 +26,7 @@ typedef _Receive = Pointer<Utf8> Function(double);
 /// Real transport: calls `td_create_client_id` / `td_send` on the calling
 /// isolate and runs the blocking `td_receive` loop on a background isolate.
 final class TdFfiTransport implements TdTransport {
-  TdFfiTransport._(this._send, this._clientId, this._isolate, this._port);
+  TdFfiTransport._(this._send, this._clientId);
 
   /// Loads the native library and starts the receive loop.
   /// Throws [UnsupportedError] / [ArgumentError] when the library is missing.
@@ -39,20 +39,44 @@ final class TdFfiTransport implements TdTransport {
         );
     final send = lib.lookupFunction<_SendNative, _Send>('td_send');
 
-    final port = ReceivePort();
-    final isolate = await Isolate.spawn<List<Object>>(_receiveLoop, <Object>[
-      port.sendPort,
-      name,
-    ]);
-    final transport = TdFfiTransport._(send, createClientId(), isolate, port);
-    transport._listen();
+    _ensureReceiver(name);
+    final transport = TdFfiTransport._(send, createClientId());
+    _clients[transport._clientId] = transport;
     return transport;
+  }
+
+  // td_receive returns the updates of EVERY client in the process. One shared
+  // receive loop therefore hands each message to the client it belongs to
+  // (by "@client_id"). With one loop per client, a closing account's loop
+  // could steal or misdeliver another account's messages, e.g. its "closed"
+  // event, which made the app think the new session had ended.
+  static final _clients = <int, TdFfiTransport>{};
+  static ReceivePort? _sharedPort;
+
+  static void _ensureReceiver(String name) {
+    if (_sharedPort != null) return;
+    final port = ReceivePort();
+    _sharedPort = port;
+    port.listen((Object? message) {
+      if (message is! String) return;
+      final Object? decoded;
+      try {
+        decoded = jsonDecode(message);
+      } on FormatException {
+        return;
+      }
+      if (decoded is! Map<String, dynamic>) return;
+      final id = decoded['@client_id'];
+      final target = id is int ? _clients[id] : null;
+      target?._handle(decoded);
+    });
+    unawaited(
+      Isolate.spawn<List<Object>>(_receiveLoop, <Object>[port.sendPort, name]),
+    );
   }
 
   final _Send _send;
   final int _clientId;
-  final Isolate _isolate;
-  final ReceivePort _port;
 
   final _updates = StreamController<Map<String, dynamic>>.broadcast();
   final _pending = <int, Completer<Map<String, dynamic>>>{};
@@ -62,34 +86,23 @@ final class TdFfiTransport implements TdTransport {
   @override
   Stream<Map<String, dynamic>> get updates => _updates.stream;
 
-  void _listen() {
-    _port.listen((Object? message) {
-      if (message is! String) return;
-      final Object? decoded;
-      try {
-        decoded = jsonDecode(message);
-      } on FormatException {
-        return;
+  void _handle(Map<String, dynamic> decoded) {
+    final extra = decoded['@extra'];
+    if (extra is int && _pending.containsKey(extra)) {
+      final completer = _pending.remove(extra)!;
+      if (decoded['@type'] == 'error') {
+        completer.completeError(
+          TdError(
+            (decoded['code'] as num?)?.toInt() ?? 0,
+            (decoded['message'] as String?) ?? '',
+          ),
+        );
+      } else {
+        completer.complete(decoded);
       }
-      if (decoded is! Map<String, dynamic>) return;
-
-      final extra = decoded['@extra'];
-      if (extra is int && _pending.containsKey(extra)) {
-        final completer = _pending.remove(extra)!;
-        if (decoded['@type'] == 'error') {
-          completer.completeError(
-            TdError(
-              (decoded['code'] as num?)?.toInt() ?? 0,
-              (decoded['message'] as String?) ?? '',
-            ),
-          );
-        } else {
-          completer.complete(decoded);
-        }
-        return;
-      }
-      if (!_updates.isClosed) _updates.add(decoded);
-    });
+      return;
+    }
+    if (!_updates.isClosed) _updates.add(decoded);
   }
 
   @override
@@ -127,8 +140,7 @@ final class TdFfiTransport implements TdTransport {
   Future<void> close() async {
     if (_closed) return;
     _closed = true;
-    _isolate.kill(priority: Isolate.immediate);
-    _port.close();
+    _clients.remove(_clientId);
     for (final c in _pending.values) {
       if (!c.isCompleted) c.completeError(StateError('TDLib transport closed'));
     }

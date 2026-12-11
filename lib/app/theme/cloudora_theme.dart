@@ -26,7 +26,8 @@ abstract final class CloudoraTheme {
   static const Color driveSeed = Color(0xFF0B7A75);
   static const Color fullSeed = Color(0xFF4F46E5);
 
-  static Color get seed => AppEdition.current.hasChat ? fullSeed : driveSeed;
+  static Color get seed =>
+      AppEdition.current.hasChat ? fullSeed : driveSeed;
 
   /// Accent colours the user can pick instead of the edition's own colour.
   static const accents = <Color>[
@@ -37,6 +38,15 @@ abstract final class CloudoraTheme {
     Color(0xFFD97706), // amber
     Color(0xFFE11D48), // rose
     Color(0xFF7C3AED), // violet
+    Color(0xFF0891B2), // cyan
+    Color(0xFFDB2777), // pink
+    Color(0xFFEA580C), // orange
+    Color(0xFF65A30D), // lime
+    Color(0xFF9333EA), // purple
+    Color(0xFF0D9488), // sea
+    Color(0xFFB45309), // bronze
+    Color(0xFF475569), // slate
+    Color(0xFFDC2626), // red
   ];
 
   /// [highContrast] is used when the OS asks for higher contrast.
@@ -88,17 +98,21 @@ abstract final class CloudoraTheme {
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(minimumSize: buttonSize, shape: shape),
+        style: FilledButton.styleFrom(
+          minimumSize: buttonSize,
+          shape: shape,
+        ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(minimumSize: buttonSize, shape: shape),
+        style: OutlinedButton.styleFrom(
+          minimumSize: buttonSize,
+          shape: shape,
+        ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(minimumSize: buttonSize),
       ),
-      snackBarTheme: const SnackBarThemeData(
-        behavior: SnackBarBehavior.floating,
-      ),
+      snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
       listTileTheme: ListTileThemeData(
         selectedTileColor: scheme.secondaryContainer.withValues(alpha: 0.5),
         minVerticalPadding: metrics.listTilePadding,

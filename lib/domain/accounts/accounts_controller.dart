@@ -65,7 +65,7 @@ class AccountsController extends ChangeNotifier {
        _clock = clockMillis ?? (() => DateTime.now().millisecondsSinceEpoch);
 
   static const String mainId = 'main';
-  static const int maxAccounts = 5;
+  static const int maxAccounts = 10;
 
   final AccountStore _store;
   final Future<void> Function(String id) _wipe;
@@ -80,10 +80,8 @@ class AccountsController extends ChangeNotifier {
   List<AccountEntry> get accounts => List.unmodifiable(_accounts);
   String get activeId => _activeId;
 
-  AccountEntry get active => _accounts.firstWhere(
-    (a) => a.id == _activeId,
-    orElse: () => _accounts.first,
-  );
+  AccountEntry get active =>
+      _accounts.firstWhere((a) => a.id == _activeId, orElse: () => _accounts.first);
 
   bool get canAdd => _accounts.length < maxAccounts;
 

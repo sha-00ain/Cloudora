@@ -1,5 +1,7 @@
 #include "aaudio_audio.h"
 
+#include <dlfcn.h>
+
 #include <aaudio/AAudio.h>
 #include <android/log.h>
 
@@ -70,9 +72,9 @@ class AAudioIo {
     for (size_t i = 0; i < count; ++i) {
       int32_t v = samples[i * channels];
       if (channels == 2) v = (v + samples[i * channels + 1]) / 2;
-      playout_.push_back(static_cast<int16_t>(v));
+      playout_ring_.push_back(static_cast<int16_t>(v));
     }
-    while (playout_.size() > kMaxBuffered) playout_.pop_front();
+    while (playout_ring_.size() > kMaxBuffered) playout_ring_.pop_front();
   }
 
  private:
@@ -92,11 +94,11 @@ class AAudioIo {
     auto* out = static_cast<int16_t*>(data);
     std::lock_guard<std::mutex> lock(self->ring_mutex_);
     for (int32_t i = 0; i < frames; ++i) {
-      if (self->playout_.empty()) {
+      if (self->playout_ring_.empty()) {
         out[i] = 0;
       } else {
-        out[i] = self->playout_.front();
-        self->playout_.pop_front();
+        out[i] = self->playout_ring_.front();
+        self->playout_ring_.pop_front();
       }
     }
     return AAUDIO_CALLBACK_RESULT_CONTINUE;
@@ -111,14 +113,20 @@ class AAudioIo {
     AAudioStreamBuilder_setFormat(builder, AAUDIO_FORMAT_PCM_I16);
     AAudioStreamBuilder_setSharingMode(builder, AAUDIO_SHARING_MODE_SHARED);
     AAudioStreamBuilder_setPerformanceMode(builder, AAUDIO_PERFORMANCE_MODE_LOW_LATENCY);
-    if (__builtin_available(android 28, *)) {
-      if (direction == AAUDIO_DIRECTION_INPUT) {
-        // Lets the phone apply its own echo cancellation where it has one.
-        AAudioStreamBuilder_setInputPreset(builder, AAUDIO_INPUT_PRESET_VOICE_COMMUNICATION);
-      } else {
-        AAudioStreamBuilder_setUsage(builder, AAUDIO_USAGE_VOICE_COMMUNICATION);
-        AAudioStreamBuilder_setContentType(builder, AAUDIO_CONTENT_TYPE_SPEECH);
-      }
+    // These setters exist from Android 9 (API 28); the build targets API 26,
+    // so they are looked up at run time and skipped where missing.
+    if (direction == AAUDIO_DIRECTION_INPUT) {
+      using SetPreset = void (*)(AAudioStreamBuilder*, aaudio_input_preset_t);
+      auto f = reinterpret_cast<SetPreset>(dlsym(RTLD_DEFAULT, "AAudioStreamBuilder_setInputPreset"));
+      // Lets the phone apply its own echo cancellation where it has one.
+      if (f != nullptr) f(builder, AAUDIO_INPUT_PRESET_VOICE_COMMUNICATION);
+    } else {
+      using SetUsage = void (*)(AAudioStreamBuilder*, aaudio_usage_t);
+      using SetType = void (*)(AAudioStreamBuilder*, aaudio_content_type_t);
+      auto u = reinterpret_cast<SetUsage>(dlsym(RTLD_DEFAULT, "AAudioStreamBuilder_setUsage"));
+      auto t = reinterpret_cast<SetType>(dlsym(RTLD_DEFAULT, "AAudioStreamBuilder_setContentType"));
+      if (u != nullptr) u(builder, AAUDIO_USAGE_VOICE_COMMUNICATION);
+      if (t != nullptr) t(builder, AAUDIO_CONTENT_TYPE_SPEECH);
     }
     AAudioStreamBuilder_setDataCallback(
         builder, direction == AAUDIO_DIRECTION_INPUT ? &OnCapture : &OnPlayout, this);
@@ -149,7 +157,7 @@ class AAudioIo {
   AAudioStream* playout_ = nullptr;
   std::mutex ring_mutex_;
   std::deque<int16_t> captured_;
-  std::deque<int16_t> playout_;
+  std::deque<int16_t> playout_ring_;
 };
 
 namespace {

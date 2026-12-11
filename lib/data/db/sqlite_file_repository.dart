@@ -11,9 +11,12 @@ import 'cloudora_database.dart';
 /// SQLite implementation of [FileRepository]. Local rows only: [forget]
 /// removes the index entry, never the Telegram message.
 class SqliteFileRepository implements FileRepository {
-  SqliteFileRepository(this._db, {IdGenerator? ids, Clock? clock})
-    : _ids = ids ?? generateId,
-      _clock = clock ?? DateTime.now;
+  SqliteFileRepository(
+    this._db, {
+    IdGenerator? ids,
+    Clock? clock,
+  }) : _ids = ids ?? generateId,
+       _clock = clock ?? DateTime.now;
 
   final CloudoraDatabase _db;
   final IdGenerator _ids;
@@ -72,7 +75,7 @@ class SqliteFileRepository implements FileRepository {
     final rows = _raw.select(
       'SELECT 1 FROM files '
       "WHERE IFNULL(folder_id, '') = ? AND name = ? COLLATE NOCASE "
-      "AND trashed_at IS NULL AND id <> ?",
+      'AND trashed_at IS NULL AND id <> ?',
       [folderId ?? '', name, exceptId ?? ''],
     );
     return rows.isNotEmpty;
@@ -145,9 +148,7 @@ class SqliteFileRepository implements FileRepository {
       return 'NOT (${parts.join(' OR ')})';
     }
     final exts = categoryExtensions[c]!;
-    final extSql = exts
-        .map((_) => "lower(name) LIKE ? ESCAPE '\\'")
-        .join(' OR ');
+    final extSql = exts.map((_) => "lower(name) LIKE ? ESCAPE '\\'").join(' OR ');
     for (final e in exts) {
       args.add('%.$e');
     }
@@ -159,17 +160,17 @@ class SqliteFileRepository implements FileRepository {
     };
     if (mimePrefix != null) {
       args.insert(args.length - exts.length, '$mimePrefix%');
-      return "(lower(mime_type) LIKE ? OR $extSql)";
+      return '(lower(mime_type) LIKE ? OR $extSql)';
     }
     if (c == FileCategory.document) {
       args.insert(args.length - exts.length, 'text/%');
       args.insert(args.length - exts.length, 'application/pdf');
-      return "(lower(mime_type) LIKE ? OR lower(mime_type) = ? OR $extSql)";
+      return '(lower(mime_type) LIKE ? OR lower(mime_type) = ? OR $extSql)';
     }
     if (c == FileCategory.archive) {
       args.insert(args.length - exts.length, 'application/zip');
       args.insert(args.length - exts.length, '%compressed%');
-      return "(lower(mime_type) = ? OR lower(mime_type) LIKE ? OR $extSql)";
+      return '(lower(mime_type) = ? OR lower(mime_type) LIKE ? OR $extSql)';
     }
     return '($extSql)';
   }
@@ -231,7 +232,10 @@ class SqliteFileRepository implements FileRepository {
         "AND tr.kind = 'download' AND tr.state = 'succeeded')",
       );
     }
-    return (where: where.isEmpty ? '1 = 1' : where.join(' AND '), args: args);
+    return (
+      where: where.isEmpty ? '1 = 1' : where.join(' AND '),
+      args: args,
+    );
   }
 
   static String _order(FileQuery q) {
@@ -334,11 +338,10 @@ class SqliteFileRepository implements FileRepository {
       if (!file.isTrashed && _nameTaken(file.folderId, name, exceptId: id)) {
         throw NameConflictException('A file named "$name" already exists.');
       }
-      _raw.execute('UPDATE files SET name = ?, updated_at = ? WHERE id = ?', [
-        name,
-        _now(),
-        id,
-      ]);
+      _raw.execute(
+        'UPDATE files SET name = ?, updated_at = ? WHERE id = ?',
+        [name, _now(), id],
+      );
       return _getSync(id);
     });
   }
@@ -365,11 +368,10 @@ class SqliteFileRepository implements FileRepository {
   Future<FileRecord> setState(String id, FileState state) async {
     return _db.transaction(() {
       _getSync(id);
-      _raw.execute('UPDATE files SET state = ?, updated_at = ? WHERE id = ?', [
-        state == FileState.missing ? 'missing' : 'present',
-        _now(),
-        id,
-      ]);
+      _raw.execute(
+        'UPDATE files SET state = ?, updated_at = ? WHERE id = ?',
+        [state == FileState.missing ? 'missing' : 'present', _now(), id],
+      );
       return _getSync(id);
     });
   }
@@ -419,9 +421,10 @@ class SqliteFileRepository implements FileRepository {
       final from = fromRows.first['f'] as String?;
       var target = file.folderId ?? from;
       if (target != null) {
-        final exists = _raw.select('SELECT 1 FROM folders WHERE id = ?', [
-          target,
-        ]);
+        final exists = _raw.select(
+          'SELECT 1 FROM folders WHERE id = ?',
+          [target],
+        );
         if (exists.isEmpty) target = null;
       }
       final name = uniqueName(

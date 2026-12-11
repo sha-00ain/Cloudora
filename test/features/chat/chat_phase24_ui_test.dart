@@ -20,9 +20,7 @@ Widget host(Widget child) => MaterialApp(
 /// Long-presses the bubble that holds [text], on its padding so the selectable
 /// text inside does not take the gesture.
 Future<void> longPressBubble(WidgetTester tester, String text) async {
-  final card = find
-      .ancestor(of: find.text(text), matching: find.byType(Card))
-      .first;
+  final card = find.ancestor(of: find.text(text), matching: find.byType(Card)).first;
   await tester.longPressAt(tester.getTopLeft(card) + const Offset(3, 3));
 }
 
@@ -34,17 +32,12 @@ void tall(WidgetTester tester) {
 
 void main() {
   group('chat list', () {
-    testWidgets('archive from the long-press menu removes the chat', (
-      tester,
-    ) async {
+    testWidgets('archive from the long-press menu removes the chat', (tester) async {
       tall(tester);
-      final g = FakeChatGateway()
-        ..chats = [summary(1, title: 'Ann'), summary(2, title: 'Bob')];
+      final g = FakeChatGateway()..chats = [summary(1, title: 'Ann'), summary(2, title: 'Bob')];
       final c = ChatListController(g);
       await c.start();
-      await tester.pumpWidget(
-        host(ChatListView(controller: c, gateway: g, onOpen: (_) {})),
-      );
+      await tester.pumpWidget(host(ChatListView(controller: c, gateway: g, onOpen: (_) {})));
       await tester.pump();
       await tester.longPress(find.text('Ann'));
       await tester.pumpAndSettle();
@@ -61,9 +54,7 @@ void main() {
       final g = FakeChatGateway()..chats = [summary(1, title: 'Ann')];
       final c = ChatListController(g);
       await c.start();
-      await tester.pumpWidget(
-        host(ChatListView(controller: c, gateway: g, onOpen: (_) {})),
-      );
+      await tester.pumpWidget(host(ChatListView(controller: c, gateway: g, onOpen: (_) {})));
       await tester.pump();
       await tester.longPress(find.text('Ann'));
       await tester.pumpAndSettle();
@@ -73,9 +64,7 @@ void main() {
       c.dispose();
     });
 
-    testWidgets('a draft and a manual unread mark show in the list', (
-      tester,
-    ) async {
+    testWidgets('a draft and a manual unread mark show in the list', (tester) async {
       tall(tester);
       final g = FakeChatGateway()
         ..chats = [
@@ -84,9 +73,7 @@ void main() {
         ];
       final c = ChatListController(g);
       await c.start();
-      await tester.pumpWidget(
-        host(ChatListView(controller: c, gateway: g, onOpen: (_) {})),
-      );
+      await tester.pumpWidget(host(ChatListView(controller: c, gateway: g, onOpen: (_) {})));
       await tester.pump();
       expect(find.byKey(const Key('chat-draft')), findsOneWidget);
       expect(find.textContaining('half written'), findsOneWidget);
@@ -121,23 +108,13 @@ void main() {
   group('conversation', () {
     late FakeChatGateway g;
 
-    ChatMessage msg(
-      int id,
-      String text, {
-      List<MessageReaction> reactions = const [],
-      bool pinned = false,
-    }) => message(id, text: text).withReactions(reactions).withPinned(pinned);
+    ChatMessage msg(int id, String text, {List<MessageReaction> reactions = const [], bool pinned = false}) =>
+        message(id, text: text).withReactions(reactions).withPinned(pinned);
 
     Future<void> open(WidgetTester tester, {ChatSummary? chat}) async {
       tall(tester);
       await tester.pumpWidget(
-        host(
-          ConversationView(
-            gateway: g,
-            chat: chat ?? summary(1),
-            picker: FakePicker(),
-          ),
-        ),
+        host(ConversationView(gateway: g, chat: chat ?? summary(1), picker: FakePicker())),
       );
       await tester.pump();
       await tester.pump();
@@ -147,21 +124,14 @@ void main() {
       g = FakeChatGateway()
         ..chats = [summary(1, title: 'Ann'), summary(2, title: 'Team')]
         ..pages = [
-          msg(
-            3,
-            'see https://bit.ly/abc',
-            reactions: const [
-              MessageReaction(emoji: '👍', count: 2, mine: true),
-            ],
-            pinned: true,
-          ),
+          msg(3, 'see https://bit.ly/abc', reactions: const [
+            MessageReaction(emoji: '👍', count: 2, mine: true),
+          ], pinned: true),
           msg(2, 'plain'),
         ];
     });
 
-    testWidgets('shows reactions, the pin mark and a link warning', (
-      tester,
-    ) async {
+    testWidgets('shows reactions, the pin mark and a link warning', (tester) async {
       await open(tester);
       expect(find.byKey(const Key('reaction-👍')), findsOneWidget);
       expect(find.text('👍 2'), findsOneWidget);
@@ -191,11 +161,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('msg-forward')));
       await tester.pumpAndSettle();
-      expect(
-        find.byKey(const Key('picker-chat-1')),
-        findsNothing,
-        reason: 'the open chat is not offered',
-      );
+      expect(find.byKey(const Key('picker-chat-1')), findsNothing, reason: 'the open chat is not offered');
       await tester.tap(find.byKey(const Key('picker-chat-2')));
       await tester.pumpAndSettle();
       expect(g.forwarded.single.$1, 1);
@@ -219,11 +185,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('chat-clear')));
       await tester.pumpAndSettle();
-      expect(
-        find.byKey(const Key('clear-all')),
-        findsOneWidget,
-        reason: 'private chat',
-      );
+      expect(find.byKey(const Key('clear-all')), findsOneWidget, reason: 'private chat');
       await tester.tap(find.byKey(const Key('clear-me')));
       await tester.pumpAndSettle();
       expect(g.clearCalls.single, (1, false));
@@ -241,9 +203,7 @@ void main() {
       expect(g.autoDeleteCalls.single.$2, const Duration(days: 7));
     });
 
-    testWidgets('the draft fills the message box and is saved on leaving', (
-      tester,
-    ) async {
+    testWidgets('the draft fills the message box and is saved on leaving', (tester) async {
       await open(tester, chat: summary(1, draft: 'half'));
       expect(find.text('half'), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'half more');
@@ -262,9 +222,7 @@ void main() {
     });
   });
 
-  testWidgets('search filter chips call the gateway with the filter', (
-    tester,
-  ) async {
+  testWidgets('search filter chips call the gateway with the filter', (tester) async {
     tall(tester);
     final g = FakeChatGateway()..pages = [message(1, text: 'photo caption')];
     await tester.pumpWidget(

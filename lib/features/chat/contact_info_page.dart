@@ -3,18 +3,17 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../app/app_scope.dart';
 import '../../domain/chat/chat_gateway.dart';
 import '../../domain/chat/chat_models.dart';
 import '../../l10n/app_localizations.dart';
 import 'chat_labels.dart';
 import 'chat_media.dart';
+import '../settings/settings_controller.dart';
+import 'profile_actions.dart';
 import 'shared_media_page.dart';
 
-String presenceText(
-  AppLocalizations l,
-  MaterialLocalizations m,
-  ContactProfile p,
-) {
+String presenceText(AppLocalizations l, MaterialLocalizations m, ContactProfile p) {
   switch (p.presence) {
     case PresenceKind.online:
       return l.contactOnline;
@@ -29,8 +28,7 @@ String presenceText(
     case PresenceKind.lastSeen:
       final t = p.lastSeen;
       if (t == null) return '';
-      final when =
-          '${m.formatShortDate(t)} ${m.formatTimeOfDay(TimeOfDay.fromDateTime(t))}';
+      final when = '${m.formatShortDate(t)} ${m.formatTimeOfDay(TimeOfDay.fromDateTime(t))}';
       return l.contactLastSeen(when);
     case PresenceKind.hidden:
       return '';
@@ -89,15 +87,53 @@ class _ContactInfoPageState extends State<ContactInfoPage> {
 
   Future<void> _toggleMute() async {
     final failed = AppLocalizations.of(context).chatActionFailed;
+    final choice = await askMuteDuration(context, muted: _muted);
+    if (choice == null) return;
     try {
-      await widget.gateway.setMuted(
-        widget.chat.id,
-        _muted ? null : const Duration(days: 3650),
-      );
-      if (mounted) setState(() => _muted = !_muted);
+      await widget.gateway.setMuted(widget.chat.id, choice.duration);
+      if (mounted) setState(() => _muted = choice.duration != null);
     } on Object {
       if (mounted) _say(failed);
     }
+  }
+
+  Future<void> _editContact(ContactProfile p) async {
+    final failed = AppLocalizations.of(context).chatActionFailed;
+    final parts = p.name.split(' ');
+    final name = await askContactName(
+      context,
+      first: parts.first,
+      last: parts.length > 1 ? parts.sublist(1).join(' ') : '',
+    );
+    if (name == null) return;
+    try {
+      await widget.gateway.addContact(p.userId, name.$1, name.$2);
+      await _load();
+    } on Object {
+      if (mounted) _say(failed);
+    }
+  }
+
+  Future<void> _removeContact(ContactProfile p) async {
+    final l = AppLocalizations.of(context);
+    final ok = await confirmAction(
+      context,
+      title: l.contactRemoveTitle,
+      body: l.contactRemoveBody,
+      action: l.contactRemove,
+    );
+    if (!ok) return;
+    try {
+      await widget.gateway.removeContact(p.userId);
+      await _load();
+    } on Object {
+      if (mounted) _say(l.chatActionFailed);
+    }
+  }
+
+  Future<void> _deleteChat() async {
+    final done = await deleteChatFlow(context, widget.gateway, widget.chat);
+    if (done && mounted) Navigator.of(context).popUntil((r) => r.isFirst);
   }
 
   Future<void> _toggleBlock(ContactProfile p) async {
@@ -172,10 +208,14 @@ class _ContactInfoPageState extends State<ContactInfoPage> {
                     onTap: widget.onCall!,
                   ),
                 _Action(
+                  key: const Key('contact-share'),
+                  icon: Icons.share_outlined,
+                  label: l.contactShare,
+                  onTap: () => unawaited(shareContactFlow(context, widget.gateway, p.userId)),
+                ),
+                _Action(
                   key: const Key('contact-mute'),
-                  icon: _muted
-                      ? Icons.notifications_off_outlined
-                      : Icons.notifications_none,
+                  icon: _muted ? Icons.notifications_off_outlined : Icons.notifications_none,
                   label: _muted ? l.contactUnmute : l.contactMute,
                   onTap: _toggleMute,
                 ),
@@ -189,7 +229,7 @@ class _ContactInfoPageState extends State<ContactInfoPage> {
                   if (p.phone != null)
                     ListTile(
                       key: const Key('contact-phone'),
-                      title: Text(p.phone!),
+                      title: Text(AppScope.maybeOf(context)?.settings.streamerMode == true ? maskPhone(p.phone!) : p.phone!),
                       subtitle: Text(l.contactPhone),
                       onLongPress: () => _copy(p.phone!),
                       onTap: () => _copy(p.phone!),
@@ -221,13 +261,43 @@ class _ContactInfoPageState extends State<ContactInfoPage> {
                 onTap: () => unawaited(
                   Navigator.of(context).push<void>(
                     MaterialPageRoute(
-                      builder: (_) => SharedMediaPage(
-                        gateway: widget.gateway,
-                        chat: widget.chat,
-                      ),
+                      builder: (_) => SharedMediaPage(gateway: widget.gateway, chat: widget.chat),
                     ),
                   ),
                 ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Card(
+              margin: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  ListTile(
+                    key: Key(p.isContact ? 'contact-edit' : 'contact-add'),
+                    leading: Icon(p.isContact ? Icons.edit_outlined : Icons.person_add_alt),
+                    title: Text(p.isContact ? l.contactEdit : l.contactAdd),
+                    onTap: () => unawaited(_editContact(p)),
+                  ),
+                  if (p.isContact)
+                    ListTile(
+                      key: const Key('contact-remove'),
+                      leading: const Icon(Icons.person_remove_outlined),
+                      title: Text(l.contactRemove),
+                      onTap: () => unawaited(_removeContact(p)),
+                    ),
+                  ListTile(
+                    key: const Key('contact-clear'),
+                    leading: const Icon(Icons.cleaning_services_outlined),
+                    title: Text(l.chatClearHistory),
+                    onTap: () => unawaited(clearHistoryFlow(context, widget.gateway, widget.chat)),
+                  ),
+                  ListTile(
+                    key: const Key('contact-delete-chat'),
+                    leading: Icon(Icons.delete_outline, color: theme.colorScheme.error),
+                    title: Text(l.chatDeleteAction, style: TextStyle(color: theme.colorScheme.error)),
+                    onTap: () => unawaited(_deleteChat()),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 12),
@@ -241,22 +311,20 @@ class _ContactInfoPageState extends State<ContactInfoPage> {
                 ),
               ),
             Card(
-              margin: EdgeInsets.zero,
-              child: ListTile(
-                key: const Key('contact-block'),
-                leading: Icon(
-                  p.blocked ? Icons.lock_open : Icons.block,
-                  color: p.blocked ? null : theme.colorScheme.error,
-                ),
-                title: Text(
-                  p.blocked ? l.contactUnblock : l.contactBlock,
-                  style: TextStyle(
+                margin: EdgeInsets.zero,
+                child: ListTile(
+                  key: const Key('contact-block'),
+                  leading: Icon(
+                    p.blocked ? Icons.lock_open : Icons.block,
                     color: p.blocked ? null : theme.colorScheme.error,
                   ),
+                  title: Text(
+                    p.blocked ? l.contactUnblock : l.contactBlock,
+                    style: TextStyle(color: p.blocked ? null : theme.colorScheme.error),
+                  ),
+                  onTap: () => _toggleBlock(p),
                 ),
-                onTap: () => _toggleBlock(p),
               ),
-            ),
           ] else if (_failed)
             Padding(
               padding: const EdgeInsets.only(top: 24),
@@ -278,12 +346,7 @@ class _ContactInfoPageState extends State<ContactInfoPage> {
 }
 
 class _Action extends StatelessWidget {
-  const _Action({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    super.key,
-  });
+  const _Action({required this.icon, required this.label, required this.onTap, super.key});
   final IconData icon;
   final String label;
   final VoidCallback onTap;
@@ -299,11 +362,7 @@ class _Action extends StatelessWidget {
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon),
-          const SizedBox(height: 4),
-          Text(label, style: const TextStyle(fontSize: 12)),
-        ],
+        children: [Icon(icon), const SizedBox(height: 4), Text(label, style: const TextStyle(fontSize: 12))],
       ),
     ),
   );

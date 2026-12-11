@@ -95,6 +95,16 @@ class CloudoraApp extends StatefulWidget {
 }
 
 class _CloudoraAppState extends State<CloudoraApp> {
+  /// Applies the chosen font family (null keeps the app's own font).
+  ThemeData _font(ThemeData t) {
+    final family = SettingsController.fontFamilies[_settings.fontFamily];
+    if (family == null) return t;
+    return t.copyWith(
+      textTheme: t.textTheme.apply(fontFamily: family),
+      primaryTextTheme: t.primaryTextTheme.apply(fontFamily: family),
+    );
+  }
+
   late final AuthController _auth = AuthController(widget.gateway);
   late final SettingsController _settings = SettingsController(
     store: widget.settingsStore,
@@ -145,10 +155,9 @@ class _CloudoraAppState extends State<CloudoraApp> {
         builder: (context, _) => MaterialApp(
           onGenerateTitle: (context) => AppEdition.current.title,
           debugShowCheckedModeBanner: false,
-          theme: CloudoraTheme.light(accent: _settings.accent),
-          darkTheme: CloudoraTheme.dark(
-            amoled: _settings.amoled,
-            accent: _settings.accent,
+          theme: _font(CloudoraTheme.light(accent: _settings.accent)),
+          darkTheme: _font(
+            CloudoraTheme.dark(amoled: _settings.amoled, accent: _settings.accent),
           ),
           highContrastTheme: CloudoraTheme.light(
             highContrast: true,

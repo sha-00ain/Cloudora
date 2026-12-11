@@ -101,6 +101,10 @@ class _CodeScreenState extends State<CodeScreen> {
             Text(l.codeTitle, style: theme.textTheme.headlineSmall),
             const SizedBox(height: Gaps.sm),
             Text(_sentText(l)),
+            if (widget.info.delivery == CodeDelivery.telegramApp) ...[
+              const SizedBox(height: Gaps.sm),
+              Text(l.codeTelegramHint, style: theme.textTheme.bodySmall),
+            ],
             const SizedBox(height: Gaps.lg),
             TextField(
               controller: _code,
@@ -142,6 +146,12 @@ class _CodeScreenState extends State<CodeScreen> {
                   _remaining > 0 ? l.resendIn(_remaining) : l.resendCode,
                 ),
               ),
+            TextButton.icon(
+              key: const Key('code-use-qr'),
+              onPressed: auth.busy ? null : auth.requestQrLogin,
+              icon: const Icon(Icons.qr_code_2),
+              label: Text(l.codeUseQr),
+            ),
             TextButton(
               onPressed: auth.busy ? null : auth.cancelLogin,
               child: Text(l.changeNumber),

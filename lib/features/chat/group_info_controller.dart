@@ -29,7 +29,13 @@ class GroupInfoController extends ChangeNotifier {
     _changed();
     try {
       details = await gateway.details(chat.id);
-      members = await gateway.members(chat.id, query: _query);
+      // Channels hide their member list from non-admins; that must not stop
+      // the rest of the page from showing.
+      try {
+        members = await gateway.members(chat.id, query: _query);
+      } on Object {
+        members = const [];
+      }
       status = GroupInfoStatus.ready;
     } on Object {
       status = GroupInfoStatus.error;
@@ -60,8 +66,7 @@ class GroupInfoController extends ChangeNotifier {
 
   Future<bool> rename(String title) async {
     final t = title.trim();
-    if (t.isEmpty || details == null || !details!.rights.canEditInfo)
-      return false;
+    if (t.isEmpty || details == null || !details!.rights.canEditInfo) return false;
     final ok = await _act(() => gateway.setTitle(chat.id, t));
     if (ok) await load();
     return ok;
@@ -77,14 +82,9 @@ class GroupInfoController extends ChangeNotifier {
   Future<bool> remove(ChatMember m, {bool ban = false}) async {
     if (details == null || !details!.rights.canRestrict) return false;
     if (m.role == MemberRole.owner || m.role == MemberRole.admin) return false;
-    final ok = await _act(
-      () => gateway.removeMember(chat.id, m.userId, ban: ban),
-    );
+    final ok = await _act(() => gateway.removeMember(chat.id, m.userId, ban: ban));
     if (ok) {
-      members = [
-        for (final x in members)
-          if (x.userId != m.userId) x,
-      ];
+      members = [for (final x in members) if (x.userId != m.userId) x];
       _changed();
     }
     return ok;
@@ -96,9 +96,7 @@ class GroupInfoController extends ChangeNotifier {
     if (m.role == MemberRole.owner) return false;
     if (admin && m.role == MemberRole.admin) return false;
     if (!admin && m.role != MemberRole.admin) return false;
-    final ok = await _act(
-      () => gateway.setAdmin(chat.id, m.userId, admin: admin),
-    );
+    final ok = await _act(() => gateway.setAdmin(chat.id, m.userId, admin: admin));
     if (ok) {
       members = [
         for (final x in members)

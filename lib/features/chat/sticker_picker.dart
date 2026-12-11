@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../domain/chat/chat_gateway.dart';
 import '../../domain/chat/chat_models.dart';
@@ -22,17 +24,15 @@ final class PickedGif extends StickerChoice {
   final GifItem gif;
 }
 
-Future<StickerChoice?> pickStickerOrGif(
-  BuildContext context,
-  ChatGateway gateway,
-) => showModalBottomSheet<StickerChoice>(
-  context: context,
-  isScrollControlled: true,
-  builder: (_) => FractionallySizedBox(
-    heightFactor: 0.6,
-    child: StickerPicker(gateway: gateway),
-  ),
-);
+Future<StickerChoice?> pickStickerOrGif(BuildContext context, ChatGateway gateway) =>
+    showModalBottomSheet<StickerChoice>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => FractionallySizedBox(
+        heightFactor: 0.6,
+        child: StickerPicker(gateway: gateway),
+      ),
+    );
 
 /// Still stickers from the installed sets, and the saved GIFs. Animated and
 /// video stickers are left out because the app has no player for them yet.
@@ -105,6 +105,47 @@ class _StickerPickerState extends State<StickerPicker> {
     if (mounted) setState(() => _loading = false);
   }
 
+  /// Copies the names of the installed sticker sets as a small JSON text.
+  Future<void> _backup() async {
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final names = [
+      for (final s in _sets ?? const <StickerSetInfo>[])
+        if (s.name.isNotEmpty) s.name,
+    ];
+    await Clipboard.setData(
+      ClipboardData(text: jsonEncode(<String, Object?>{'cloudora': 'stickers', 'sets': names})),
+    );
+    messenger.showSnackBar(SnackBar(content: Text(l.stickerBackupCopied(names.length))));
+  }
+
+  /// Installs the sticker sets named in a backup text found on the clipboard.
+  Future<void> _restore() async {
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    List<String> names = const [];
+    try {
+      final decoded = jsonDecode(data?.text ?? '');
+      if (decoded is Map && decoded['sets'] is List) {
+        names = [for (final n in decoded['sets'] as List) if (n is String && n.isNotEmpty) n];
+      }
+    } on FormatException {
+      names = const [];
+    }
+    if (names.isEmpty) {
+      messenger.showSnackBar(SnackBar(content: Text(l.stickerRestoreInvalid)));
+      return;
+    }
+    try {
+      final n = await widget.gateway.restoreStickerSets(names);
+      messenger.showSnackBar(SnackBar(content: Text(l.stickerRestored(n))));
+      await _loadSets();
+    } on Object {
+      messenger.showSnackBar(SnackBar(content: Text(l.stickerRestoreInvalid)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -112,7 +153,10 @@ class _StickerPickerState extends State<StickerPicker> {
       children: [
         Padding(
           padding: const EdgeInsets.all(8),
-          child: SegmentedButton<bool>(
+          child: Row(
+            children: [
+              Expanded(
+                child: SegmentedButton<bool>(
             key: const Key('sticker-mode'),
             segments: [
               ButtonSegment(value: false, label: Text(l.stickersTab)),
@@ -126,6 +170,25 @@ class _StickerPickerState extends State<StickerPicker> {
                 setState(() => _gifs = false);
               }
             },
+          ),
+              ),
+              PopupMenuButton<String>(
+                key: const Key('sticker-backup-menu'),
+                onSelected: (v) => unawaited(v == 'backup' ? _backup() : _restore()),
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    key: const Key('sticker-backup'),
+                    value: 'backup',
+                    child: Text(l.stickerBackup),
+                  ),
+                  PopupMenuItem(
+                    key: const Key('sticker-restore'),
+                    value: 'restore',
+                    child: Text(l.stickerRestore),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
         if (!_gifs && (_sets?.length ?? 0) > 1)
@@ -156,10 +219,7 @@ class _StickerPickerState extends State<StickerPicker> {
     if (_loading) return const Center(child: CircularProgressIndicator());
     if (_failed) {
       return Center(
-        child: TextButton(
-          onPressed: () => unawaited(_loadSets()),
-          child: Text(l.tryAgain),
-        ),
+        child: TextButton(onPressed: () => unawaited(_loadSets()), child: Text(l.tryAgain)),
       );
     }
     if (_gifs) {
@@ -191,9 +251,7 @@ class _StickerPickerState extends State<StickerPicker> {
             child: _Preview(
               gateway: widget.gateway,
               fileId: s.fileId,
-              fallback: Center(
-                child: Text(s.emoji, style: const TextStyle(fontSize: 32)),
-              ),
+              fallback: Center(child: Text(s.emoji, style: const TextStyle(fontSize: 32))),
             ),
           ),
       ],
@@ -202,11 +260,7 @@ class _StickerPickerState extends State<StickerPicker> {
 }
 
 class _Preview extends StatelessWidget {
-  const _Preview({
-    required this.gateway,
-    required this.fileId,
-    required this.fallback,
-  });
+  const _Preview({required this.gateway, required this.fileId, required this.fallback});
 
   final ChatGateway gateway;
   final int? fileId;
@@ -223,11 +277,7 @@ class _Preview extends StatelessWidget {
         if (path == null) return fallback;
         return Padding(
           padding: const EdgeInsets.all(4),
-          child: Image.file(
-            File(path),
-            fit: BoxFit.contain,
-            errorBuilder: (_, _, _) => fallback,
-          ),
+          child: Image.file(File(path), fit: BoxFit.contain, errorBuilder: (_, _, _) => fallback),
         );
       },
     );

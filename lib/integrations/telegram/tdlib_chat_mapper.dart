@@ -37,11 +37,10 @@ DateTime _date(Object? seconds) =>
       );
     case 'messagePhoto':
       final photo = _map(content['photo']);
-      final sizes =
-          (photo?['sizes'] is List ? photo!['sizes'] as List : const [])
-              .map(_map)
-              .whereType<Map<String, dynamic>>()
-              .toList();
+      final sizes = (photo?['sizes'] is List ? photo!['sizes'] as List : const [])
+          .map(_map)
+          .whereType<Map<String, dynamic>>()
+          .toList();
       if (sizes.isEmpty) {
         return (kind: MessageKind.photo, text: caption(), attachment: null);
       }
@@ -86,9 +85,7 @@ DateTime _date(Object? seconds) =>
         text: caption(),
         attachment: ChatAttachment(
           fileId: id,
-          name: _str(v['file_name']).isEmpty
-              ? 'video.mp4'
-              : _str(v['file_name']),
+          name: _str(v['file_name']).isEmpty ? 'video.mp4' : _str(v['file_name']),
           size: _int(f?['size']) ?? 0,
           mime: _str(v['mime_type']),
           previewFileId: _int(_map(_map(v['thumbnail'])?['file'])?['id']),
@@ -159,8 +156,7 @@ DateTime _date(Object? seconds) =>
           ? _str(_map(poll?['question'])?['text'])
           : _str(poll?['question']);
       final options = <String>[];
-      for (final o
-          in poll?['options'] is List ? poll!['options'] as List : const []) {
+      for (final o in poll?['options'] is List ? poll!['options'] as List : const []) {
         final om = _map(o);
         final t = _str(_map(om?['text'])?['text']).isNotEmpty
             ? _str(_map(om?['text'])?['text'])
@@ -179,8 +175,7 @@ DateTime _date(Object? seconds) =>
       final lng = loc?['longitude'];
       return (
         kind: MessageKind.text,
-        text:
-            '📍 ${lat is num ? lat.toStringAsFixed(5) : ''}, ${lng is num ? lng.toStringAsFixed(5) : ''}',
+        text: '📍 ${lat is num ? lat.toStringAsFixed(5) : ''}, ${lng is num ? lng.toStringAsFixed(5) : ''}',
         attachment: null,
       );
     case 'messageVenue':
@@ -208,8 +203,7 @@ DateTime _date(Object? seconds) =>
       final ss = (secs % 60).toString().padLeft(2, '0');
       return (
         kind: MessageKind.text,
-        text:
-            '${video ? '📹' : '📞'} ${video ? 'Video call' : 'Call'} ($status${secs > 0 ? ', $mm:$ss' : ''})',
+        text: '${video ? '📹' : '📞'} ${video ? 'Video call' : 'Call'} ($status${secs > 0 ? ', $mm:$ss' : ''})',
         attachment: null,
       );
     case 'messageContact':
@@ -222,11 +216,7 @@ DateTime _date(Object? seconds) =>
       );
     case 'messageSticker':
       final s = _map(content['sticker']);
-      return (
-        kind: MessageKind.sticker,
-        text: _str(s?['emoji']),
-        attachment: null,
-      );
+      return (kind: MessageKind.sticker, text: _str(s?['emoji']), attachment: null);
   }
   return (kind: MessageKind.other, text: '', attachment: null);
 }
@@ -266,9 +256,7 @@ ChatSummary? mapChat(
   var secret = false;
   switch (type['@type']) {
     case 'chatTypePrivate':
-      kind = _int(type['user_id']) == meId
-          ? ChatKind.savedMessages
-          : ChatKind.person;
+      kind = _int(type['user_id']) == meId ? ChatKind.savedMessages : ChatKind.person;
     case 'chatTypeBasicGroup':
       kind = ChatKind.group;
     case 'chatTypeSupergroup':
@@ -319,11 +307,7 @@ String draftText(Object? draft) {
 /// Reactions of a TDLib `messageInteractionInfo` (new and old TDLib shapes).
 List<MessageReaction> mapReactions(Object? interactionInfo) {
   final raw = _map(interactionInfo)?['reactions'];
-  final list = raw is List
-      ? raw
-      : (_map(raw)?['reactions'] is List
-            ? _map(raw)!['reactions'] as List
-            : const []);
+  final list = raw is List ? raw : (_map(raw)?['reactions'] is List ? _map(raw)!['reactions'] as List : const []);
   final out = <MessageReaction>[];
   for (final r in list) {
     final m = _map(r);
@@ -334,15 +318,67 @@ List<MessageReaction> mapReactions(Object? interactionInfo) {
         : _str(m['reaction']); // old TDLib: a plain emoji string
     final count = _int(m['total_count']) ?? 0;
     if (emoji.isEmpty || count <= 0) continue;
-    out.add(
-      MessageReaction(emoji: emoji, count: count, mine: m['is_chosen'] == true),
-    );
+    out.add(MessageReaction(emoji: emoji, count: count, mine: m['is_chosen'] == true));
+  }
+  return out;
+}
+
+/// Formatting and links of a message's text or caption.
+List<TextEntity> mapEntities(Object? contentJson) {
+  final content = _map(contentJson);
+  final formatted = _map(content?['text']) ?? _map(content?['caption']);
+  final raw = formatted?['entities'];
+  if (raw is! List) return const [];
+  final out = <TextEntity>[];
+  for (final e in raw) {
+    final m = _map(e);
+    final type = _map(m?['type']);
+    final offset = _int(m?['offset']);
+    final length = _int(m?['length']);
+    if (m == null || type == null || offset == null || length == null || length <= 0) continue;
+    final kind = switch (type['@type']) {
+      'textEntityTypeBold' => EntityKind.bold,
+      'textEntityTypeItalic' => EntityKind.italic,
+      'textEntityTypeUnderline' => EntityKind.underline,
+      'textEntityTypeStrikethrough' => EntityKind.strike,
+      'textEntityTypeCode' => EntityKind.code,
+      'textEntityTypePre' || 'textEntityTypePreCode' => EntityKind.pre,
+      'textEntityTypeSpoiler' => EntityKind.spoiler,
+      'textEntityTypeUrl' => EntityKind.url,
+      'textEntityTypeTextUrl' => EntityKind.textUrl,
+      'textEntityTypeMention' => EntityKind.mention,
+      'textEntityTypeHashtag' => EntityKind.hashtag,
+      'textEntityTypeEmailAddress' => EntityKind.email,
+      'textEntityTypePhoneNumber' => EntityKind.phone,
+      'textEntityTypeBotCommand' => EntityKind.botCommand,
+      _ => null,
+    };
+    if (kind == null) continue;
+    out.add(TextEntity(kind: kind, offset: offset, length: length, url: kind == EntityKind.textUrl ? _str(type['url']) : null));
   }
   return out;
 }
 
 /// Maps a TDLib `message`; [senderName] is resolved by the caller.
-ChatMessage? mapMessage(Map<String, dynamic> m, {required String senderName}) {
+LinkPreview? mapLinkPreview(Object? contentJson) {
+  final content = _map(contentJson);
+  if (content == null || content['@type'] != 'messageText') return null;
+  final p = _map(content['link_preview']) ?? _map(content['web_page']);
+  if (p == null) return null;
+  final url = _str(p['url']);
+  if (url.isEmpty) return null;
+  final d = p['description'];
+  final description = d is Map ? _str(d['text']) : _str(d);
+  final title = _str(p['title']);
+  if (title.isEmpty && description.isEmpty) return null;
+  return LinkPreview(url: url, siteName: _str(p['site_name']), title: title, description: description);
+}
+
+ChatMessage? mapMessage(
+  Map<String, dynamic> m, {
+  required String senderName,
+  String? forwardedFrom,
+}) {
   final id = _int(m['id']);
   final chatId = _int(m['chat_id']);
   if (id == null || chatId == null) return null;
@@ -358,9 +394,7 @@ ChatMessage? mapMessage(Map<String, dynamic> m, {required String senderName}) {
     kind: content.kind,
     text: content.text,
     attachment: content.attachment,
-    replyToId: reply?['@type'] == 'messageReplyToMessage'
-        ? _int(reply?['message_id'])
-        : null,
+    replyToId: reply?['@type'] == 'messageReplyToMessage' ? _int(reply?['message_id']) : null,
     state: sending == 'messageSendingStateFailed'
         ? SendState.failed
         : sending == 'messageSendingStatePending'
@@ -368,6 +402,10 @@ ChatMessage? mapMessage(Map<String, dynamic> m, {required String senderName}) {
         : SendState.sent,
     reactions: mapReactions(m['interaction_info']),
     pinned: m['is_pinned'] == true,
+    entities: mapEntities(m['content']),
+    edited: (_int(m['edit_date']) ?? 0) > 0,
+    forwardedFrom: forwardedFrom,
+    preview: mapLinkPreview(m['content']),
   );
 }
 
