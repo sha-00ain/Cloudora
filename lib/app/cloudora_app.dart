@@ -157,7 +157,10 @@ class _CloudoraAppState extends State<CloudoraApp> {
           debugShowCheckedModeBanner: false,
           theme: _font(CloudoraTheme.light(accent: _settings.accent)),
           darkTheme: _font(
-            CloudoraTheme.dark(amoled: _settings.amoled, accent: _settings.accent),
+            CloudoraTheme.dark(
+              amoled: _settings.amoled,
+              accent: _settings.accent,
+            ),
           ),
           highContrastTheme: CloudoraTheme.light(
             highContrast: true,

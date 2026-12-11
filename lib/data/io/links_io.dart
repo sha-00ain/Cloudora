@@ -42,19 +42,27 @@ class HttpLinksFetcher implements LinksFetcher {
   Future<LinksFetchResult> fetch({String? etag}) async {
     final client = HttpClient()..connectionTimeout = timeout;
     try {
-      final base = baseUrl.endsWith('/') ? baseUrl.substring(0, baseUrl.length - 1) : baseUrl;
-      final req = await client.getUrl(Uri.parse('$base/v1/links')).timeout(timeout);
+      final base = baseUrl.endsWith('/')
+          ? baseUrl.substring(0, baseUrl.length - 1)
+          : baseUrl;
+      final req = await client
+          .getUrl(Uri.parse('$base/v1/links'))
+          .timeout(timeout);
       req.headers.set(HttpHeaders.acceptHeader, 'application/json');
       if (etag != null) req.headers.set(HttpHeaders.ifNoneMatchHeader, etag);
       final res = await req.close().timeout(timeout);
       if (res.statusCode == 304) return const LinksFetchResult.notModified();
-      if (res.statusCode != 200) throw HttpException('status ${res.statusCode}');
+      if (res.statusCode != 200)
+        throw HttpException('status ${res.statusCode}');
       final bytes = <int>[];
       await for (final chunk in res.timeout(timeout)) {
         bytes.addAll(chunk);
         if (bytes.length > 8 * 1024) throw const HttpException('too large');
       }
-      return LinksFetchResult.ok(utf8.decode(bytes), res.headers.value(HttpHeaders.etagHeader));
+      return LinksFetchResult.ok(
+        utf8.decode(bytes),
+        res.headers.value(HttpHeaders.etagHeader),
+      );
     } finally {
       client.close(force: true);
     }

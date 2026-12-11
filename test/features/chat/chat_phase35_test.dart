@@ -17,7 +17,9 @@ Widget host(Widget child) => MaterialApp(
 );
 
 Future<void> longPressBubble(WidgetTester tester, String text) async {
-  final card = find.ancestor(of: find.text(text), matching: find.byType(Card)).first;
+  final card = find
+      .ancestor(of: find.text(text), matching: find.byType(Card))
+      .first;
   await tester.longPressAt(tester.getTopLeft(card) + const Offset(3, 3));
 }
 
@@ -34,7 +36,9 @@ void main() {
     Future<void> open(WidgetTester tester) async {
       tall(tester);
       await tester.pumpWidget(
-        host(ConversationView(gateway: g, chat: summary(1), picker: FakePicker())),
+        host(
+          ConversationView(gateway: g, chat: summary(1), picker: FakePicker()),
+        ),
       );
       await tester.pump();
       await tester.pump();
@@ -46,7 +50,9 @@ void main() {
         ..pages = [message(3, text: 'third'), message(2, text: 'plain')];
     });
 
-    testWidgets('an incoming message can be deleted for me only', (tester) async {
+    testWidgets('an incoming message can be deleted for me only', (
+      tester,
+    ) async {
       await open(tester);
       await longPressBubble(tester, 'plain');
       await tester.pumpAndSettle();
@@ -75,10 +81,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(g.deletedMessages.single.$1, 1);
       expect(g.deletedMessages.single.$2, unorderedEquals([2, 3]));
-      expect(find.byKey(const Key('select-count')), findsNothing, reason: 'selection ends');
+      expect(
+        find.byKey(const Key('select-count')),
+        findsNothing,
+        reason: 'selection ends',
+      );
     });
 
-    testWidgets('shows what the other person is doing and tells them we type', (tester) async {
+    testWidgets('shows what the other person is doing and tells them we type', (
+      tester,
+    ) async {
       await open(tester);
       g.controller.add(const ChatActionChanged(1, ChatActionKind.typing));
       await tester.pump();
@@ -113,7 +125,9 @@ void main() {
       final g = FakeChatGateway()..chats = [summary(1, title: 'Ann')];
       final c = ChatListController(g);
       await c.start();
-      await tester.pumpWidget(host(ChatListView(controller: c, gateway: g, onOpen: (_) {})));
+      await tester.pumpWidget(
+        host(ChatListView(controller: c, gateway: g, onOpen: (_) {})),
+      );
       await tester.pump();
       await tester.longPress(find.text('Ann'));
       await tester.pumpAndSettle();
@@ -132,7 +146,11 @@ void main() {
       final c = ChatListController(g);
       await c.start();
       ChatSummary? opened;
-      await tester.pumpWidget(host(ChatListView(controller: c, gateway: g, onOpen: (x) => opened = x)));
+      await tester.pumpWidget(
+        host(
+          ChatListView(controller: c, gateway: g, onOpen: (x) => opened = x),
+        ),
+      );
       await tester.pump();
       await tester.tap(find.byKey(const Key('chats-new')));
       await tester.pumpAndSettle();
@@ -140,7 +158,10 @@ void main() {
       expect(find.byKey(const Key('new-channel')), findsOneWidget);
       await tester.tap(find.byKey(const Key('new-join')));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const Key('new-text')), 'https://t.me/+abc');
+      await tester.enterText(
+        find.byKey(const Key('new-text')),
+        'https://t.me/+abc',
+      );
       await tester.tap(find.byKey(const Key('new-text-ok')));
       await tester.pumpAndSettle();
       expect(g.joinedLinks, ['https://t.me/+abc']);

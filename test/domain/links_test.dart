@@ -73,13 +73,20 @@ void main() {
   group('LinksService', () {
     test('defaults when nothing was ever received', () {
       final s = LinksService();
-      expect(s.getInTouchUrl.toString(), 'https://aethryon-labs.sh010.workers.dev/');
-      expect(s.supportUrl.toString(), 'https://aethryon-labs.sh010.workers.dev/support/');
+      expect(
+        s.getInTouchUrl.toString(),
+        'https://aethryon-labs.sh010.workers.dev/',
+      );
+      expect(
+        s.supportUrl.toString(),
+        'https://aethryon-labs.sh010.workers.dev/support/',
+      );
     });
 
     test('a remote document updates both links and is cached', () async {
       final store = MemStore();
-      final fetcher = FakeFetcher()..next = LinksFetchResult.ok(doc(), '"links-v2"');
+      final fetcher = FakeFetcher()
+        ..next = LinksFetchResult.ok(doc(), '"links-v2"');
       final s = LinksService(store: store, fetcher: fetcher);
       var notified = 0;
       s.addListener(() => notified++);
@@ -93,7 +100,10 @@ void main() {
 
     test('invalid remote values never replace a valid configuration', () async {
       final fetcher = FakeFetcher()..next = LinksFetchResult.ok(doc(), '"v2"');
-      final s = LinksService(fetcher: fetcher, minRefreshInterval: Duration.zero);
+      final s = LinksService(
+        fetcher: fetcher,
+        minRefreshInterval: Duration.zero,
+      );
       await s.refresh();
       for (final bad in [
         doc(version: 3, touch: 'http://evil.example'),
@@ -128,19 +138,23 @@ void main() {
       expect(s.supportUrl, LinkSet.defaults.supportUrl);
     });
 
-    test('refreshes at most every 6 hours, sends the ETag, 304 keeps links', () async {
-      var now = DateTime(2026, 12);
-      final fetcher = FakeFetcher()..next = LinksFetchResult.ok(doc(), '"v2"');
-      final s = LinksService(fetcher: fetcher, clock: () => now);
-      await s.refresh();
-      await s.refresh();
-      expect(fetcher.calls, 1);
-      now = now.add(const Duration(hours: 6));
-      fetcher.next = const LinksFetchResult.notModified();
-      await s.refresh();
-      expect(fetcher.calls, 2);
-      expect(fetcher.lastEtag, '"v2"');
-      expect(s.supportUrl.toString(), 'https://example.org/help');
-    });
+    test(
+      'refreshes at most every 6 hours, sends the ETag, 304 keeps links',
+      () async {
+        var now = DateTime(2026, 12);
+        final fetcher = FakeFetcher()
+          ..next = LinksFetchResult.ok(doc(), '"v2"');
+        final s = LinksService(fetcher: fetcher, clock: () => now);
+        await s.refresh();
+        await s.refresh();
+        expect(fetcher.calls, 1);
+        now = now.add(const Duration(hours: 6));
+        fetcher.next = const LinksFetchResult.notModified();
+        await s.refresh();
+        expect(fetcher.calls, 2);
+        expect(fetcher.lastEtag, '"v2"');
+        expect(s.supportUrl.toString(), 'https://example.org/help');
+      },
+    );
   });
 }
