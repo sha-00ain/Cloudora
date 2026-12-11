@@ -57,7 +57,9 @@ class TdlibMediaStreamer implements MediaStreamer {
         : null;
     final inner = document is Map ? document['document'] : null;
     final id = inner is Map && inner['id'] is int ? inner['id'] as int : null;
-    final size = inner is Map && inner['size'] is int ? inner['size'] as int : 0;
+    final size = inner is Map && inner['size'] is int
+        ? inner['size'] as int
+        : 0;
     if (id == null || size <= 0) {
       throw StateError('Message has no streamable document');
     }
@@ -72,16 +74,32 @@ class TdlibMediaStreamer implements MediaStreamer {
   /// Streams a chat attachment by its TDLib file id. The cached copy is kept
   /// (the user may have downloaded it); only an unfinished download is
   /// cancelled when the player closes.
-  Future<MediaStream> openFileId(int fileId, {required int size, required String mime}) async {
+  Future<MediaStream> openFileId(
+    int fileId, {
+    required int size,
+    required String mime,
+  }) async {
     if (size <= 0) throw StateError('Unknown size, cannot stream');
-    final session = _Session(_request, fileId, size, mime, deleteOnClose: false);
+    final session = _Session(
+      _request,
+      fileId,
+      size,
+      mime,
+      deleteOnClose: false,
+    );
     await session.start();
     return session;
   }
 }
 
 class _Session implements MediaStream {
-  _Session(this._request, this._fileId, this._size, this._mime, {required this.deleteOnClose});
+  _Session(
+    this._request,
+    this._fileId,
+    this._size,
+    this._mime, {
+    required this.deleteOnClose,
+  });
 
   final bool deleteOnClose;
 
@@ -96,8 +114,10 @@ class _Session implements MediaStream {
 
   static String _newToken() {
     final r = Random.secure();
-    return List.generate(16, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0'))
-        .join();
+    return List.generate(
+      16,
+      (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
   }
 
   @override
@@ -123,7 +143,10 @@ class _Session implements MediaStream {
       }
       (int, int)? range;
       try {
-        range = parseByteRange(req.headers.value(HttpHeaders.rangeHeader), _size);
+        range = parseByteRange(
+          req.headers.value(HttpHeaders.rangeHeader),
+          _size,
+        );
       } on FormatException {
         res.statusCode = HttpStatus.requestedRangeNotSatisfiable;
         res.headers.set(HttpHeaders.contentRangeHeader, 'bytes */$_size');
@@ -132,7 +155,9 @@ class _Session implements MediaStream {
       }
       final start = range?.$1 ?? 0;
       final end = range?.$2 ?? _size - 1;
-      res.statusCode = range == null ? HttpStatus.ok : HttpStatus.partialContent;
+      res.statusCode = range == null
+          ? HttpStatus.ok
+          : HttpStatus.partialContent;
       res.headers
         ..set(HttpHeaders.contentTypeHeader, _mime)
         ..set(HttpHeaders.acceptRangesHeader, 'bytes');
@@ -173,7 +198,9 @@ class _Session implements MediaStream {
       final map = local is Map ? local : const <String, dynamic>{};
       final path = map['path'] is String ? map['path'] as String : '';
       final done = map['is_downloading_completed'] == true;
-      final offset = map['download_offset'] is int ? map['download_offset'] as int : 0;
+      final offset = map['download_offset'] is int
+          ? map['download_offset'] as int
+          : 0;
       final prefix = map['downloaded_prefix_size'] is int
           ? map['downloaded_prefix_size'] as int
           : 0;

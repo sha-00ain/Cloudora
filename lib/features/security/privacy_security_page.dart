@@ -17,8 +17,8 @@ import 'two_step_page.dart';
 class PrivacySecurityPage extends StatelessWidget {
   const PrivacySecurityPage({super.key});
 
-  void _push(BuildContext context, Widget page) => Navigator.of(context)
-      .push(MaterialPageRoute<void>(builder: (_) => page));
+  void _push(BuildContext context, Widget page) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +51,8 @@ class PrivacySecurityPage extends StatelessWidget {
                   icon: Icons.block,
                   color: SettingsColors.red,
                   title: l.securityBlocked,
-                  onTap: () => _push(context, BlockedUsersPage(gateway: security())),
+                  onTap: () =>
+                      _push(context, BlockedUsersPage(gateway: security())),
                 ),
             ],
           ),
@@ -147,7 +148,9 @@ class PrivacySecurityPage extends StatelessWidget {
                   onChanged: (v) async {
                     final messenger = ScaffoldMessenger.of(context);
                     if (!await scope.settings.setBlockScreenshots(v)) {
-                      messenger.showSnackBar(SnackBar(content: Text(l.screenBlockFailed)));
+                      messenger.showSnackBar(
+                        SnackBar(content: Text(l.screenBlockFailed)),
+                      );
                     }
                   },
                 ),

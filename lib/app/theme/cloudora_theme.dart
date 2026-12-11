@@ -26,8 +26,7 @@ abstract final class CloudoraTheme {
   static const Color driveSeed = Color(0xFF0B7A75);
   static const Color fullSeed = Color(0xFF4F46E5);
 
-  static Color get seed =>
-      AppEdition.current.hasChat ? fullSeed : driveSeed;
+  static Color get seed => AppEdition.current.hasChat ? fullSeed : driveSeed;
 
   /// Accent colours the user can pick instead of the edition's own colour.
   static const accents = <Color>[
@@ -98,21 +97,17 @@ abstract final class CloudoraTheme {
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          minimumSize: buttonSize,
-          shape: shape,
-        ),
+        style: FilledButton.styleFrom(minimumSize: buttonSize, shape: shape),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          minimumSize: buttonSize,
-          shape: shape,
-        ),
+        style: OutlinedButton.styleFrom(minimumSize: buttonSize, shape: shape),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(minimumSize: buttonSize),
       ),
-      snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+      snackBarTheme: const SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+      ),
       listTileTheme: ListTileThemeData(
         selectedTileColor: scheme.secondaryContainer.withValues(alpha: 0.5),
         minVerticalPadding: metrics.listTilePadding,

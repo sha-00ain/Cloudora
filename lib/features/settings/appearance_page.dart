@@ -91,7 +91,11 @@ class AppearancePage extends StatelessWidget {
                                   ),
                                 ),
                                 child: settings.accentIndex == i
-                                    ? const Icon(Icons.check, color: Colors.white, size: 18)
+                                    ? const Icon(
+                                        Icons.check,
+                                        color: Colors.white,
+                                        size: 18,
+                                      )
                                     : null,
                               ),
                             ),
@@ -151,7 +155,8 @@ class AppearancePage extends StatelessWidget {
                         ButtonSegment(value: 2, label: Text(l.fontMono)),
                       ],
                       selected: {settings.fontFamily},
-                      onSelectionChanged: (v) => settings.setFontFamily(v.first),
+                      onSelectionChanged: (v) =>
+                          settings.setFontFamily(v.first),
                     ),
                   ],
                 ),
@@ -163,7 +168,9 @@ class AppearancePage extends StatelessWidget {
                 subtitle: Text(l.textReplacerNote),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const TextReplacerPage()),
+                  MaterialPageRoute<void>(
+                    builder: (_) => const TextReplacerPage(),
+                  ),
                 ),
               ),
               SwitchListTile(
@@ -178,13 +185,20 @@ class AppearancePage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(l.chatBackgroundTitle, style: theme.textTheme.titleSmall),
+                    Text(
+                      l.chatBackgroundTitle,
+                      style: theme.textTheme.titleSmall,
+                    ),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 10,
                       runSpacing: 10,
                       children: [
-                        for (var i = 0; i < SettingsController.chatBackgrounds.length; i++)
+                        for (
+                          var i = 0;
+                          i < SettingsController.chatBackgrounds.length;
+                          i++
+                        )
                           InkWell(
                             key: Key('chat-bg-$i'),
                             customBorder: const CircleBorder(),
@@ -196,7 +210,9 @@ class AppearancePage extends StatelessWidget {
                                 shape: BoxShape.circle,
                                 color: i == 0
                                     ? theme.colorScheme.surface
-                                    : Color(SettingsController.chatBackgrounds[i]),
+                                    : Color(
+                                        SettingsController.chatBackgrounds[i],
+                                      ),
                                 border: Border.all(
                                   color: settings.chatBackground == i
                                       ? theme.colorScheme.primary
@@ -204,7 +220,12 @@ class AppearancePage extends StatelessWidget {
                                   width: settings.chatBackground == i ? 3 : 1,
                                 ),
                               ),
-                              child: i == 0 ? const Icon(Icons.format_color_reset_outlined, size: 18) : null,
+                              child: i == 0
+                                  ? const Icon(
+                                      Icons.format_color_reset_outlined,
+                                      size: 18,
+                                    )
+                                  : null,
                             ),
                           ),
                       ],
