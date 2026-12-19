@@ -20,13 +20,25 @@ void main() {
     expect(l, isA<PublicLink>());
     expect((l! as PublicLink).username, 'some_channel');
     expect(l.messageId, 42);
-    expect(parseTelegramLink(Uri.parse('tg://resolve?domain=durov')), isA<PublicLink>());
+    expect(
+      parseTelegramLink(Uri.parse('tg://resolve?domain=durov')),
+      isA<PublicLink>(),
+    );
   });
 
   test('tools and ordinary web addresses are not chat links', () {
-    expect(parseTelegramLink(Uri.parse('https://t.me/proxy?server=a&port=1')), isNull);
-    expect(parseTelegramLink(Uri.parse('https://t.me/addstickers/Pack')), isNull);
-    expect(parseTelegramLink(Uri.parse('https://example.com/some_channel')), isNull);
+    expect(
+      parseTelegramLink(Uri.parse('https://t.me/proxy?server=a&port=1')),
+      isNull,
+    );
+    expect(
+      parseTelegramLink(Uri.parse('https://t.me/addstickers/Pack')),
+      isNull,
+    );
+    expect(
+      parseTelegramLink(Uri.parse('https://example.com/some_channel')),
+      isNull,
+    );
     expect(parseTelegramLink(Uri.parse('https://t.me/ab')), isNull);
     expect(parseTelegramLink(Uri.parse('mailto:a@b.c')), isNull);
   });

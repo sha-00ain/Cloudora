@@ -10,7 +10,13 @@ import '../../domain/calls/call_gateway.dart';
 import '../../domain/calls/call_models.dart';
 import 'group_call_controller.dart';
 
-enum CallNotice { microphoneDenied, startFailed, noCommonVersion, engineFailed, cameraDenied }
+enum CallNotice {
+  microphoneDenied,
+  startFailed,
+  noCommonVersion,
+  engineFailed,
+  cameraDenied,
+}
 
 /// One call at a time: glues Telegram's signalling ([CallGateway]) to the
 /// audio engine ([CallEngine]) and to the phone ([CallPlatform]).
@@ -60,7 +66,9 @@ class CallController extends ChangeNotifier {
   StreamSubscription<int>? _remoteSub;
 
   /// The newest picture from the other side (video calls).
-  final ValueNotifier<RemoteFrame?> remoteFrame = ValueNotifier<RemoteFrame?>(null);
+  final ValueNotifier<RemoteFrame?> remoteFrame = ValueNotifier<RemoteFrame?>(
+    null,
+  );
 
   bool get cameraOn => _cameraOn;
   bool get remoteVideoOn => _remoteVideo == 2;
@@ -144,7 +152,9 @@ class CallController extends ChangeNotifier {
     } on Object {
       // Telegram will still tell us the final state; end locally anyway.
     }
-    _finish(call.phase == CallPhase.ringingIn ? CallEnd.declined : CallEnd.hungUp);
+    _finish(
+      call.phase == CallPhase.ringingIn ? CallEnd.declined : CallEnd.hungUp,
+    );
   }
 
   Future<void> _setCamera(bool on) async {

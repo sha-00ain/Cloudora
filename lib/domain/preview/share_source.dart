@@ -18,7 +18,11 @@ abstract interface class ShareSourceProvider {
   Future<ShareSource> openShare(List<FileRecord> parts);
 
   /// A chat attachment by its TDLib file id.
-  Future<ShareSource> openShareFile(int fileId, {required int size, required String mime});
+  Future<ShareSource> openShareFile(
+    int fileId, {
+    required int size,
+    required String mime,
+  });
 }
 
 /// `name.part001` -> (`name`, 1); null when [name] is not a part name.
@@ -36,7 +40,8 @@ List<FileRecord> shareParts(FileRecord f, Iterable<FileRecord> all) {
   if (base == null) return [f];
   final parts = <int, FileRecord>{};
   for (final r in all) {
-    if (r.folderId != f.folderId || r.isTrashed || r.state != FileState.present) continue;
+    if (r.folderId != f.folderId || r.isTrashed || r.state != FileState.present)
+      continue;
     final p = splitPartName(r.name);
     if (p != null && p.$1 == base.$1) parts[p.$2] = r;
   }

@@ -58,10 +58,17 @@ class TdlibGroupCallGateway implements GroupCallGateway {
     if (cached != null) return cached;
     try {
       if (sender['user_id'] is int) {
-        final u = await _request(<String, dynamic>{'@type': 'getUser', 'user_id': sender['user_id']});
-        return _names[key] = '${u['first_name'] ?? ''} ${u['last_name'] ?? ''}'.trim();
+        final u = await _request(<String, dynamic>{
+          '@type': 'getUser',
+          'user_id': sender['user_id'],
+        });
+        return _names[key] = '${u['first_name'] ?? ''} ${u['last_name'] ?? ''}'
+            .trim();
       }
-      final c = await _request(<String, dynamic>{'@type': 'getChat', 'chat_id': sender['chat_id']});
+      final c = await _request(<String, dynamic>{
+        '@type': 'getChat',
+        'chat_id': sender['chat_id'],
+      });
       return _names[key] = (c['title'] as String?) ?? '';
     } on Object {
       return '';
@@ -70,7 +77,10 @@ class TdlibGroupCallGateway implements GroupCallGateway {
 
   @override
   Future<int?> videoChatOf(int chatId) async {
-    final chat = await _request(<String, dynamic>{'@type': 'getChat', 'chat_id': chatId});
+    final chat = await _request(<String, dynamic>{
+      '@type': 'getChat',
+      'chat_id': chatId,
+    });
     final video = chat['video_chat'];
     final id = video is Map ? video['group_call_id'] : null;
     return id is int && id != 0 ? id : null;
@@ -93,7 +103,12 @@ class TdlibGroupCallGateway implements GroupCallGateway {
   @override
   Future<GroupCallInfo?> info(int groupCallId) async {
     try {
-      return _mapCall(await _request(<String, dynamic>{'@type': 'getGroupCall', 'group_call_id': groupCallId}));
+      return _mapCall(
+        await _request(<String, dynamic>{
+          '@type': 'getGroupCall',
+          'group_call_id': groupCallId,
+        }),
+      );
     } on Object {
       return null;
     }
@@ -121,7 +136,8 @@ class TdlibGroupCallGateway implements GroupCallGateway {
       'invite_hash': '',
     });
     final text = r['text'];
-    if (text is! String || text.isEmpty) throw StateError('joinVideoChat returned no answer');
+    if (text is! String || text.isEmpty)
+      throw StateError('joinVideoChat returned no answer');
     return text;
   }
 
@@ -135,7 +151,11 @@ class TdlibGroupCallGateway implements GroupCallGateway {
   }
 
   @override
-  Future<String> startScreen(int groupCallId, {required int audioSource, required String payload}) async {
+  Future<String> startScreen(
+    int groupCallId, {
+    required int audioSource,
+    required String payload,
+  }) async {
     final r = await _request(<String, dynamic>{
       '@type': 'startGroupCallScreenSharing',
       'group_call_id': groupCallId,
@@ -143,18 +163,25 @@ class TdlibGroupCallGateway implements GroupCallGateway {
       'payload': payload,
     });
     final text = r['text'];
-    if (text is! String || text.isEmpty) throw StateError('startGroupCallScreenSharing returned no answer');
+    if (text is! String || text.isEmpty)
+      throw StateError('startGroupCallScreenSharing returned no answer');
     return text;
   }
 
   @override
   Future<void> endScreen(int groupCallId) async {
-    await _request(<String, dynamic>{'@type': 'endGroupCallScreenSharing', 'group_call_id': groupCallId});
+    await _request(<String, dynamic>{
+      '@type': 'endGroupCallScreenSharing',
+      'group_call_id': groupCallId,
+    });
   }
 
   @override
   Future<void> leave(int groupCallId) async {
-    await _request(<String, dynamic>{'@type': 'leaveGroupCall', 'group_call_id': groupCallId});
+    await _request(<String, dynamic>{
+      '@type': 'leaveGroupCall',
+      'group_call_id': groupCallId,
+    });
   }
 
   @override
@@ -179,7 +206,10 @@ class TdlibGroupCallGateway implements GroupCallGateway {
   @override
   Future<String> chatTitle(int chatId) async {
     try {
-      final c = await _request(<String, dynamic>{'@type': 'getChat', 'chat_id': chatId});
+      final c = await _request(<String, dynamic>{
+        '@type': 'getChat',
+        'chat_id': chatId,
+      });
       return (c['title'] as String?) ?? '';
     } on Object {
       return '';
@@ -205,10 +235,14 @@ class TdlibGroupCallGateway implements GroupCallGateway {
     final sender = p['participant_id'];
     final key = keyOf(sender);
     if (key.isEmpty) return;
-    final me = await _myId().then<int?>((v) => v).catchError((Object _) => null);
+    final me = await _myId()
+        .then<int?>((v) => v)
+        .catchError((Object _) => null);
     final source = (p['audio_source_id'] as num?)?.toInt() ?? 0;
     final isMe = p['is_current_user'] == true || (me != null && key == 'u$me');
-    final muted = p['is_muted_for_all_users'] == true || (p['is_muted_for_current_user'] == true && !isMe);
+    final muted =
+        p['is_muted_for_all_users'] == true ||
+        (p['is_muted_for_current_user'] == true && !isMe);
     if (_events.isClosed) return;
     _events.add(
       GroupParticipantChanged(
@@ -222,9 +256,13 @@ class TdlibGroupCallGateway implements GroupCallGateway {
           isMe: isMe,
           video: _video(p['video_info']),
           screen: _video(p['screen_sharing_video_info']),
-          screenAudioSource: (p['screen_sharing_audio_source_id'] as num?)?.toInt() ?? 0,
+          screenAudioSource:
+              (p['screen_sharing_audio_source_id'] as num?)?.toInt() ?? 0,
         ),
-        left: source == 0 && _video(p['video_info']) == null && _video(p['screen_sharing_video_info']) == null,
+        left:
+            source == 0 &&
+            _video(p['video_info']) == null &&
+            _video(p['screen_sharing_video_info']) == null,
       ),
     );
   }
@@ -240,11 +278,17 @@ class TdlibGroupCallGateway implements GroupCallGateway {
         final ids = g['source_ids'];
         groups.add((
           semantics: (g['semantics'] as String?) ?? '',
-          ssrcs: ids is List ? ids.whereType<num>().map((e) => e.toInt()).toList() : const <int>[],
+          ssrcs: ids is List
+              ? ids.whereType<num>().map((e) => e.toInt()).toList()
+              : const <int>[],
         ));
       }
     }
-    return GroupVideoInfo(endpoint: endpoint, groups: groups, paused: raw['is_paused'] == true);
+    return GroupVideoInfo(
+      endpoint: endpoint,
+      groups: groups,
+      paused: raw['is_paused'] == true,
+    );
   }
 
   static GroupCallInfo? _mapCall(Object? raw) {

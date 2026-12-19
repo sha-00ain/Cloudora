@@ -5,11 +5,20 @@ import '../../domain/chat/telegram_extras.dart';
 import '../../l10n/app_localizations.dart';
 import 'extras_common.dart';
 
-typedef _BoostData = ({BoostStatus status, List<BoostSlot> slots, List<Booster> boosters});
+typedef _BoostData = ({
+  BoostStatus status,
+  List<BoostSlot> slots,
+  List<Booster> boosters,
+});
 
 /// Boost level of a channel or group, how to boost it, who boosted it.
 class BoostPage extends StatelessWidget {
-  const BoostPage({required this.gateway, required this.chatId, required this.title, super.key});
+  const BoostPage({
+    required this.gateway,
+    required this.chatId,
+    required this.title,
+    super.key,
+  });
 
   final TelegramExtrasGateway gateway;
   final int chatId;
@@ -42,7 +51,9 @@ class BoostPage extends StatelessWidget {
         builder: (context, d, reload) {
           final s = d.status;
           final span = s.nextLevelBoosts - s.currentLevelBoosts;
-          final progress = span <= 0 ? 1.0 : ((s.boosts - s.currentLevelBoosts) / span).clamp(0.0, 1.0);
+          final progress = span <= 0
+              ? 1.0
+              : ((s.boosts - s.currentLevelBoosts) / span).clamp(0.0, 1.0);
           final free = d.slots.where((x) => x.boostedChatId == 0).toList();
           return ListView(
             key: const Key('boost-page'),
@@ -50,13 +61,26 @@ class BoostPage extends StatelessWidget {
             children: [
               Text(title, style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 8),
-              Text(l.xbLevel(s.level), key: const Key('boost-level'), style: Theme.of(context).textTheme.headlineSmall),
+              Text(
+                l.xbLevel(s.level),
+                key: const Key('boost-level'),
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
               const SizedBox(height: 8),
               LinearProgressIndicator(value: progress),
               const SizedBox(height: 4),
-              Text(s.nextLevelBoosts == 0 ? l.xbMaxLevel(s.boosts) : l.xbProgress(s.boosts, s.nextLevelBoosts)),
+              Text(
+                s.nextLevelBoosts == 0
+                    ? l.xbMaxLevel(s.boosts)
+                    : l.xbProgress(s.boosts, s.nextLevelBoosts),
+              ),
               const SizedBox(height: 4),
-              Text(l.xbPremium(s.premiumMembers, s.premiumPercent.toStringAsFixed(1))),
+              Text(
+                l.xbPremium(
+                  s.premiumMembers,
+                  s.premiumPercent.toStringAsFixed(1),
+                ),
+              ),
               const SizedBox(height: 16),
               if (d.slots.isEmpty)
                 Text(l.xbNeedPremium)
@@ -68,7 +92,11 @@ class BoostPage extends StatelessWidget {
                   icon: const Icon(Icons.rocket_launch_outlined),
                   label: Text(l.xbBoost),
                   onPressed: () async {
-                    if (await runExtras(context, () => gateway.boostChat(chatId, [free.first.id]))) await reload();
+                    if (await runExtras(
+                      context,
+                      () => gateway.boostChat(chatId, [free.first.id]),
+                    ))
+                      await reload();
                   },
                 ),
               if (s.link.isNotEmpty)
@@ -79,12 +107,17 @@ class BoostPage extends StatelessWidget {
                   onPressed: () async {
                     final messenger = ScaffoldMessenger.of(context);
                     await Clipboard.setData(ClipboardData(text: s.link));
-                    messenger.showSnackBar(SnackBar(content: Text(l.linkCopied)));
+                    messenger.showSnackBar(
+                      SnackBar(content: Text(l.linkCopied)),
+                    );
                   },
                 ),
               if (d.boosters.isNotEmpty) ...[
                 const Divider(),
-                Text(l.xbBoosters, style: Theme.of(context).textTheme.titleSmall),
+                Text(
+                  l.xbBoosters,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
                 for (final b in d.boosters)
                   ListTile(
                     dense: true,

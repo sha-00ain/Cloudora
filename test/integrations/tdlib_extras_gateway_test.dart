@@ -9,7 +9,8 @@ void main() {
   late List<Map<String, dynamic>> sent;
   late StreamController<Map<String, dynamic>> updates;
   late TdlibExtrasGateway gateway;
-  late Map<String, Map<String, dynamic> Function(Map<String, dynamic>)> handlers;
+  late Map<String, Map<String, dynamic> Function(Map<String, dynamic>)>
+  handlers;
 
   setUp(() {
     sent = [];
@@ -27,62 +28,78 @@ void main() {
 
   tearDown(() => updates.close());
 
-  Map<String, dynamic> last(String type) => sent.lastWhere((r) => r['@type'] == type);
+  Map<String, dynamic> last(String type) =>
+      sent.lastWhere((r) => r['@type'] == type);
 
-  test('quick replies come from updates and messages are loaded on demand', () async {
-    handlers['loadQuickReplyShortcuts'] = (_) {
-      updates.add({
-        '@type': 'updateQuickReplyShortcut',
-        'shortcut': {
-          'id': 3,
-          'name': 'hello',
-          'message_count': 2,
-          'first_message': {
-            'content': {
-              '@type': 'messageText',
-              'text': {'text': 'Hi there'},
+  test(
+    'quick replies come from updates and messages are loaded on demand',
+    () async {
+      handlers['loadQuickReplyShortcuts'] = (_) {
+        updates.add({
+          '@type': 'updateQuickReplyShortcut',
+          'shortcut': {
+            'id': 3,
+            'name': 'hello',
+            'message_count': 2,
+            'first_message': {
+              'content': {
+                '@type': 'messageText',
+                'text': {'text': 'Hi there'},
+              },
             },
           },
-        },
-      });
-      updates.add({
-        '@type': 'updateQuickReplyShortcuts',
-        'shortcut_ids': [3],
-      });
-      return {};
-    };
-    handlers['loadQuickReplyShortcutMessages'] = (r) {
-      updates.add({
-        '@type': 'updateQuickReplyShortcutMessages',
-        'shortcut_id': r['shortcut_id'],
-        'messages': [
-          {
-            'id': 11,
-            'content': {
-              '@type': 'messageText',
-              'text': {'text': 'Hi there'},
+        });
+        updates.add({
+          '@type': 'updateQuickReplyShortcuts',
+          'shortcut_ids': [3],
+        });
+        return {};
+      };
+      handlers['loadQuickReplyShortcutMessages'] = (r) {
+        updates.add({
+          '@type': 'updateQuickReplyShortcutMessages',
+          'shortcut_id': r['shortcut_id'],
+          'messages': [
+            {
+              'id': 11,
+              'content': {
+                '@type': 'messageText',
+                'text': {'text': 'Hi there'},
+              },
             },
-          },
-        ],
-      });
-      return {};
-    };
-    final list = await gateway.quickReplies();
-    expect(list.single.name, 'hello');
-    expect(list.single.count, 2);
-    expect(list.single.firstText, 'Hi there');
-    final items = await gateway.quickReplyMessages(3);
-    expect(items.single.text, 'Hi there');
-    expect(items.single.id, 11);
-  });
+          ],
+        });
+        return {};
+      };
+      final list = await gateway.quickReplies();
+      expect(list.single.name, 'hello');
+      expect(list.single.count, 2);
+      expect(list.single.firstText, 'Hi there');
+      final items = await gateway.quickReplyMessages(3);
+      expect(items.single.text, 'Hi there');
+      expect(items.single.id, 11);
+    },
+  );
 
-  test('creating a quick reply checks the name and adds the first message', () async {
-    await gateway.createQuickReply('faq', 'Answer');
-    expect(sent.map((r) => r['@type']), containsAllInOrder(['checkQuickReplyShortcutName', 'addQuickReplyShortcutMessage']));
-    final add = last('addQuickReplyShortcutMessage');
-    expect(add['shortcut_name'], 'faq');
-    expect((add['input_message_content'] as Map)['text'], containsPair('text', 'Answer'));
-  });
+  test(
+    'creating a quick reply checks the name and adds the first message',
+    () async {
+      await gateway.createQuickReply('faq', 'Answer');
+      expect(
+        sent.map((r) => r['@type']),
+        containsAllInOrder([
+          'checkQuickReplyShortcutName',
+          'addQuickReplyShortcutMessage',
+        ]),
+      );
+      final add = last('addQuickReplyShortcutMessage');
+      expect(add['shortcut_name'], 'faq');
+      expect(
+        (add['input_message_content'] as Map)['text'],
+        containsPair('text', 'Answer'),
+      );
+    },
+  );
 
   test('sendQuickReply targets the chat and shortcut', () async {
     await gateway.sendQuickReply(55, 3);
@@ -92,10 +109,17 @@ void main() {
   });
 
   test('Telegram refusals become ExtrasException with its message', () async {
-    handlers['sendQuickReplyShortcutMessages'] = (_) => throw const TdError(400, 'PREMIUM_ACCOUNT_REQUIRED');
+    handlers['sendQuickReplyShortcutMessages'] = (_) =>
+        throw const TdError(400, 'PREMIUM_ACCOUNT_REQUIRED');
     expect(
       gateway.sendQuickReply(1, 1),
-      throwsA(isA<ExtrasException>().having((e) => e.message, 'message', 'PREMIUM_ACCOUNT_REQUIRED')),
+      throwsA(
+        isA<ExtrasException>().having(
+          (e) => e.message,
+          'message',
+          'PREMIUM_ACCOUNT_REQUIRED',
+        ),
+      ),
     );
   });
 
@@ -173,39 +197,61 @@ void main() {
     expect(r['is_private'], isTrue);
   });
 
-  test('away message payload uses the shortcut, audience and schedule', () async {
-    await gateway.setBusinessAway(
-      const BusinessAutoReply(
-        shortcutId: 4,
-        audience: BusinessAudience.contacts,
-        schedule: AwaySchedule.outsideHours,
-        offlineOnly: true,
-      ),
-    );
-    final r = last('setBusinessAwayMessageSettings')['away_message_settings'] as Map;
-    expect(r['shortcut_id'], 4);
-    expect(r['offline_only'], isTrue);
-    expect((r['schedule'] as Map)['@type'], 'businessAwayMessageScheduleOutsideOfOpeningHours');
-    final rec = r['recipients'] as Map;
-    expect(rec['select_contacts'], isTrue);
-    expect(rec['select_non_contacts'], isFalse);
-  });
+  test(
+    'away message payload uses the shortcut, audience and schedule',
+    () async {
+      await gateway.setBusinessAway(
+        const BusinessAutoReply(
+          shortcutId: 4,
+          audience: BusinessAudience.contacts,
+          schedule: AwaySchedule.outsideHours,
+          offlineOnly: true,
+        ),
+      );
+      final r =
+          last('setBusinessAwayMessageSettings')['away_message_settings']
+              as Map;
+      expect(r['shortcut_id'], 4);
+      expect(r['offline_only'], isTrue);
+      expect(
+        (r['schedule'] as Map)['@type'],
+        'businessAwayMessageScheduleOutsideOfOpeningHours',
+      );
+      final rec = r['recipients'] as Map;
+      expect(rec['select_contacts'], isTrue);
+      expect(rec['select_non_contacts'], isFalse);
+    },
+  );
 
   test('turning greeting off sends null', () async {
     await gateway.setBusinessGreeting(null);
-    expect(last('setBusinessGreetingMessageSettings')['greeting_message_settings'], isNull);
+    expect(
+      last('setBusinessGreetingMessageSettings')['greeting_message_settings'],
+      isNull,
+    );
   });
 
   test('opening hours are sent as week minutes', () async {
-    await gateway.setBusinessHours('Asia/Dhaka', const [OpenInterval(540, 1020)]);
+    await gateway.setBusinessHours('Asia/Dhaka', const [
+      OpenInterval(540, 1020),
+    ]);
     final h = last('setBusinessOpeningHours')['opening_hours'] as Map;
     expect(h['time_zone_id'], 'Asia/Dhaka');
-    expect((h['opening_hours'] as List).single, containsPair('start_minute', 540));
+    expect(
+      (h['opening_hours'] as List).single,
+      containsPair('start_minute', 540),
+    );
   });
 
   test('RTMP url and key', () async {
-    handlers['getVideoChatRtmpUrl'] = (_) => {'url': 'rtmps://x/s/', 'stream_key': 'k1'};
-    handlers['replaceVideoChatRtmpUrl'] = (_) => {'url': 'rtmps://x/s/', 'stream_key': 'k2'};
+    handlers['getVideoChatRtmpUrl'] = (_) => {
+      'url': 'rtmps://x/s/',
+      'stream_key': 'k1',
+    };
+    handlers['replaceVideoChatRtmpUrl'] = (_) => {
+      'url': 'rtmps://x/s/',
+      'stream_key': 'k2',
+    };
     expect((await gateway.rtmpInfo(1)).key, 'k1');
     expect((await gateway.replaceRtmpKey(1)).key, 'k2');
   });

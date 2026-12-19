@@ -59,14 +59,21 @@ TelegramLink? parseTelegramLink(Uri uri) {
     if (uri.host == 'resolve') {
       final d = uri.queryParameters['domain'];
       if (d == null || !_name.hasMatch(d)) return null;
-      return PublicLink(d, messageId: int.tryParse(uri.queryParameters['post'] ?? ''));
+      return PublicLink(
+        d,
+        messageId: int.tryParse(uri.queryParameters['post'] ?? ''),
+      );
     }
     return null;
   }
   if (scheme != 'http' && scheme != 'https') return null;
   final host = uri.host.toLowerCase().replaceFirst('www.', '');
-  if (host != 't.me' && host != 'telegram.me' && host != 'telegram.dog') return null;
-  final seg = [for (final s in uri.pathSegments) if (s.isNotEmpty) s];
+  if (host != 't.me' && host != 'telegram.me' && host != 'telegram.dog')
+    return null;
+  final seg = [
+    for (final s in uri.pathSegments)
+      if (s.isNotEmpty) s,
+  ];
   if (seg.isEmpty) return null;
   final first = seg.first;
   if (first.startsWith('+')) {
@@ -76,6 +83,10 @@ TelegramLink? parseTelegramLink(Uri uri) {
   if (first == 'joinchat') {
     return seg.length > 1 && _hash.hasMatch(seg[1]) ? InviteLink(seg[1]) : null;
   }
-  if (_notChats.contains(first.toLowerCase()) || !_name.hasMatch(first)) return null;
-  return PublicLink(first, messageId: seg.length > 1 ? int.tryParse(seg[1]) : null);
+  if (_notChats.contains(first.toLowerCase()) || !_name.hasMatch(first))
+    return null;
+  return PublicLink(
+    first,
+    messageId: seg.length > 1 ? int.tryParse(seg[1]) : null,
+  );
 }

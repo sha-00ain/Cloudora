@@ -5,14 +5,20 @@ import '../../domain/chat/telegram_extras.dart';
 import '../../l10n/app_localizations.dart';
 
 /// The extras gateway of the open account, or null in the Drive edition.
-TelegramExtrasGateway? extrasOf(BuildContext context) => AppScope.maybeOf(context)?.extrasFactory?.call();
+TelegramExtrasGateway? extrasOf(BuildContext context) =>
+    AppScope.maybeOf(context)?.extrasFactory?.call();
 
 /// Loads once, shows a spinner, the error (with retry) or [builder]'s page.
 class AsyncBody<T> extends StatefulWidget {
   const AsyncBody({required this.load, required this.builder, super.key});
 
   final Future<T> Function() load;
-  final Widget Function(BuildContext context, T data, Future<void> Function() reload) builder;
+  final Widget Function(
+    BuildContext context,
+    T data,
+    Future<void> Function() reload,
+  )
+  builder;
 
   @override
   State<AsyncBody<T>> createState() => _AsyncBodyState<T>();
@@ -76,7 +82,10 @@ class _AsyncBodyState<T> extends State<AsyncBody<T>> {
 }
 
 /// Runs [action]; Telegram's refusal is shown as a snack bar. True on success.
-Future<bool> runExtras(BuildContext context, Future<void> Function() action) async {
+Future<bool> runExtras(
+  BuildContext context,
+  Future<void> Function() action,
+) async {
   final l = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   try {
@@ -112,7 +121,10 @@ Future<String?> askText(
         decoration: InputDecoration(hintText: hint),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.cancel),
+        ),
         FilledButton(
           key: const Key('extras-text-ok'),
           onPressed: () => Navigator.pop(context, c.text.trim()),
