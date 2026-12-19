@@ -113,4 +113,27 @@ abstract interface class SecurityGateway {
   Future<void> removeProxy(int id);
 }
 
+/// Account-wide options from Telegram's Privacy & Security page that sit
+/// beside the main [SecurityGateway].
+abstract interface class AccountToolsGateway {
+  /// Days of inactivity after which the account is deleted.
+  Future<int> accountTtlDays();
+  Future<void> setAccountTtlDays(int days);
+
+  /// Forgets saved payment and shipping information.
+  Future<void> clearPaymentInfo();
+
+  /// Removes the phone contacts that were uploaded to Telegram.
+  Future<void> deleteSyncedContacts();
+
+  /// Default auto-delete timer for new chats (0 = off).
+  Future<void> setDefaultAutoDelete(int seconds);
+
+  /// Whether frequent contacts are suggested in search.
+  Future<void> setSuggestFrequent(bool on);
+
+  /// Resets every notification setting (chats, groups, channels) to default.
+  Future<void> resetNotifications();
+}
+
 typedef SecurityGatewayFactory = SecurityGateway Function();

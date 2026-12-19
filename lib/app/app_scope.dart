@@ -11,6 +11,7 @@ import '../domain/gallery/media_scanner.dart';
 import '../domain/privacy/privacy_gateway.dart';
 import '../domain/profile/profile_gateway.dart';
 import '../domain/security/passcode_service.dart';
+import '../domain/chat/telegram_extras.dart';
 import '../domain/security/security_gateway.dart';
 import '../features/backup/backup_hub.dart';
 import '../features/files/drive_inbox.dart';
@@ -34,6 +35,7 @@ class AppScope extends InheritedWidget {
     this.accounts,
     this.profileFactory,
     this.securityFactory,
+    this.extrasFactory,
     this.calls,
     this.passcode,
     this.mediaScanner,
@@ -55,7 +57,6 @@ class AppScope extends InheritedWidget {
 
   /// Builds the file services after sign-in. `null` -> Files tab placeholder.
   final FilesServicesFactory? filesFactory;
-
   /// Builds the chat client (full edition only); `null` -> no Chats tab.
   final ChatGatewayFactory? chatFactory;
 
@@ -70,6 +71,9 @@ class AppScope extends InheritedWidget {
 
   /// Devices, blocked users and two-step verification.
   final SecurityGatewayFactory? securityFactory;
+
+  /// Quick replies, boosts, Stars, Business... (full edition); `null` hides them.
+  final TelegramExtrasFactory? extrasFactory;
 
   /// Voice calls (full edition, engine present); `null` hides the call button.
   final CallController? calls;

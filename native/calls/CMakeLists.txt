@@ -20,7 +20,8 @@ set(TGCALLS_SRC ${TGCALLS_DIR}/tgcalls)
 file(GLOB TGCALLS_TOP ${TGCALLS_SRC}/*.cpp)
 file(GLOB TGCALLS_V2 ${TGCALLS_SRC}/v2/*.cpp)
 file(GLOB TGCALLS_UTILS ${TGCALLS_SRC}/utils/*.cpp)
-set(TGCALLS_ALL ${TGCALLS_TOP} ${TGCALLS_V2} ${TGCALLS_UTILS}
+file(GLOB TGCALLS_GROUP ${TGCALLS_SRC}/group/*.cpp)
+set(TGCALLS_ALL ${TGCALLS_TOP} ${TGCALLS_V2} ${TGCALLS_UTILS} ${TGCALLS_GROUP}
     ${TGCALLS_SRC}/third-party/json11.cpp
     ${TGCALLS_SRC}/platform/fake/FakeInterface.cpp)
 # Tests, and two v2 files tdesktop does not build (they pull in more of WebRTC
@@ -29,11 +30,11 @@ list(FILTER TGCALLS_ALL EXCLUDE REGEX "Test\\.cpp$")
 list(FILTER TGCALLS_ALL EXCLUDE REGEX "InstanceV2CompatImpl\\.cpp$")
 list(FILTER TGCALLS_ALL EXCLUDE REGEX "MtProtoDtlsTransport\\.cpp$")
 
-add_library(cloudora_calls SHARED
-  ${TGCALLS_ALL}
-  cloudora_calls.cpp
-  aaudio_audio.cpp
-  openh264_stubs.cpp)
+set(WRAPPER_SOURCES cloudora_calls.cpp cloudora_group.cpp)
+if(ANDROID)
+  list(APPEND WRAPPER_SOURCES aaudio_audio.cpp openh264_stubs.cpp)
+endif()
+add_library(cloudora_calls SHARED ${TGCALLS_ALL} ${WRAPPER_SOURCES})
 
 target_include_directories(cloudora_calls PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}
@@ -68,39 +69,70 @@ target_compile_definitions(cloudora_calls PRIVATE
   RTC_ENABLE_VP9
   RTC_DISABLE_TRACE_EVENTS
   BWE_TEST_LOGGING_COMPILE_TIME_ENABLE=0
-  WEBRTC_DUMMY_AUDIO_BUILD
-  WEBRTC_POSIX
-  WEBRTC_LINUX
   NDEBUG
   TGCALLS_USE_STD_OPTIONAL
   WEBRTC_APP_TDESKTOP)
 
-target_compile_options(cloudora_calls PRIVATE
-  -Wno-deprecated-declarations -Wno-unused-function -Wno-ambiguous-reversed-operator
-  -Wno-deprecated-volatile -Wno-unqualified-std-cast-call)
-
-# Everything tg_owt built (its own archive plus libyuv, abseil, srtp, crc32c,
-# pffft, rnnoise ...). Grouped because they reference each other.
-file(GLOB_RECURSE OWT_LIBS ${OWT_BUILD}/*.a)
-if(NOT OWT_LIBS)
-  message(FATAL_ERROR "No tg_owt archives under ${OWT_BUILD}")
+if(ANDROID)
+  target_compile_definitions(cloudora_calls PRIVATE
+    WEBRTC_DUMMY_AUDIO_BUILD WEBRTC_POSIX WEBRTC_LINUX)
+else()
+  # Windows (MSVC): WebRTC's WASAPI audio device is used.
+  target_compile_definitions(cloudora_calls PRIVATE
+    WEBRTC_WIN NOMINMAX WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS _WINSOCKAPI_
+    _SILENCE_ALL_CXX20_DEPRECATION_WARNINGS)
 endif()
 
-set(DEP_LIBS
-  ${DEPS_PREFIX}/lib/libssl.a
-  ${DEPS_PREFIX}/lib/libcrypto.a
-  ${DEPS_PREFIX}/lib/libopus.a
-  ${DEPS_PREFIX}/lib/libvpx.a
-  ${DEPS_PREFIX}/lib/libjpeg.a
-  ${DEPS_PREFIX}/lib/libavcodec.a
-  ${DEPS_PREFIX}/lib/libavformat.a
-  ${DEPS_PREFIX}/lib/libswresample.a
-  ${DEPS_PREFIX}/lib/libswscale.a
-  ${DEPS_PREFIX}/lib/libavutil.a)
+if(MSVC)
+  target_compile_options(cloudora_calls PRIVATE /EHsc /bigobj /utf-8 /wd4244 /wd4267 /wd4996 /Zc:__cplusplus)
+else()
+  target_compile_options(cloudora_calls PRIVATE
+    -Wno-deprecated-declarations -Wno-unused-function -Wno-ambiguous-reversed-operator
+    -Wno-deprecated-volatile -Wno-unqualified-std-cast-call)
+endif()
 
-target_link_libraries(cloudora_calls PRIVATE
-  -Wl,--start-group ${OWT_LIBS} ${DEP_LIBS} -Wl,--end-group
-  aaudio android log z dl m)
+if(ANDROID)
+  # Everything tg_owt built (its own archive plus libyuv, abseil, srtp, crc32c,
+  # pffft, rnnoise ...). Grouped because they reference each other.
+  file(GLOB_RECURSE OWT_LIBS ${OWT_BUILD}/*.a)
+  if(NOT OWT_LIBS)
+    message(FATAL_ERROR "No tg_owt archives under ${OWT_BUILD}")
+  endif()
 
-target_link_options(cloudora_calls PRIVATE
-  -Wl,--gc-sections -Wl,--exclude-libs,ALL -Wl,-z,max-page-size=16384)
+  set(DEP_LIBS
+    ${DEPS_PREFIX}/lib/libssl.a
+    ${DEPS_PREFIX}/lib/libcrypto.a
+    ${DEPS_PREFIX}/lib/libopus.a
+    ${DEPS_PREFIX}/lib/libvpx.a
+    ${DEPS_PREFIX}/lib/libjpeg.a
+    ${DEPS_PREFIX}/lib/libavcodec.a
+    ${DEPS_PREFIX}/lib/libavformat.a
+    ${DEPS_PREFIX}/lib/libswresample.a
+    ${DEPS_PREFIX}/lib/libswscale.a
+    ${DEPS_PREFIX}/lib/libavutil.a)
+
+  target_link_libraries(cloudora_calls PRIVATE
+    -Wl,--start-group ${OWT_LIBS} ${DEP_LIBS} -Wl,--end-group
+    aaudio android log z dl m)
+
+  target_link_options(cloudora_calls PRIVATE
+    -Wl,--gc-sections -Wl,--exclude-libs,ALL -Wl,-z,max-page-size=16384)
+else()
+  # DEPS_PREFIX is the vcpkg "installed/<triplet>" directory (static libraries).
+  file(GLOB_RECURSE OWT_LIBS ${OWT_BUILD}/*.lib)
+  if(NOT OWT_LIBS)
+    message(FATAL_ERROR "No tg_owt libraries under ${OWT_BUILD}")
+  endif()
+  file(GLOB DEP_LIBS
+    ${DEPS_PREFIX}/lib/ssl.lib ${DEPS_PREFIX}/lib/libssl.lib
+    ${DEPS_PREFIX}/lib/crypto.lib ${DEPS_PREFIX}/lib/libcrypto.lib
+    ${DEPS_PREFIX}/lib/opus.lib ${DEPS_PREFIX}/lib/vpx.lib
+    ${DEPS_PREFIX}/lib/openh264.lib ${DEPS_PREFIX}/lib/jpeg.lib
+    ${DEPS_PREFIX}/lib/avcodec.lib ${DEPS_PREFIX}/lib/avformat.lib
+    ${DEPS_PREFIX}/lib/swresample.lib ${DEPS_PREFIX}/lib/swscale.lib
+    ${DEPS_PREFIX}/lib/avutil.lib ${DEPS_PREFIX}/lib/zlib.lib)
+  target_link_libraries(cloudora_calls PRIVATE
+    ${OWT_LIBS} ${DEP_LIBS}
+    winmm ws2_32 secur32 dmoguids wmcodecdspuuid msdmo strmiids ole32 oleaut32 user32 gdi32
+    shlwapi iphlpapi crypt32 bcrypt dwmapi advapi32 mfuuid mf mfplat)
+endif()

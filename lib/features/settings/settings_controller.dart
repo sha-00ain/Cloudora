@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/cloudora_theme.dart';
+import '../../app/theme/theme_presets.dart';
 import '../../domain/chat/jalali.dart';
 import '../../data/io/screen_protection.dart';
 import 'settings_store.dart';
@@ -23,20 +24,71 @@ class SettingsController extends ChangeNotifier {
   bool _unreadFirst = false;
   int _chatBackground = 0;
   bool _bubbleFree = false;
+  int _themePreset = 0;
   bool _autoTranslate = false;
   bool _doubleTapReply = false;
   bool _invertSwipe = false;
   bool _autoSwitchProxy = false;
   Set<int> _localPins = <int>{};
+  Set<String> _vaultDrive = <String>{};
+  final Map<String, Object> _prefs = <String, Object>{};
+
+  /// A simple on/off preference (Telegram-style options kept on this device).
+  bool flag(String key, {bool fallback = false}) {
+    final v = _prefs[key];
+    return v is bool ? v : fallback;
+  }
+
+  /// A whole-number preference (slider positions, list choices).
+  int number(String key, {int fallback = 0}) {
+    final v = _prefs[key];
+    return v is int ? v : fallback;
+  }
+
+  /// A text preference (language codes, unit choices).
+  String text(String key, {String fallback = ''}) {
+    final v = _prefs[key];
+    return v is String ? v : fallback;
+  }
+
+  /// Stores a bool, int or String preference.
+  void setPref(String key, Object value) =>
+      _flag(() => _prefs[key] = value, _prefs[key] != value);
+
+  /// Removes the preferences whose names start with [prefix] (a "reset").
+  void resetPrefs(String prefix) {
+    final keys = [for (final k in _prefs.keys) if (k.startsWith(prefix)) k];
+    _flag(() => keys.forEach(_prefs.remove), keys.isNotEmpty);
+  }
+  Set<String> _vaultGallery = <String>{};
   bool _persianCalendar = false;
   int _fontFamily = 0;
   List<String> _replacements = const [];
 
+  /// Drive file ids hidden in the Vault.
+  Set<String> get vaultDrive => _vaultDrive;
+
+  /// Gallery items (by backup key) hidden in the Vault.
+  Set<String> get vaultGallery => _vaultGallery;
+
+  void vaultHideDrive(Iterable<String> ids) =>
+      _flag(() => _vaultDrive = {..._vaultDrive, ...ids}, ids.isNotEmpty);
+
+  void vaultShowDrive(Iterable<String> ids) =>
+      _flag(() => _vaultDrive = _vaultDrive.difference(ids.toSet()), ids.isNotEmpty);
+
+  void vaultHideGallery(Iterable<String> keys) =>
+      _flag(() => _vaultGallery = {..._vaultGallery, ...keys}, keys.isNotEmpty);
+
+  void vaultShowGallery(Iterable<String> keys) => _flag(
+    () => _vaultGallery = _vaultGallery.difference(keys.toSet()),
+    keys.isNotEmpty,
+  );
+
   /// Chats pinned on this device beyond Telegram's own pin limit.
   Set<int> get localPins => _localPins;
 
-  void setLocalPins(Set<int> ids) =>
-      _flag(() => _localPins = Set.of(ids), true);
+  void setLocalPins(Set<int> ids) => _flag(() => _localPins = Set.of(ids), true);
 
   /// Double-tap a message to reply to it.
   bool get doubleTapReply => _doubleTapReply;
@@ -47,20 +99,21 @@ class SettingsController extends ChangeNotifier {
   /// Switch to another saved proxy when Telegram cannot connect.
   bool get autoSwitchProxy => _autoSwitchProxy;
 
-  void setDoubleTapReply(bool v) =>
-      _flag(() => _doubleTapReply = v, _doubleTapReply != v);
+  void setDoubleTapReply(bool v) => _flag(() => _doubleTapReply = v, _doubleTapReply != v);
 
-  void setInvertSwipe(bool v) =>
-      _flag(() => _invertSwipe = v, _invertSwipe != v);
+  void setInvertSwipe(bool v) => _flag(() => _invertSwipe = v, _invertSwipe != v);
 
-  void setAutoSwitchProxy(bool v) =>
-      _flag(() => _autoSwitchProxy = v, _autoSwitchProxy != v);
+  void setAutoSwitchProxy(bool v) => _flag(() => _autoSwitchProxy = v, _autoSwitchProxy != v);
 
   /// Incoming messages are translated into the app language automatically.
   bool get autoTranslate => _autoTranslate;
 
-  void setAutoTranslate(bool v) =>
-      _flag(() => _autoTranslate = v, _autoTranslate != v);
+  void setAutoTranslate(bool v) => _flag(() => _autoTranslate = v, _autoTranslate != v);
+
+  /// The look chosen in Appearance (Telegram, anime, hacker, …).
+  ThemePreset get themePreset => ThemePreset.values[_themePreset];
+
+  void setThemePreset(ThemePreset p) => _flag(() => _themePreset = p.index, _themePreset != p.index);
 
   /// Messages shown as plain lines without a coloured bubble.
   bool get bubbleFree => _bubbleFree;
@@ -138,20 +191,15 @@ class SettingsController extends ChangeNotifier {
     0xFF2D1B3D,
   ];
 
-  void setGhostNoRead(bool v) =>
-      _flag(() => _ghostNoRead = v, _ghostNoRead != v);
+  void setGhostNoRead(bool v) => _flag(() => _ghostNoRead = v, _ghostNoRead != v);
 
-  void setGhostNoTyping(bool v) =>
-      _flag(() => _ghostNoTyping = v, _ghostNoTyping != v);
+  void setGhostNoTyping(bool v) => _flag(() => _ghostNoTyping = v, _ghostNoTyping != v);
 
-  void setNoLinkPreview(bool v) =>
-      _flag(() => _noLinkPreview = v, _noLinkPreview != v);
+  void setNoLinkPreview(bool v) => _flag(() => _noLinkPreview = v, _noLinkPreview != v);
 
-  void setStreamerMode(bool v) =>
-      _flag(() => _streamerMode = v, _streamerMode != v);
+  void setStreamerMode(bool v) => _flag(() => _streamerMode = v, _streamerMode != v);
 
-  void setUnreadFirst(bool v) =>
-      _flag(() => _unreadFirst = v, _unreadFirst != v);
+  void setUnreadFirst(bool v) => _flag(() => _unreadFirst = v, _unreadFirst != v);
 
   void setChatBackground(int i) {
     if (i < 0 || i >= chatBackgrounds.length) return;
@@ -231,41 +279,43 @@ class SettingsController extends ChangeNotifier {
     _blockScreenshots = data['blockScreenshots'] == true;
     _lowData = data['lowData'] == true;
     // Settings saved by an older version mean an existing install: no welcome.
-    _welcomeSeen =
-        data['welcomeSeen'] == true ||
-        (data.isNotEmpty && !data.containsKey('welcomeSeen'));
+    _welcomeSeen = data['welcomeSeen'] == true || (data.isNotEmpty && !data.containsKey('welcomeSeen'));
     _ghostNoRead = data['ghostNoRead'] == true;
     _ghostNoTyping = data['ghostNoTyping'] == true;
     _noLinkPreview = data['noLinkPreview'] == true;
     _streamerMode = data['streamerMode'] == true;
     _unreadFirst = data['unreadFirst'] == true;
     final bg = data['chatBackground'];
-    _chatBackground = bg is int && bg >= 0 && bg < chatBackgrounds.length
-        ? bg
-        : 0;
+    _chatBackground = bg is int && bg >= 0 && bg < chatBackgrounds.length ? bg : 0;
     final pins = data['localPins'];
-    _localPins = pins is List
-        ? {
-            for (final x in pins)
-              if (x is int) x,
-          }
-        : <int>{};
+    _localPins = pins is List ? {for (final x in pins) if (x is int) x} : <int>{};
+    final prefs = data['prefs'];
+    _prefs.clear();
+    if (prefs is Map) {
+      for (final e in prefs.entries) {
+        final v = e.value;
+        if (e.key is String && (v is bool || v is int || v is String)) {
+          _prefs[e.key as String] = v as Object;
+        }
+      }
+    }
+    final vd = data['vaultDrive'];
+    _vaultDrive = vd is List ? {for (final x in vd) if (x is String) x} : <String>{};
+    final vg = data['vaultGallery'];
+    _vaultGallery = vg is List ? {for (final x in vg) if (x is String) x} : <String>{};
     _autoTranslate = data['autoTranslate'] == true;
     _doubleTapReply = data['doubleTapReply'] == true;
     _invertSwipe = data['invertSwipe'] == true;
     _autoSwitchProxy = data['autoSwitchProxy'] == true;
+    final tp = data['themePreset'];
+    _themePreset = tp is int && tp >= 0 && tp < ThemePreset.values.length ? tp : 0;
     _bubbleFree = data['bubbleFree'] == true;
     _persianCalendar = data['persianCalendar'] == true;
     DateStyle.persian = _persianCalendar;
     final ff = data['fontFamily'];
     _fontFamily = ff is int && ff >= 0 && ff < fontFamilies.length ? ff : 0;
     final rep = data['replacements'];
-    _replacements = rep is List
-        ? [
-            for (final r in rep)
-              if (r is String) r,
-          ]
-        : const [];
+    _replacements = rep is List ? [for (final r in rep) if (r is String) r] : const [];
     _loaded = true;
     if (_blockScreenshots) await _protection?.setSecure(true);
     final a = data['accent'];
@@ -296,11 +346,15 @@ class SettingsController extends ChangeNotifier {
       'unreadFirst': _unreadFirst,
       'chatBackground': _chatBackground,
       'bubbleFree': _bubbleFree,
+      'themePreset': _themePreset,
       'autoTranslate': _autoTranslate,
       'doubleTapReply': _doubleTapReply,
       'invertSwipe': _invertSwipe,
       'autoSwitchProxy': _autoSwitchProxy,
       'localPins': _localPins.toList(),
+      'prefs': _prefs,
+      'vaultDrive': _vaultDrive.toList(),
+      'vaultGallery': _vaultGallery.toList(),
       'persianCalendar': _persianCalendar,
       'fontFamily': _fontFamily,
       'replacements': _replacements,

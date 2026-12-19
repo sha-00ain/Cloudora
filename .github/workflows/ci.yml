@@ -180,4 +180,5 @@ jobs:
     with:
       embed_credentials: ${{ inputs.embed_credentials || false }}
       edition: full
+      with_calls: ${{ inputs.with_calls || false }}
     secrets: inherit

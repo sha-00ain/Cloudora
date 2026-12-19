@@ -164,7 +164,7 @@ class _HomeShellState extends State<HomeShell> {
     final l = AppLocalizations.of(context);
     final tabs = _tabs;
     final index = _index.clamp(0, tabs.length - 1);
-    final body = SafeArea(child: _body(tabs));
+    final body = SafeArea(bottom: false, child: _body(tabs));
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -193,17 +193,37 @@ class _HomeShellState extends State<HomeShell> {
         }
         return Scaffold(
           body: body,
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: index,
-            onDestinationSelected: (i) => setState(() => _index = i),
-            destinations: [
-              for (final t in tabs)
-                NavigationDestination(
-                  icon: _icon(t, _destination(t, l).icon),
-                  selectedIcon: _icon(t, _destination(t, l).selected),
-                  label: _destination(t, l).label,
+          bottomNavigationBar: SafeArea(
+            minimum: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+            child: Material(
+              key: const Key('floating-nav'),
+              elevation: 3,
+              color: Theme.of(context).colorScheme.surfaceContainer,
+              shadowColor: Colors.black54,
+              borderRadius: BorderRadius.circular(28),
+              clipBehavior: Clip.antiAlias,
+              child: NavigationBarTheme(
+                data: NavigationBarThemeData(
+                  height: 64,
+                  backgroundColor: Colors.transparent,
+                  elevation: 0,
+                  indicatorShape: const StadiumBorder(),
+                  labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
                 ),
-            ],
+                child: NavigationBar(
+                  selectedIndex: index,
+                  onDestinationSelected: (i) => setState(() => _index = i),
+                  destinations: [
+                    for (final t in tabs)
+                      NavigationDestination(
+                        icon: _icon(t, _destination(t, l).icon),
+                        selectedIcon: _icon(t, _destination(t, l).selected),
+                        label: _destination(t, l).label,
+                      ),
+                  ],
+                ),
+              ),
+            ),
           ),
         );
       },

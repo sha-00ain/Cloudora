@@ -4,6 +4,7 @@ import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../app/app_scope.dart';
 import '../../app/theme/cloudora_theme.dart';
 import '../../core/format_bytes.dart';
 import '../../data/io/file_splitter.dart';
@@ -16,6 +17,7 @@ import '../../domain/index/integrity.dart';
 import '../../domain/index/tags.dart';
 import '../../domain/preview/file_preview_service.dart';
 import '../../l10n/app_localizations.dart';
+import '../common/fast_scrollbar.dart';
 import 'collection_labels.dart';
 import 'collections_panel.dart';
 import 'drive_home.dart';
@@ -32,6 +34,7 @@ import 'music_controller.dart';
 import 'music_page.dart';
 import 'share_dialog.dart';
 import 'files_controller.dart';
+import 'link_share_dialog.dart';
 import 'transfers_sheet.dart';
 import 'vault_actions.dart';
 import '../../data/io/vault_cipher.dart';
@@ -64,6 +67,7 @@ class _FilesPageState extends State<FilesPage> {
   @override
   void dispose() {
     c.removeListener(_showNotice);
+    _gridScroll.dispose();
     _searchField.dispose();
     _searchFocus.dispose();
     super.dispose();
@@ -268,8 +272,7 @@ class _FilesPageState extends State<FilesPage> {
         title: Text(l.moveToTitle),
         children: [
           SimpleDialogOption(
-            onPressed: () =>
-                Navigator.of(context).pop(const _FolderChoice(null)),
+            onPressed: () => Navigator.of(context).pop(const _FolderChoice(null)),
             child: Text(l.filesRoot),
           ),
           for (final f in all)
@@ -539,9 +542,9 @@ class _FilesPageState extends State<FilesPage> {
             if (_dragging)
               IgnorePointer(
                 child: ColoredBox(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.primary.withValues(alpha: 0.12),
+                  color: Theme.of(context).colorScheme.primary.withValues(
+                    alpha: 0.12,
+                  ),
                   child: Center(
                     child: Chip(
                       avatar: const Icon(Icons.upload_file),
@@ -626,13 +629,17 @@ class _FilesPageState extends State<FilesPage> {
               : empty
               ? _emptyView(l, theme)
               : c.gridView
-              ? _grid(l)
-              : ListView(
-                  padding: const EdgeInsets.only(bottom: 88),
-                  children: [
-                    for (final f in c.folders) _folderTile(l, f),
-                    for (final f in c.files) _fileTile(l, f),
-                  ],
+              ? FastScrollbar(controller: _gridScroll, child: _grid(l))
+              : FastScrollbar(
+                  controller: _gridScroll,
+                  child: ListView(
+                    controller: _gridScroll,
+                    padding: const EdgeInsets.only(bottom: 88),
+                    children: [
+                      for (final f in c.folders) _folderTile(l, f),
+                      for (final f in c.files) _fileTile(l, f),
+                    ],
+                  ),
                 ),
         ),
       ],
@@ -646,30 +653,30 @@ class _FilesPageState extends State<FilesPage> {
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: box.maxHeight),
           child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(Gaps.lg),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.folder_open_outlined,
-                    size: 56,
-                    color: theme.colorScheme.outline,
-                  ),
-                  const SizedBox(height: Gaps.sm),
-                  Text(
-                    folderView ? l.filesEmptyTitle : l.noResultsTitle,
-                    style: theme.textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: Gaps.xs),
-                  Text(
-                    folderView ? l.filesEmptyHint : l.noResultsHint,
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
+      child: Padding(
+        padding: const EdgeInsets.all(Gaps.lg),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.folder_open_outlined,
+              size: 56,
+              color: theme.colorScheme.outline,
             ),
-          ),
+            const SizedBox(height: Gaps.sm),
+            Text(
+              folderView ? l.filesEmptyTitle : l.noResultsTitle,
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: Gaps.xs),
+            Text(
+              folderView ? l.filesEmptyHint : l.noResultsHint,
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    ),
         ),
       ),
     );
@@ -901,8 +908,7 @@ class _FilesPageState extends State<FilesPage> {
     if (paths.isEmpty || !mounted) return;
     final now = DateTime.now();
     String two(int n) => n.toString().padLeft(2, '0');
-    final name =
-        'Cloudora-${now.year}${two(now.month)}${two(now.day)}-${two(now.hour)}${two(now.minute)}.zip';
+    final name = 'Cloudora-${now.year}${two(now.month)}${two(now.day)}-${two(now.hour)}${two(now.minute)}.zip';
     messenger.showSnackBar(SnackBar(content: Text(l.zipCompressing)));
     try {
       final n = await _zip.compressAndUpload(paths, name);
@@ -987,10 +993,8 @@ class _FilesPageState extends State<FilesPage> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) {
-          final mismatch =
-              confirm && second.text.isNotEmpty && first.text != second.text;
-          final ok =
-              first.text.isNotEmpty && (!confirm || first.text == second.text);
+          final mismatch = confirm && second.text.isNotEmpty && first.text != second.text;
+          final ok = first.text.isNotEmpty && (!confirm || first.text == second.text);
           return AlertDialog(
             title: Text(title),
             content: Column(
@@ -1197,32 +1201,32 @@ class _FilesPageState extends State<FilesPage> {
                     shareFlow(context, c, fileIds: c.selection.toList());
                   case 'forget':
                     c.forgetSelectedMissing();
+                  case 'hide':
+                    AppScope.of(context).settings.vaultHideDrive(c.selection.toList());
+                    c.clearSelection();
                 }
               },
               itemBuilder: (context) => [
                 PopupMenuItem(value: 'all', child: Text(l.selectAllLabel)),
+                if (!inTrash)
+                  PopupMenuItem(
+                    key: const Key('selection-hide'),
+                    value: 'hide',
+                    child: Text(l.vaultHideTooltip),
+                  ),
                 if (!inTrash) ...[
                   PopupMenuItem(value: 'tag', child: Text(l.addTagLabel)),
                   PopupMenuItem(value: 'move', child: Text(l.moveLabel)),
-                  PopupMenuItem(
-                    value: 'rename',
-                    child: Text(l.toolsRenameTitle),
-                  ),
+                  PopupMenuItem(value: 'rename', child: Text(l.toolsRenameTitle)),
                   if (c.selectedFiles.length == 1 && c.services.notes != null)
                     PopupMenuItem(value: 'note', child: Text(l.noteMenu)),
-                  PopupMenuItem(
-                    value: 'download',
-                    child: Text(l.downloadLabel),
-                  ),
+                  PopupMenuItem(value: 'download', child: Text(l.downloadLabel)),
                   if (c.selectedFiles.length == 1 &&
                       ZipActions.isZipName(c.selectedFiles.single.name))
                     PopupMenuItem(value: 'extract', child: Text(l.zipExtract)),
                   if (c.selectedFiles.length == 1 &&
                       VaultCipher.isVaultName(c.selectedFiles.single.name))
-                    PopupMenuItem(
-                      value: 'decrypt',
-                      child: Text(l.vaultDecrypt),
-                    ),
+                    PopupMenuItem(value: 'decrypt', child: Text(l.vaultDecrypt)),
                   if (c.canShare)
                     PopupMenuItem(value: 'share', child: Text(l.shareLabel)),
                 ],
@@ -1238,6 +1242,7 @@ class _FilesPageState extends State<FilesPage> {
 
   Widget _grid(AppLocalizations l) {
     return GridView.extent(
+      controller: _gridScroll,
       maxCrossAxisExtent: 180,
       padding: const EdgeInsets.fromLTRB(Gaps.sm, Gaps.sm, Gaps.sm, 88),
       mainAxisSpacing: Gaps.sm,
@@ -1245,7 +1250,9 @@ class _FilesPageState extends State<FilesPage> {
       children: [
         for (final f in c.folders)
           Card(
-            child: InkWell(
+            child: Stack(
+              children: [
+            InkWell(
               onTap: () => c.openFolder(f.id),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -1256,15 +1263,31 @@ class _FilesPageState extends State<FilesPage> {
                 ],
               ),
             ),
+                if (!c.selecting)
+                  Positioned(top: 0, right: 0, child: _folderMenu(l, f)),
+              ],
+            ),
           ),
         for (final f in c.files)
-          Card(
+          GestureDetector(
+            key: _tileKey(f.id),
+            behavior: HitTestBehavior.deferToChild,
+            // Press and hold, then drag across tiles to select a run of
+            // files (like Google Photos).
+            onLongPressStart: (d) {
+              _dragLast = f.id;
+              if (!c.selection.contains(f.id)) c.toggleSelected(f.id);
+            },
+            onLongPressMoveUpdate: (d) => _dragSelectAt(d.globalPosition),
+            onLongPressEnd: (_) => _dragLast = null,
+            child: Card(
             color: c.selection.contains(f.id)
                 ? Theme.of(context).colorScheme.secondaryContainer
                 : null,
-            child: InkWell(
+            child: Stack(
+              children: [
+            InkWell(
               onTap: () => _open(f),
-              onLongPress: () => c.toggleSelected(f.id),
               child: Padding(
                 padding: const EdgeInsets.all(Gaps.sm),
                 child: FittedBox(
@@ -1272,36 +1295,128 @@ class _FilesPageState extends State<FilesPage> {
                   child: SizedBox(
                     width: 150,
                     child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        FileThumb(
-                          service: c.services.thumbnails,
-                          file: f,
-                          size: 64,
-                          fallback: Icon(_iconFor(f), size: 40),
-                        ),
-                        const SizedBox(height: Gaps.xs),
-                        Text(
-                          f.name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                        ),
-                        Text(
-                          f.state == FileState.missing
-                              ? l.fileMissingBadge
-                              : formatBytes(f.size),
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                        if (f.starred) const Icon(Icons.star, size: 16),
-                      ],
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    FileThumb(
+                      service: c.services.thumbnails,
+                      file: f,
+                      size: 64,
+                      fallback: Icon(_iconFor(f), size: 40),
                     ),
+                    const SizedBox(height: Gaps.xs),
+                    Text(
+                      f.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                    ),
+                    Text(
+                      f.state == FileState.missing
+                          ? l.fileMissingBadge
+                          : formatBytes(f.size),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    if (f.starred) const Icon(Icons.star, size: 16),
+                  ],
+                ),
                   ),
                 ),
               ),
             ),
+                if (!c.selecting) Positioned(top: 0, right: 0, child: _fileMenu(l, f)),
+              ],
+            ),
+          ),
           ),
       ],
+    );
+  }
+
+  final _tileKeys = <String, GlobalKey>{};
+  final _gridScroll = ScrollController();
+  String? _dragLast;
+
+  GlobalKey _tileKey(String id) => _tileKeys.putIfAbsent(id, GlobalKey.new);
+
+  /// Selects the tile under [global] while a press-and-drag is going on, and
+  /// scrolls the grid when the finger nears the top or bottom edge.
+  void _dragSelectAt(Offset global) {
+    for (final e in _tileKeys.entries) {
+      final box = e.value.currentContext?.findRenderObject();
+      if (box is! RenderBox || !box.attached) continue;
+      if (box.size.contains(box.globalToLocal(global)) && e.key != _dragLast) {
+        _dragLast = e.key;
+        if (!c.selection.contains(e.key)) c.toggleSelected(e.key);
+        break;
+      }
+    }
+    if (!_gridScroll.hasClients) return;
+    final top = MediaQuery.paddingOf(context).top + kToolbarHeight + 40;
+    final bottom = MediaQuery.sizeOf(context).height - 140;
+    final pos = _gridScroll.position;
+    if (global.dy < top) {
+      _gridScroll.jumpTo((pos.pixels - 14).clamp(0, pos.maxScrollExtent));
+    } else if (global.dy > bottom) {
+      _gridScroll.jumpTo((pos.pixels + 14).clamp(0, pos.maxScrollExtent));
+    }
+  }
+
+  Widget _folderMenu(AppLocalizations l, Folder f) => PopupMenuButton<String>(
+    key: Key('folder-menu-${f.id}'),
+    onSelected: (v) {
+      if (v == 'rename') _renameFolder(f);
+      if (v == 'remove') _removeFolder(f);
+      if (v == 'share') shareFlow(context, c, folderIds: [f.id]);
+    },
+    itemBuilder: (context) => [
+      if (c.canShare) PopupMenuItem(value: 'share', child: Text(l.shareLabel)),
+      PopupMenuItem(value: 'rename', child: Text(l.renameLabel)),
+      PopupMenuItem(value: 'remove', child: Text(l.removeLabel)),
+    ],
+  );
+
+  /// The ⋮ menu of a file in the grid (same actions as in the list).
+  Widget _fileMenu(AppLocalizations l, FileRecord f) {
+    final trashed = f.trashedAt != null;
+    final missing = f.state == FileState.missing;
+    return PopupMenuButton<String>(
+      key: Key('file-menu-${f.id}'),
+      onSelected: (v) {
+        switch (v) {
+          case 'download':
+            c.download(f);
+          case 'share':
+            shareFlow(context, c, fileIds: [f.id]);
+          case 'link':
+            showLinkShare(context, name: f.name, size: f.size, open: () => c.shareStream(f));
+          case 'rename':
+            _renameFile(f);
+          case 'tag':
+            _addTag([f.id]);
+          case 'select':
+            c.toggleSelected(f.id);
+          case 'trash':
+            c.trashFile(f.id);
+          case 'restore':
+            c.restoreFile(f.id);
+          case 'purge':
+            _purgeOne(f);
+        }
+      },
+      itemBuilder: (context) => trashed
+          ? [
+              PopupMenuItem(value: 'restore', child: Text(l.restoreLabel)),
+              PopupMenuItem(value: 'purge', child: Text(l.deleteForeverLabel)),
+            ]
+          : [
+              if (!missing) PopupMenuItem(value: 'download', child: Text(l.downloadLabel)),
+              if (!missing && c.canShare) PopupMenuItem(value: 'share', child: Text(l.shareLabel)),
+              if (!missing) PopupMenuItem(value: 'link', child: Text(l.linkMenu)),
+              PopupMenuItem(value: 'rename', child: Text(l.renameLabel)),
+              PopupMenuItem(value: 'tag', child: Text(l.addTagLabel)),
+              PopupMenuItem(value: 'select', child: Text(l.selectLabel)),
+              PopupMenuItem(value: 'trash', child: Text(l.trashLabel)),
+            ],
     );
   }
 
@@ -1392,6 +1507,8 @@ class _FilesPageState extends State<FilesPage> {
                         c.download(f);
                       case 'share':
                         shareFlow(context, c, fileIds: [f.id]);
+                      case 'link':
+                        showLinkShare(context, name: f.name, size: f.size, open: () => c.shareStream(f));
                       case 'rename':
                         _renameFile(f);
                       case 'tag':
@@ -1425,6 +1542,11 @@ class _FilesPageState extends State<FilesPage> {
                             PopupMenuItem(
                               value: 'share',
                               child: Text(l.shareLabel),
+                            ),
+                          if (!missing)
+                            PopupMenuItem(
+                              value: 'link',
+                              child: Text(l.linkMenu),
                             ),
                           PopupMenuItem(
                             value: 'rename',

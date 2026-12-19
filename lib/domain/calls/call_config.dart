@@ -36,6 +36,7 @@ Map<String, dynamic>? buildEngineConfig(
   required bool outgoing,
   required List<String> localVersions,
   required int localMaxLayer,
+  bool video = false,
 }) {
   final version = pickVersion(ready.versions, localVersions);
   if (version == null) return null;
@@ -89,6 +90,7 @@ Map<String, dynamic>? buildEngineConfig(
   return <String, dynamic>{
     'version': version,
     'outgoing': outgoing,
+    'video': video,
     'key': base64.encode(ready.encryptionKey),
     'allowP2p': ready.allowP2p,
     'maxLayer': ready.maxLayer < localMaxLayer ? ready.maxLayer : localMaxLayer,

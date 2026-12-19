@@ -31,6 +31,53 @@ abstract interface class CallSession {
   Future<void> stop();
 }
 
+/// One decoded picture from the other side (4 bytes per pixel, R,G,B,A).
+final class RemoteFrame {
+  const RemoteFrame(this.width, this.height, this.rgba);
+  final int width;
+  final int height;
+  final Uint8List rgba;
+}
+
+/// One camera picture in Android YUV_420_888 layout.
+final class CameraFrame {
+  const CameraFrame({
+    required this.y,
+    required this.u,
+    required this.v,
+    required this.yStride,
+    required this.uStride,
+    required this.vStride,
+    required this.uvPixelStride,
+    required this.width,
+    required this.height,
+    required this.rotation,
+  });
+  final Uint8List y;
+  final Uint8List u;
+  final Uint8List v;
+  final int yStride;
+  final int uStride;
+  final int vStride;
+  final int uvPixelStride;
+  final int width;
+  final int height;
+
+  /// Degrees clockwise (0, 90, 180, 270) to turn the picture upright.
+  final int rotation;
+}
+
+/// Extra abilities of a call session that carries video.
+abstract interface class VideoCallSession {
+  Stream<RemoteFrame> get remoteFrames;
+
+  /// The other side's camera: 0 off, 1 paused, 2 on.
+  Stream<int> get remoteVideoState;
+
+  void setVideoEnabled(bool on);
+  void pushFrame(CameraFrame frame);
+}
+
 /// The audio engine (tgcalls, a separate native library). Absent in builds
 /// that were made without it; then voice calls are not offered.
 abstract interface class CallEngine {
@@ -57,6 +104,8 @@ class NoCallEngine implements CallEngine {
 
 typedef _StateCbC = Void Function(Int64, Int32);
 typedef _SignalCbC = Void Function(Int64, Pointer<Uint8>, Int32);
+typedef _VideoCbC = Void Function(Int64, Int32, Int32, Pointer<Uint8>);
+typedef _MediaCbC = Void Function(Int64, Int32, Int32);
 typedef _StartC =
     Pointer<Void> Function(
       Pointer<Utf8>,
@@ -76,9 +125,10 @@ typedef _StartD =
       int,
     );
 
-const _libraryName = 'libcloudora_calls.so';
+String get _libraryName =>
+    Platform.isWindows ? 'cloudora_calls.dll' : 'libcloudora_calls.so';
 
-/// The Android engine: `libcloudora_calls.so` over FFI.
+/// The native engine (`libcloudora_calls.so` / `cloudora_calls.dll`) over FFI.
 class NativeCallEngine implements CallEngine {
   NativeCallEngine._(this._lib, this.protocol);
 
@@ -92,12 +142,11 @@ class NativeCallEngine implements CallEngine {
   /// Loads the library; null when it is not part of this build or cannot be
   /// loaded (wrong phone, missing symbol).
   static NativeCallEngine? tryLoad() {
-    if (!Platform.isAndroid) return null;
+    if (!Platform.isAndroid && !Platform.isWindows) return null;
     try {
       final lib = DynamicLibrary.open(_libraryName);
-      final maxLayer = lib.lookupFunction<Int32 Function(), int Function()>(
-        'cc_max_layer',
-      )();
+      final maxLayer = lib
+          .lookupFunction<Int32 Function(), int Function()>('cc_max_layer')();
       final versions = lib
           .lookupFunction<
             Int32 Function(Pointer<Utf8>, Int32),
@@ -172,7 +221,16 @@ class NativeCallEngine implements CallEngine {
         await outgoing.close();
         throw CallEngineException(message.isEmpty ? 'start failed' : message);
       }
-      return _NativeSession(_lib, handle, states, outgoing, stateCb, signalCb);
+      final session = _NativeSession(
+        _lib,
+        handle,
+        states,
+        outgoing,
+        stateCb,
+        signalCb,
+      );
+      session._initVideo(free);
+      return session;
     } finally {
       calloc.free(json);
       calloc.free(error);
@@ -180,7 +238,7 @@ class NativeCallEngine implements CallEngine {
   }
 }
 
-class _NativeSession implements CallSession {
+class _NativeSession implements CallSession, VideoCallSession {
   _NativeSession(
     this._lib,
     this._handle,
@@ -197,6 +255,75 @@ class _NativeSession implements CallSession {
   final NativeCallable<_StateCbC> _stateCb;
   final NativeCallable<_SignalCbC> _signalCb;
   bool _stopped = false;
+  final _frames = StreamController<RemoteFrame>.broadcast();
+  final _remoteState = StreamController<int>.broadcast();
+  NativeCallable<_VideoCbC>? _videoCb;
+  NativeCallable<_MediaCbC>? _mediaCb;
+
+  @override
+  Stream<RemoteFrame> get remoteFrames => _frames.stream;
+
+  @override
+  Stream<int> get remoteVideoState => _remoteState.stream;
+
+  /// Hooks the video callbacks. Engines built without video lack the symbol;
+  /// calls then stay audio only.
+  void _initVideo(void Function(Pointer<Void>) free) {
+    try {
+      final set = _lib.lookupFunction<
+        Void Function(Pointer<Void>, Pointer<NativeFunction<_VideoCbC>>, Pointer<NativeFunction<_MediaCbC>>),
+        void Function(Pointer<Void>, Pointer<NativeFunction<_VideoCbC>>, Pointer<NativeFunction<_MediaCbC>>)
+      >('cc_set_video_callbacks');
+      final video = NativeCallable<_VideoCbC>.listener((int user, int w, int h, Pointer<Uint8> rgba) {
+        final bytes = Uint8List.fromList(rgba.asTypedList(w * h * 4));
+        free(rgba.cast<Void>());
+        if (!_frames.isClosed) _frames.add(RemoteFrame(w, h, bytes));
+      });
+      final media = NativeCallable<_MediaCbC>.listener((int user, int audio, int videoState) {
+        if (!_remoteState.isClosed) _remoteState.add(videoState);
+      });
+      _videoCb = video;
+      _mediaCb = media;
+      set(_handle, video.nativeFunction, media.nativeFunction);
+    } on Object {
+      // No video in this engine build.
+    }
+  }
+
+  @override
+  void setVideoEnabled(bool on) {
+    if (_stopped) return;
+    try {
+      _lib.lookupFunction<Void Function(Pointer<Void>, Int32), void Function(Pointer<Void>, int)>(
+        'cc_video_enable',
+      )(_handle, on ? 1 : 0);
+    } on Object {
+      // No video in this engine build.
+    }
+  }
+
+  @override
+  void pushFrame(CameraFrame f) {
+    if (_stopped) return;
+    final y = calloc<Uint8>(f.y.length);
+    final u = calloc<Uint8>(f.u.length);
+    final v = calloc<Uint8>(f.v.length);
+    try {
+      y.asTypedList(f.y.length).setAll(0, f.y);
+      u.asTypedList(f.u.length).setAll(0, f.u);
+      v.asTypedList(f.v.length).setAll(0, f.v);
+      _lib.lookupFunction<
+        Void Function(Pointer<Void>, Pointer<Uint8>, Int32, Pointer<Uint8>, Int32, Pointer<Uint8>, Int32, Int32, Int32, Int32, Int32),
+        void Function(Pointer<Void>, Pointer<Uint8>, int, Pointer<Uint8>, int, Pointer<Uint8>, int, int, int, int, int)
+      >('cc_video_push')(_handle, y, f.yStride, u, f.uStride, v, f.vStride, f.uvPixelStride, f.width, f.height, f.rotation);
+    } on Object {
+      // A dropped frame is harmless.
+    } finally {
+      calloc.free(y);
+      calloc.free(u);
+      calloc.free(v);
+    }
+  }
 
   @override
   Stream<EngineState> get states => _states.stream;
@@ -207,11 +334,10 @@ class _NativeSession implements CallSession {
   @override
   void receiveSignaling(Uint8List data) {
     if (_stopped || data.isEmpty) return;
-    final fn = _lib
-        .lookupFunction<
-          Void Function(Pointer<Void>, Pointer<Uint8>, Int32),
-          void Function(Pointer<Void>, Pointer<Uint8>, int)
-        >('cc_signal_in');
+    final fn = _lib.lookupFunction<
+      Void Function(Pointer<Void>, Pointer<Uint8>, Int32),
+      void Function(Pointer<Void>, Pointer<Uint8>, int)
+    >('cc_signal_in');
     final buffer = calloc<Uint8>(data.length);
     try {
       buffer.asTypedList(data.length).setAll(0, data);
@@ -224,10 +350,11 @@ class _NativeSession implements CallSession {
   @override
   void setMuted(bool muted) {
     if (_stopped) return;
-    _lib.lookupFunction<
-      Void Function(Pointer<Void>, Int32),
-      void Function(Pointer<Void>, int)
-    >('cc_set_mute')(_handle, muted ? 1 : 0);
+    _lib
+        .lookupFunction<
+          Void Function(Pointer<Void>, Int32),
+          void Function(Pointer<Void>, int)
+        >('cc_set_mute')(_handle, muted ? 1 : 0);
   }
 
   @override
@@ -238,13 +365,18 @@ class _NativeSession implements CallSession {
     // Stopping waits for the engine's threads: keep it off the UI isolate.
     await Isolate.run(() {
       final lib = DynamicLibrary.open(_libraryName);
-      lib.lookupFunction<
-        Void Function(Pointer<Void>),
-        void Function(Pointer<Void>)
-      >('cc_stop')(Pointer<Void>.fromAddress(address));
+      lib
+          .lookupFunction<
+            Void Function(Pointer<Void>),
+            void Function(Pointer<Void>)
+          >('cc_stop')(Pointer<Void>.fromAddress(address));
     });
     _stateCb.close();
     _signalCb.close();
+    _videoCb?.close();
+    _mediaCb?.close();
+    await _frames.close();
+    await _remoteState.close();
     await _states.close();
     await _outgoing.close();
   }

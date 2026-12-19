@@ -16,12 +16,17 @@ class BackupRunner extends ChangeNotifier with WidgetsBindingObserver {
     required this.platform,
     required this.service,
     this.interval = const Duration(minutes: 10),
+    this.keepAlive,
   });
 
   final BackupStore store;
   final BackupPlatform platform;
   final BackupService service;
   final Duration interval;
+
+  /// Keeps the app running in the background while backup is on (Android
+  /// foreground service). Null = not offered.
+  final Future<void> Function(bool on)? keepAlive;
 
   BackupConfig config = const BackupConfig();
   BackupReport last = BackupReport.idle;
@@ -37,6 +42,7 @@ class BackupRunner extends ChangeNotifier with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _timer = Timer.periodic(interval, (_) => unawaited(runNow()));
     _notify();
+    unawaited(keepAlive?.call(config.enabled));
     unawaited(runNow());
   }
 
@@ -56,6 +62,7 @@ class BackupRunner extends ChangeNotifier with WidgetsBindingObserver {
     config = config.copyWith(enabled: on);
     await store.saveConfig(config);
     _notify();
+    unawaited(keepAlive?.call(on));
     if (on) unawaited(runNow());
   }
 
@@ -103,6 +110,7 @@ class BackupRunner extends ChangeNotifier with WidgetsBindingObserver {
   void dispose() {
     _disposed = true;
     _timer?.cancel();
+    unawaited(keepAlive?.call(false));
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }

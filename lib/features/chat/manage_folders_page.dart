@@ -5,15 +5,15 @@ import 'package:flutter/material.dart';
 import '../../domain/chat/chat_gateway.dart';
 import '../../domain/chat/chat_models.dart';
 import '../../l10n/app_localizations.dart';
+import 'chat_list_controller.dart';
 
 /// Create, rename and delete the user's Telegram chat folders. Folders belong
 /// to the Telegram account, so the official apps show the same ones.
 class ManageFoldersPage extends StatefulWidget {
-  const ManageFoldersPage({
-    super.key,
-    required this.gateway,
-    required this.chats,
-  });
+  const ManageFoldersPage({super.key, required this.gateway, required this.chats, this.controller});
+
+  /// Owns the folders kept on this device only; null hides that section.
+  final ChatListController? controller;
 
   final ChatGateway gateway;
 
@@ -32,8 +32,7 @@ class _ManageFoldersPageState extends State<ManageFoldersPage> {
   void initState() {
     super.initState();
     _sub = widget.gateway.events.listen((e) {
-      if (e is ChatFoldersChanged && mounted)
-        setState(() => _folders = e.folders);
+      if (e is ChatFoldersChanged && mounted) setState(() => _folders = e.folders);
     });
   }
 
@@ -68,10 +67,7 @@ class _ManageFoldersPageState extends State<ManageFoldersPage> {
           maxLength: 12,
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(l.cancel),
-          ),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
           FilledButton(
             key: const Key('folder-name-save'),
             onPressed: () => Navigator.pop(context, c.text.trim()),
@@ -96,6 +92,17 @@ class _ManageFoldersPageState extends State<ManageFoldersPage> {
     await _run(() => widget.gateway.createFolder(title, ids));
   }
 
+  Future<void> _createLocal() async {
+    final c = widget.controller;
+    if (c == null) return;
+    final title = await _askTitle('');
+    if (title == null || !mounted) return;
+    final ids = await _pickChats();
+    if (ids == null) return;
+    c.createLocalFolder(title, ids);
+    setState(() {});
+  }
+
   Future<void> _delete(ChatFolder f) async {
     final l = AppLocalizations.of(context);
     final ok = await showDialog<bool>(
@@ -104,10 +111,7 @@ class _ManageFoldersPageState extends State<ManageFoldersPage> {
         title: Text(l.folderDeleteTitle(f.title)),
         content: Text(l.folderDeleteBody),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l.cancel),
-          ),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.cancel)),
           FilledButton(
             key: const Key('folder-delete-confirm'),
             onPressed: () => Navigator.pop(context, true),
@@ -123,14 +127,25 @@ class _ManageFoldersPageState extends State<ManageFoldersPage> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(l.foldersManage)),
+      appBar: AppBar(
+        title: Text(l.foldersManage),
+        actions: [
+          if (widget.controller != null)
+            IconButton(
+              key: const Key('folder-create-local'),
+              tooltip: l.folderCreateLocal,
+              icon: const Icon(Icons.phone_android),
+              onPressed: _createLocal,
+            ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('folder-create'),
         onPressed: _create,
         icon: const Icon(Icons.create_new_folder_outlined),
         label: Text(l.folderCreate),
       ),
-      body: _folders.isEmpty
+      body: _folders.isEmpty && (widget.controller?.localFolders.isEmpty ?? true)
           ? Center(child: Text(l.foldersEmpty))
           : ListView(
               children: [
@@ -149,9 +164,7 @@ class _ManageFoldersPageState extends State<ManageFoldersPage> {
                           onPressed: () async {
                             final t = await _askTitle(f.title);
                             if (t != null) {
-                              await _run(
-                                () => widget.gateway.renameFolder(f.id, t),
-                              );
+                              await _run(() => widget.gateway.renameFolder(f.id, t));
                             }
                           },
                         ),
@@ -164,6 +177,45 @@ class _ManageFoldersPageState extends State<ManageFoldersPage> {
                       ],
                     ),
                   ),
+                if (widget.controller case final c? when c.localFolders.isNotEmpty) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                    child: Text(l.foldersLocalHeader, style: Theme.of(context).textTheme.labelLarge),
+                  ),
+                  for (final f in c.localFolders)
+                    ListTile(
+                      key: Key('manage-folder-${f.id}'),
+                      leading: const Icon(Icons.phone_android),
+                      title: Text(f.title),
+                      subtitle: Text(l.foldersLocalCount(f.chatIds.length)),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            key: Key('folder-rename-${f.id}'),
+                            tooltip: l.groupRename,
+                            icon: const Icon(Icons.edit_outlined),
+                            onPressed: () async {
+                              final t = await _askTitle(f.title);
+                              if (t != null) {
+                                c.renameLocalFolder(f.id, t);
+                                setState(() {});
+                              }
+                            },
+                          ),
+                          IconButton(
+                            key: Key('folder-delete-${f.id}'),
+                            tooltip: l.folderDelete,
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () {
+                              c.deleteLocalFolder(f.id);
+                              setState(() {});
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
                 const SizedBox(height: 80),
               ],
             ),
@@ -198,18 +250,13 @@ class _ChatChooserState extends State<_ChatChooser> {
                 key: Key('folder-chat-${c.id}'),
                 value: _picked.contains(c.id),
                 title: Text(c.title),
-                onChanged: (v) => setState(
-                  () => v == true ? _picked.add(c.id) : _picked.remove(c.id),
-                ),
+                onChanged: (v) => setState(() => v == true ? _picked.add(c.id) : _picked.remove(c.id)),
               ),
           ],
         ),
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l.cancel),
-        ),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
         FilledButton(
           key: const Key('folder-chats-done'),
           onPressed: () => Navigator.pop(context, _picked.toList()),

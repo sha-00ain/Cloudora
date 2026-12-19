@@ -11,6 +11,9 @@ on:
       edition:
         type: string
         default: drive
+      with_calls:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       edition:
@@ -23,6 +26,12 @@ on:
           Embed the APP_API_ID / APP_API_HASH repository secrets so
           sign-in works. ONLY use in a PRIVATE repository: anyone who can
           download the artifact can extract the api_hash.
+        type: boolean
+        default: false
+      with_calls:
+        description: >-
+          Also build the native call engine (cloudora_calls.dll) into the
+          full edition (slow, experimental; see docs/CALLS.md).
         type: boolean
         default: false
 
@@ -64,6 +73,28 @@ jobs:
       - name: Show native build info
         shell: pwsh
         run: Get-Content native/out/windows-x64/BUILD_INFO.txt, native/out/windows-x64/SHA256SUMS
+
+      - name: Cache call engine build
+        if: inputs.with_calls
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            native/src/calls-windows
+            native/out/calls-windows
+          key: calls-windows-${{ hashFiles('native/pins.env', 'scripts/native/build_calls_windows.ps1', 'native/calls/**') }}
+
+      - name: Build call engine (cloudora_calls.dll)
+        if: inputs.with_calls
+        shell: pwsh
+        run: ./scripts/native/build_calls_windows.ps1
+
+      - name: Upload call engine library
+        if: inputs.with_calls
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: cloudora-calls-engine-windows-x64
+          path: native/out/calls-windows
+          if-no-files-found: error
 
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:

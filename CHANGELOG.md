@@ -1,5 +1,42 @@
 # Changelog
 
+### Phase 35l - group voice chats, Windows call engine, message links, feature-parity audit
+
+- Group / voice chats (group and channel menu "Voice chat"): join a running voice chat or start one (admin), mute / unmute, speaker, participant list with speaking ring. Audio via tgcalls `GroupInstanceCustomImpl` (`native/calls/cloudora_group.cpp`, C API `cg_*`) and TDLib `joinVideoChat`. Written but not compiled or run.
+- Windows native calls: `scripts/native/build_calls_windows.ps1`, CMake Windows branch, WASAPI audio, `with_calls` input on the Windows workflow, `cloudora_calls.dll` bundled when built. Windows can receive video but not send camera video.
+- Message menu: copy link to message (TDLib `getMessageLink`).
+- Group video (camera, receive), group screen sharing (Android MediaProjection service, Windows GDI grabber), RTMP live-stream key dialog (channel/group menu). Native additions in `native/calls/group_video.h`, `screen_win.h`, `cloudora_group.cpp`; Android `ScreenShareService.kt` + `cloudora/screen` channel.
+- Quick replies (settings page, send from a chat, used by Business greeting/away), Saved Messages topics, boosts page (level, boost, link, boosters), Stars balance/history, gifts (send, received), Business (hours, location, greeting, away) - all over TDLib via `TelegramExtrasGateway`; Telegram's refusal (Premium/Business needed) is shown as is.
+- New tests: group call controller (incl. video channels, screen, camera rejoin), TDLib group call gateway, TDLib extras gateway, extras pages.
+- New `docs/TELEGRAM_FEATURE_PARITY.md`: honest per-feature status against official Telegram and the alternative clients. `docs/CALLS.md` rewritten.
+
+### Phase 35j - share links, in-app Telegram links, app icons, fast scrollbar, video-call alternative
+
+- Browser download links (LAN/hotspot/port-forward) for Drive files and chat media; app must stay open. Menu: file menus, preview bar, chat message menu; "Shared links" page from the profile card.
+- t.me / tg:// links in chat open inside the app: open chat, or join / request to join.
+- Multiple launcher icons (Android activity-aliases) + picker in Appearance.
+- Google-Photos-style draggable scrollbar with date bubble in Gallery; scrubber in Drive grid and list.
+- Video/group call alternative: private Jitsi room link sent to the chat.
+- Share links reach the whole internet: pure-Dart `bore` tunnel (own relay optional), Cloudflare quick tunnel on Windows, or an own public address/port. One source per link, many parallel downloads and ranges, every file type (document, photo, video, audio, voice, animation) and split `.partNNN` uploads joined into one download.
+- Native 1:1 video calls: tgcalls video in `native/calls` (camera frames pushed from Dart, remote frames converted to RGBA), `camera` plugin on Android, video call button and camera/flip controls. Not compiled or run here.
+- Background backup: Android foreground service (`BackupService.kt`, data-sync) and Windows tray + start with Windows.
+- Local chat folders (device only, unlimited, ids < 0) next to Telegram's folders.
+- Message details (IDs, date, sender, file) in the message menu.
+
+### Phase 35i - accounts, themes, Drive fixes, Vault, Telegram settings parity (both editions unless noted)
+- **Accounts**: remove an account (long-press or the remove button); the same phone number cannot be added twice; every sign-in step has a back button that returns to the current account.
+- **Downloads** survive closing the app (queue saved to `downloads_queue.json`, unfinished ones restart). Snackbars follow the theme.
+- **Info panel** in the file preview opens under the info icon (top right); delete button in the preview.
+- **Drive**: grid view has per-item menus (delete, share, rename...); swipe left/right in the viewer to change file; press-and-drag to select many files (Drive and Gallery, auto-scrolls at the edges); category cards show the full name; messaging-only switches removed from Drive's Privacy & Security.
+- **Floating pill navigation bar** (Chats / Contacts / Settings / Profile, and Gallery / Drive / Profile).
+- **Vault** (Profile): hide Drive files and Gallery photos separately; hidden items leave every list and show only in the Vault; the app passcode is asked when set.
+- **Support** button inside Profile.
+- **Theme presets**: Standard, Telegram, Anime, Aesthetic, Hacker, Glass.
+- **Admin permission editing**: switches and custom title per administrator.
+- **Telegram settings parity**: Chat Settings (text size, corners, list lines, swipe gesture, send with Enter, media and sound switches, units), Power Saving, Notifications page, Translate messages with language list, Privacy additions (voice messages, auto-delete default, account self-destruct, clear payment info, delete synced contacts, suggest frequent contacts, secret-chat options).
+- Wired to behaviour: text size, corners, list lines, swipe gesture, send with Enter, smooth transitions. The other new switches are stored on the device only.
+- Not built: anti-recall, protected-content bypass, spoofed Premium, video/group calls, passkeys, Windows background backup (see docs).
+
 ## 0.9.0 (release candidate) - Phases 21 to 31 in one release
 
 ### Added - Aethryon Labs welcome, About, Support and Feedback

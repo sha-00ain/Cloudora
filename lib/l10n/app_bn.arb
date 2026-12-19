@@ -977,7 +977,13 @@
   "chatPoll": "পোল",
   "pollQuestion": "প্রশ্ন",
   "pollOption": "বিকল্প {n}",
-  "@pollOption": {"placeholders": {"n": {"type": "int"}}},
+  "@pollOption": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "pollAddOption": "বিকল্প যোগ করুন",
   "pollAnonymous": "নামহীন ভোট",
   "pollMultiple": "একাধিক উত্তর অনুমোদন",
@@ -990,11 +996,23 @@
   "repeatDaily": "প্রতিদিন",
   "repeatWeekly": "প্রতি সপ্তাহে",
   "repeatCount": "মোট {count} বার",
-  "@repeatCount": {"placeholders": {"count": {"type": "int"}}},
+  "@repeatCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "repeatNote": "টেলিগ্রামে পুনরাবৃত্তির সুবিধা নেই, তাই Cloudora প্রতিটি কপি আলাদাভাবে নির্ধারণ করে। নির্ধারিত তালিকা থেকে মুছে ফেলতে পারবেন।",
   "repeatNeedsText": "আগে বার্তা লিখুন, তারপর পুনরাবৃত্তি বেছে নিন।",
   "repeatScheduledOk": "{count}টি বার্তা নির্ধারিত হয়েছে",
-  "@repeatScheduledOk": {"placeholders": {"count": {"type": "int"}}},
+  "@repeatScheduledOk": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "scopeTitle": "চ্যাটের ধরন অনুযায়ী নোটিফিকেশন",
   "scopePrivate": "ব্যক্তিগত চ্যাট",
   "scopeGroups": "গ্রুপ",
@@ -1003,18 +1021,42 @@
   "groupInfo": "গ্রুপের তথ্য",
   "groupLoadFailed": "তথ্য লোড করা যায়নি।",
   "groupMemberCount": "{count} জন সদস্য",
-  "@groupMemberCount": {"placeholders": {"count": {"type": "int"}}},
+  "@groupMemberCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "groupRename": "নাম পরিবর্তন",
   "groupDescription": "বিবরণ",
   "groupNoDescription": "কোনো বিবরণ নেই",
   "slowModeTitle": "স্লো মোড",
   "slowModeOff": "বন্ধ",
   "slowModeSeconds": "{seconds} সেকেন্ড",
-  "@slowModeSeconds": {"placeholders": {"seconds": {"type": "int"}}},
+  "@slowModeSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "slowModeMinutes": "{minutes} মিনিট",
-  "@slowModeMinutes": {"placeholders": {"minutes": {"type": "int"}}},
+  "@slowModeMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "slowModeHours": "{hours} ঘণ্টা",
-  "@slowModeHours": {"placeholders": {"hours": {"type": "int"}}},
+  "@slowModeHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
   "inviteLinkCreate": "আমন্ত্রণ লিংক তৈরি",
   "inviteLinkCopied": "আমন্ত্রণ লিংক কপি হয়েছে",
   "leaveChat": "ছেড়ে যান",
@@ -1079,7 +1121,13 @@
   "folderPickChats": "এই ফোল্ডারের চ্যাট",
   "folderDelete": "মুছুন",
   "folderDeleteTitle": "\"{name}\" ফোল্ডার মুছবেন?",
-  "@folderDeleteTitle": {"placeholders": {"name": {"type": "String"}}},
+  "@folderDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "folderDeleteBody": "চ্যাট থেকে যাবে; শুধু ফোল্ডার মুছবে, আপনার সব টেলিগ্রাম অ্যাপে।",
   "permissionsTitle": "সদস্যরা কী করতে পারবে",
   "permSendMessages": "বার্তা পাঠানো",
@@ -1109,7 +1157,13 @@
   "disappearingNote": "শুধু এক-এক চ্যাটে। প্রাপক একবার বা কয়েক সেকেন্ড দেখতে পারবেন।",
   "disappearOnce": "একবার দেখা",
   "disappearSeconds": "{seconds} সেকেন্ড",
-  "@disappearSeconds": {"placeholders": {"seconds": {"type": "int"}}},
+  "@disappearSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "callIncoming": "ইনকামিং কল",
   "callOutgoing": "কল করা হচ্ছে…",
   "callConnecting": "সংযোগ হচ্ছে…",
@@ -1130,7 +1184,13 @@
   "callNoticeVersion": "এই কলের জন্য অ্যাপের চেয়ে নতুন কল ইঞ্জিন লাগে।",
   "callNoticeEngine": "কলের সংযোগ ব্যর্থ হয়েছে।",
   "chatCallVoice": "ভয়েস কল",
-  "@callEmojiNote": {"placeholders": {"name": {"type": "String"}}},
+  "@callEmojiNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "firstRunTitle": "স্বাগতম!",
   "firstRunThanks": "আমাদের অ্যাপ বেছে নেওয়ার জন্য ধন্যবাদ",
   "firstRunBody": "আপনাকে পেয়ে আমরা আনন্দিত! আশা করি অ্যাপটি আপনার কাজে লাগবে। আপনার অভিজ্ঞতা আমাদের কাছে গুরুত্বপূর্ণ; অ্যাপটি ঘুরে দেখার পর আপনার মতামত শুনতে পেলে ভালো লাগবে।",
@@ -1177,7 +1237,13 @@
   "contactLastMonth": "এক মাসের মধ্যে সক্রিয় ছিল",
   "contactLongAgo": "অনেক আগে সক্রিয় ছিল",
   "contactLastSeen": "শেষ সক্রিয় {time}",
-  "@contactLastSeen": {"placeholders": {"time": {"type": "String"}}},
+  "@contactLastSeen": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "contactLoadFailed": "এই কন্টাক্ট লোড করা যায়নি।",
   "downloadsTitle": "ডাউনলোড",
   "downloadsEmpty": "এখনও কিছু ডাউনলোড হয়নি।",
@@ -1185,7 +1251,16 @@
   "downloadAction": "ডাউনলোড",
   "downloadStarted": "ডাউনলোড শুরু হয়েছে",
   "downloadProgress": "{total}-এর মধ্যে {done}",
-  "@downloadProgress": {"placeholders": {"done": {"type": "String"}, "total": {"type": "String"}}},
+  "@downloadProgress": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "downloadCancel": "বাতিল",
   "downloadCancelled": "বাতিল হয়েছে",
   "downloadFailed": "ডাউনলোড ব্যর্থ",
@@ -1194,7 +1269,13 @@
   "downloadSaveCopy": "ডাউনলোডসে সেভ করুন",
   "downloadSaveFailed": "কপি সেভ করা যায়নি।",
   "downloadSavedTo": "{path}-এ সেভ হয়েছে",
-  "@downloadSavedTo": {"placeholders": {"path": {"type": "String"}}},
+  "@downloadSavedTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "folderScrollLeft": "ফোল্ডার বামে সরান",
   "folderScrollRight": "ফোল্ডার ডানে সরান",
   "sharedMediaTitle": "শেয়ার করা মিডিয়া",
@@ -1240,9 +1321,21 @@
   "chatDeleteForMe": "আমার জন্য মুছুন",
   "chatDeleteOnlyMeBody": "বার্তাটি শুধু আপনার অ্যাকাউন্ট থেকে মুছবে।",
   "chatDeleteManyTitle": "{count}টি বার্তা মুছবেন?",
-  "@chatDeleteManyTitle": {"placeholders": {"count": {"type": "int"}}},
+  "@chatDeleteManyTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "chatSelectedCount": "{count}টি বাছাই করা",
-  "@chatSelectedCount": {"placeholders": {"count": {"type": "int"}}},
+  "@chatSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "actionTyping": "লিখছে…",
   "actionRecordingVoice": "ভয়েস মেসেজ রেকর্ড করছে…",
   "actionRecordingVideo": "ভিডিও রেকর্ড করছে…",
@@ -1251,7 +1344,13 @@
   "chatEdited": "সম্পাদিত",
   "chatForwardedMark": "ফরোয়ার্ড করা বার্তা",
   "chatForwardedFrom": "{name} থেকে ফরোয়ার্ড",
-  "@chatForwardedFrom": {"placeholders": {"name": {"type": "String"}}},
+  "@chatForwardedFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "chatJumpLatest": "সর্বশেষ বার্তায় যান",
   "chatPinned": "পিন করা বার্তা",
   "ghostNoRead": "পড়ার রসিদ পাঠাবেন না",
@@ -1298,9 +1397,21 @@
   "proxyLinkNote": "শুধু টেলিগ্রাম প্রক্সি লিংক (MTProto বা SOCKS5)। VMess ও Shadowsocks সমর্থিত নয়।",
   "proxyLinkInvalid": "এটি টেলিগ্রাম প্রক্সি লিংক নয়।",
   "stickerBackupCopied": "{count}টি স্টিকার সেট কপি হয়েছে।",
-  "@stickerBackupCopied": {"placeholders": {"count": {"type": "int"}}},
+  "@stickerBackupCopied": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "stickerRestored": "{count}টি স্টিকার সেট ইনস্টল হয়েছে।",
-  "@stickerRestored": {"placeholders": {"count": {"type": "int"}}},
+  "@stickerRestored": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "autoTranslate": "বার্তা নিজে থেকে অনুবাদ",
   "autoTranslateNote": "আসা বার্তার নিচে অ্যাপের ভাষায় অনুবাদ দেখায়।",
   "doubleTapReply": "ডাবল-ট্যাপে রিপ্লাই",
@@ -1318,13 +1429,418 @@
   "joinPartsFailed": "টুকরো জোড়া যায়নি। সব টুকরো বাছা হয়েছে কিনা দেখুন।",
   "joinPartsBadNames": "এই ফাইলগুলো একই ফাইলের টুকরো নয়।",
   "statsLoaded": "লোড হওয়া বার্তা: {count}",
-  "@statsLoaded": {"placeholders": {"count": {"type": "int"}}},
+  "@statsLoaded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "statsMine": "আপনার পাঠানো: {count}",
-  "@statsMine": {"placeholders": {"count": {"type": "int"}}},
+  "@statsMine": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "statsTheirs": "পাওয়া: {count}",
-  "@statsTheirs": {"placeholders": {"count": {"type": "int"}}},
+  "@statsTheirs": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "statsMedia": "ফাইল/মিডিয়াসহ: {count}",
-  "@statsMedia": {"placeholders": {"count": {"type": "int"}}},
+  "@statsMedia": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "statsWords": "শব্দ: {count}",
-  "@statsWords": {"placeholders": {"count": {"type": "int"}}}
+  "@statsWords": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "accountRemove": "অ্যাকাউন্ট সরান",
+  "accountRemoveTitle": "এই অ্যাকাউন্ট সরাবেন?",
+  "accountRemoveBody": "অ্যাকাউন্টটি এই অ্যাপ থেকে সাইন-আউট হবে এবং এই ডিভাইসের ফাইল মুছে যাবে। আপনার Telegram-এর ডাটা অক্ষত থাকবে।",
+  "accountBack": "আমার অ্যাকাউন্টে ফিরে যান",
+  "accountDuplicate": "এই অ্যাকাউন্ট আগেই যোগ করা আছে। সেটিতে চলে গেছি।",
+  "selectLabel": "বাছুন",
+  "themePresetTitle": "লুক",
+  "presetStandard": "Cloudora",
+  "presetTelegram": "টেলিগ্রাম ক্লাসিক",
+  "presetAnime": "অ্যানিমে",
+  "presetAesthetic": "অ্যাস্থেটিক",
+  "presetHacker": "হ্যাকার",
+  "presetGlass": "গ্লাস",
+  "adminRightsTitle": "অ্যাডমিনের অধিকার",
+  "adminCustomTitle": "কাস্টম উপাধি",
+  "adminDeleteMessages": "বার্তা মোছা",
+  "adminRestrictMembers": "সদস্য নিষিদ্ধ ও সীমাবদ্ধ করা",
+  "adminManageVideoChats": "ভিডিও চ্যাট পরিচালনা",
+  "adminAddAdmins": "নতুন অ্যাডমিন যোগ",
+  "adminAnonymous": "বেনামে থাকা",
+  "adminEditRights": "অ্যাডমিনের অধিকার বদলান",
+  "vaultTitle": "ভল্ট",
+  "vaultEnterPasscode": "আপনার পাসকোড দিন",
+  "vaultWrongPasscode": "পাসকোড ভুল",
+  "vaultOpen": "খুলুন",
+  "vaultIntro": "লুকানো আইটেম Drive ও Gallery থেকে সরে শুধু এখানে দেখা যাবে। মুছে যায় না।",
+  "vaultDriveTitle": "Drive ভল্ট",
+  "vaultGalleryTitle": "Gallery ভল্ট",
+  "vaultCount": "{count}টি লুকানো",
+  "@vaultCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vaultEmpty": "এখনো কিছু লুকানো নেই",
+  "vaultUnhide": "আবার দেখান",
+  "vaultHideTooltip": "ভল্টে লুকান",
+  "vaultProfileHint": "ফাইল ও ছবি লুকান — Drive ও Gallery আলাদা",
+  "csTitle": "চ্যাট সেটিংস",
+  "csHint": "লেখার আকার, কোণা, চ্যাট তালিকা, মিডিয়া",
+  "csMessageText": "বার্তার লেখা",
+  "csTextSize": "বার্তার লেখার আকার",
+  "csCorners": "বার্তার কোণা",
+  "csWallpaperAndTheme": "ওয়ালপেপার ও রঙের থিম",
+  "csWallpaperAndThemeHint": "থিম, অ্যাকসেন্ট, ব্যাকগ্রাউন্ড, ফন্ট",
+  "csChatList": "চ্যাট তালিকা",
+  "csListView": "চ্যাট তালিকার ধরন",
+  "csTwoLines": "দুই লাইন",
+  "csThreeLines": "তিন লাইন",
+  "csSwipeGesture": "চ্যাট তালিকার সোয়াইপ",
+  "csSwipeArchive": "আর্কাইভ",
+  "csSwipePin": "পিন",
+  "csSwipeMute": "মিউট",
+  "csSwipeRead": "পড়া / না-পড়া",
+  "csSwipeDelete": "মুছুন",
+  "csSwipeFolder": "ফোল্ডার বদলান",
+  "csAutoNight": "অটো-নাইট মোড",
+  "csAutoNightHint": "সিস্টেমের আলো/অন্ধকার সেটিং অনুসরণ করবে",
+  "csInAppBrowser": "অ্যাপের ভেতরের ব্রাউজার",
+  "csInAppBrowserHint": "বাইরের লিংক অ্যাপের ভেতরেই খুলবে",
+  "csAnimationsHint": "চার্জ বাঁচাতে অ্যানিমেশন কমান",
+  "csMediaSound": "মিডিয়া ও সাউন্ড",
+  "csTapNext": "পরের মিডিয়া দেখতে ট্যাপ",
+  "csTapNextHint": "মিডিয়া দেখার সময় স্ক্রিনের কিনারায় ট্যাপ করলে পরেরটি আসবে",
+  "csRaiseListen": "কানে তুলে শুনুন",
+  "csRaiseListenHint": "ফোন কানে তুললে সাউন্ড ইয়ারপিসে যাবে",
+  "csRaiseSpeak": "কানে তুলে বলুন",
+  "csRaiseSpeakHint": "ফোন কানে তুললে ভয়েস মেসেজ রেকর্ড হবে",
+  "csPauseRecord": "রেকর্ড করার সময় মিউজিক থামান",
+  "csPauseRecordHint": "ভিডিও মেসেজ রেকর্ড শুরুতে মিউজিক থামবে",
+  "csPausePlay": "মিডিয়া চালানোর সময় মিউজিক থামান",
+  "csOther": "অন্যান্য সেটিংস",
+  "csDirectShare": "ডাইরেক্ট শেয়ার",
+  "csDirectShareHint": "অ্যান্ড্রয়েড শেয়ার মেনুতে সাম্প্রতিক চ্যাট দেখান",
+  "csSendEnter": "Enter দিয়ে পাঠান",
+  "csUnits": "দূরত্বের একক",
+  "csUnitsAuto": "স্বয়ংক্রিয়",
+  "csUnitsKm": "কিলোমিটার",
+  "csUnitsMiles": "মাইল",
+  "psTitle": "পাওয়ার সেভিং",
+  "psHint": "কম চার্জে বিদ্যুৎ খরচ কমান",
+  "psMode": "পাওয়ার সেভিং মোড",
+  "psOff": "বন্ধ",
+  "psOn": "চালু",
+  "psBelow": "{count}%-এর নিচে নামলে",
+  "@psBelow": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "psModeHint": "ব্যাটারি কম হলে স্বয়ংক্রিয়ভাবে বিদ্যুৎ খরচ ও অ্যানিমেশন কমাবে।",
+  "psOptions": "পাওয়ার সেভিং অপশন",
+  "psStickers": "অ্যানিমেটেড স্টিকার",
+  "psEmoji": "অ্যানিমেটেড ইমোজি",
+  "psEffects": "চ্যাটে ইফেক্ট",
+  "psCalls": "কলে অ্যানিমেশন",
+  "psVideo": "ভিডিও অটোপ্লে",
+  "psGif": "GIF অটোপ্লে",
+  "psParticles": "পার্টিকেল",
+  "psSmooth": "স্মুথ ট্রানজিশন চালু",
+  "psSmoothHint": "অ্যাপের বিভিন্ন অংশের মাঝের অ্যানিমেটেড ট্রানজিশন বন্ধ করতে পারেন।",
+  "ntHint": "সাউন্ড, কল, ব্যাজ",
+  "ntShowFrom": "যাদের থেকে নোটিফিকেশন",
+  "ntAllAccounts": "সব অ্যাকাউন্ট",
+  "ntAllAccountsHint": "শুধু এখন ব্যবহৃত অ্যাকাউন্টের নোটিফিকেশন চাইলে এটি বন্ধ করুন।",
+  "ntForChats": "চ্যাটের নোটিফিকেশন",
+  "ntForChatsHint": "ব্যক্তিগত চ্যাট, গ্রুপ, চ্যানেল, স্টোরি, রিয়্যাকশন",
+  "ntCalls": "কল",
+  "ntVibrate": "ভাইব্রেট",
+  "ntDefault": "ডিফল্ট",
+  "ntShort": "ছোট",
+  "ntLong": "লম্বা",
+  "ntOff": "বন্ধ",
+  "ntRingtone": "রিংটোন",
+  "ntBadge": "ব্যাজ কাউন্টার",
+  "ntShowBadge": "ব্যাজ আইকন দেখান",
+  "ntIncludeMuted": "মিউট চ্যাট ধরুন",
+  "ntCountUnread": "না-পড়া বার্তা গুনুন",
+  "ntInApp": "অ্যাপের ভেতরের নোটিফিকেশন",
+  "ntInSounds": "অ্যাপের ভেতরে সাউন্ড",
+  "ntInVibrate": "অ্যাপের ভেতরে ভাইব্রেট",
+  "ntInPreview": "অ্যাপের ভেতরে প্রিভিউ",
+  "ntChatSounds": "চ্যাটের ভেতরে সাউন্ড",
+  "ntPopup": "স্ক্রিনে পপ-আপ",
+  "ntPopupHint": "অ্যাপে থাকার সময় পপ-আপ নোটিফিকেশন দেখান।",
+  "ntEvents": "ইভেন্ট",
+  "ntContactJoined": "কন্টাক্ট টেলিগ্রামে যোগ দিয়েছে",
+  "ntPinned": "পিন করা বার্তা",
+  "ntKeepAlive": "কিপ-অ্যালাইভ সার্ভিস",
+  "ntKeepAliveHint": "বন্ধ হলে অ্যাপ আবার চালু হবে। নির্ভরযোগ্য নোটিফিকেশনের জন্য চালু রাখুন।",
+  "ntBackground": "ব্যাকগ্রাউন্ড সংযোগ",
+  "ntBackgroundHint": "নির্ভরযোগ্য নোটিফিকেশনের জন্য টেলিগ্রামের সাথে কম-চাপের ব্যাকগ্রাউন্ড সংযোগ রাখুন।",
+  "ntRepeat": "নোটিফিকেশন পুনরাবৃত্তি",
+  "ntMinutes": "{count} মিনিট",
+  "@ntMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ntReset": "রিসেট",
+  "ntResetAll": "সব নোটিফিকেশন রিসেট",
+  "ntResetAllHint": "কন্টাক্ট, গ্রুপ ও চ্যানেলের সব কাস্টম নোটিফিকেশন সেটিং বাতিল হবে।",
+  "ntResetDone": "নোটিফিকেশন সেটিং রিসেট হয়েছে",
+  "trTitle": "বার্তা অনুবাদ",
+  "trButton": "অনুবাদ বাটন দেখান",
+  "trEntire": "পুরো চ্যাট অনুবাদ",
+  "trHint": "টেক্সট বার্তায় একবার ট্যাপ করলে অনুবাদ বাটন আসবে।",
+  "trSearch": "ভাষা খুঁজুন",
+  "trRowHint": "অনুবাদ বাটন ও লক্ষ্য ভাষা",
+  "atMonths": "{count} মাস",
+  "@atMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "atConfirm": "নিশ্চিত করুন",
+  "atFailed": "হয়নি। আবার চেষ্টা করুন।",
+  "atDone": "হয়ে গেছে",
+  "atAutoDeleteTitle": "বার্তা অটো-ডিলিট",
+  "atAutoDelete": "নতুন চ্যাটের ডিফল্ট টাইমার",
+  "atApplyAutoDelete": "এই টাইমার প্রয়োগ করুন",
+  "atDeleteAccount": "আমার অ্যাকাউন্ট মুছুন",
+  "atIfAway": "অনুপস্থিত থাকলে",
+  "atIfAwayHint": "এই সময়ের মধ্যে অন্তত একবার অনলাইনে না এলে আপনার অ্যাকাউন্ট সব বার্তা ও কন্টাক্টসহ মুছে যাবে।",
+  "atBots": "বট ও ওয়েবসাইট",
+  "atClearPayment": "পেমেন্ট ও শিপিং তথ্য মুছুন",
+  "atClearPaymentHint": "সংরক্ষিত পেমেন্ট ও শিপিং তথ্য ভুলে যাওয়া হবে।",
+  "atContacts": "কন্টাক্ট",
+  "atDeleteSynced": "সিঙ্ক করা কন্টাক্ট মুছুন",
+  "atDeleteSyncedHint": "ফোন থেকে আপলোড করা কন্টাক্ট টেলিগ্রাম থেকে সরানো হবে।",
+  "atSyncContacts": "কন্টাক্ট সিঙ্ক",
+  "atSuggest": "ঘন ঘন কন্টাক্ট সাজেস্ট",
+  "atSuggestHint": "যাদের সাথে বেশি কথা হয় তাদের সার্চের উপরে দেখান।",
+  "atSecret": "সিক্রেট চ্যাট",
+  "atMapProvider": "ম্যাপ প্রিভিউ প্রদানকারী",
+  "atNoPreviews": "প্রিভিউ নেই",
+  "atOpenStreetMap": "OpenStreetMap",
+  "atLinkPreviews": "লিংক প্রিভিউ",
+  "atLinkPreviewsHint": "লিংক প্রিভিউ টেলিগ্রাম সার্ভারে তৈরি হয়। আপনার পাঠানো লিংকের কোনো তথ্য জমা রাখা হয় না।",
+  "privacyVoiceMessages": "ভয়েস মেসেজ",
+  "appIconTitle": "অ্যাপ আইকন",
+  "iconDefault": "ডিফল্ট",
+  "iconAurora": "অরোরা",
+  "iconMidnight": "মিডনাইট",
+  "iconSunset": "সানসেট",
+  "iconMono": "মনো",
+  "iconNeon": "নিয়ন",
+  "iconGold": "গোল্ড",
+  "iconPlus": "প্লাস",
+  "iconForest": "ফরেস্ট",
+  "linkOpening": "লিংক খোলা হচ্ছে…",
+  "linkNotFound": "লিংকটি সঠিক নয় বা চ্যাটটি আর নেই",
+  "linkChannel": "চ্যানেল",
+  "linkGroup": "গ্রুপ",
+  "linkMembers": "{count} সদস্য",
+  "@linkMembers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "linkView": "দেখুন",
+  "linkJoin": "যোগ দিন",
+  "linkRequestJoin": "যোগদানের অনুরোধ",
+  "linkRequestSent": "যোগদানের অনুরোধ পাঠানো হয়েছে। অ্যাডমিনকে অনুমোদন করতে হবে।",
+  "linkJoinFailed": "এই চ্যাটে যোগ দেওয়া গেল না",
+  "linkShareTitle": "ডাউনলোড লিংক হিসেবে শেয়ার",
+  "linkLifetime": "লিংক কাজ করবে",
+  "linkMaxDownloads": "ডাউনলোড সীমা",
+  "linkLife1h": "১ ঘণ্টা",
+  "linkLife24h": "২৪ ঘণ্টা",
+  "linkLife7d": "৭ দিন",
+  "linkUnlimited": "সীমাহীন",
+  "linkShareNote": "লিংক যার কাছে আছে সে Telegram বা Cloudora ছাড়াই সাধারণ ব্রাউজারে ফাইলটি ডাউনলোড করতে পারবে। \"ইন্টারনেট থেকে খোলা যাবে\" চালু থাকলে যেকোনো জায়গা থেকে কাজ করে, নইলে শুধু এই Wi-Fi/hotspot-এ। অ্যাপ খোলা রাখুন। প্রতিটি লিংক শুধু এই একটি ফাইলের; যেকোনো সময় বন্ধ করা যায়।",
+  "linkCreate": "লিংক তৈরি করুন",
+  "linkCopy": "লিংক কপি",
+  "linkCopied": "লিংক কপি হয়েছে",
+  "linkStop": "শেয়ার বন্ধ",
+  "linkDone": "শেষ",
+  "linksTitle": "শেয়ার করা লিংক",
+  "linksStopAll": "সব বন্ধ",
+  "linksEmpty": "কোনো সক্রিয় লিংক নেই",
+  "linkDownloads": "{count}টি ডাউনলোড",
+  "@linkDownloads": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "linkMenu": "লিংক হিসেবে শেয়ার",
+  "linksProfileHint": "শেয়ার করা ডাউনলোড লিংক; যেকোনো সময় বন্ধ করুন",
+  "meetStart": "ভিডিও / গ্রুপ কল",
+  "meetNote": "প্রাইভেট Jitsi রুম খুলে লিংক পাঠায়",
+  "meetMessage": "আমার ভিডিও কলে যোগ দিন: {url}",
+  "linkInternet": "ইন্টারনেট থেকে খোলা যাবে",
+  "linkInternetNote": "রিলে ব্যবহার করে যেকোনো জায়গা থেকে লিংক খোলা যায়",
+  "linkAdvanced": "অ্যাডভান্সড",
+  "linkOwnAddress": "নিজস্ব পাবলিক ঠিকানা",
+  "linkFixedPort": "নির্দিষ্ট লোকাল পোর্ট (পোর্ট ফরওয়ার্ডের জন্য)",
+  "linkRelayHost": "নিজস্ব রিলে হোস্ট",
+  "linkNoInternet": "ইন্টারনেট টানেল খোলা যায়নি। লিংক শুধু এই নেটওয়ার্কে কাজ করবে।",
+  "callNoticeCamera": "ক্যামেরা খোলা যায়নি। ক্যামেরার অনুমতি দেখুন।",
+  "callCameraOn": "ক্যামেরা চালু",
+  "callCameraOff": "ক্যামেরা বন্ধ",
+  "callFlip": "ঘোরান",
+  "chatCallVideo": "ভিডিও কল",
+  "backupBackground": "ব্যাকগ্রাউন্ডে ব্যাকআপ চালু রাখুন",
+  "backupBackgroundNote": "একটি ছোট নোটিফিকেশন দেখায়, যাতে অ্যাপ ছাড়লেও Android Cloudora চালু রাখে",
+  "backupTray": "ট্রে-তে চালু রাখুন",
+  "backupTrayNote": "উইন্ডো বন্ধ করলে Cloudora ট্রে-তে লুকিয়ে থাকে, ব্যাকআপ চলতে থাকে",
+  "backupStartup": "Windows-এর সাথে চালু হোক",
+  "backupStartupNote": "সাইন-ইনের সময় Cloudora ট্রে-তে লুকিয়ে চালু হয়",
+  "folderCreateLocal": "এই ডিভাইসে নতুন ফোল্ডার",
+  "foldersLocalHeader": "শুধু এই ডিভাইসে",
+  "foldersLocalCount": "{count}টি চ্যাট",
+  "@foldersLocalCount": {"placeholders": {"count": {"type": "int"}}},
+  "msgDetails": "মেসেজের বিবরণ",
+  "msgDetailsId": "মেসেজ আইডি",
+  "msgDetailsChat": "চ্যাট আইডি",
+  "msgDetailsFrom": "প্রেরক",
+  "msgDetailsDate": "পাঠানো",
+  "msgDetailsEdited": "সম্পাদিত",
+  "msgDetailsForwarded": "ফরওয়ার্ড করা হয়েছে",
+  "msgDetailsFile": "ফাইল",
+  "groupCallTitle": "ভয়েস চ্যাট",
+  "groupCallMembers": "{count} জন আছেন",
+  "@groupCallMembers": {"placeholders": {"count": {"type": "int"}}},
+  "groupCallAlone": "এখনও আর কেউ নেই",
+  "groupCallLeave": "বের হোন",
+  "groupCallJoin": "ভয়েস চ্যাটে যোগ দিন",
+  "groupCallJoinFailed": "ভয়েস চ্যাটে যোগ দেওয়া যায়নি।",
+  "groupCallCannotUnmute": "এই ভয়েস চ্যাটে আপনি আনমিউট করতে পারবেন না।",
+  "groupCallNoneTitle": "ভয়েস চ্যাট নেই",
+  "groupCallNoneBody": "এখানে কোনো ভয়েস চ্যাট চলছে না। নতুন শুরু করবেন? (অ্যাডমিন অধিকার লাগে।)",
+  "groupCallStart": "শুরু করুন",
+  "groupCallStartFailed": "ভয়েস চ্যাট শুরু করা যায়নি।",
+  "groupCallYou": "{name} (আপনি)",
+  "msgCopyLink": "মেসেজের লিংক কপি করুন",
+  "msgLinkUnavailable": "এই মেসেজের জন্য টেলিগ্রাম কোনো লিংক দেয় না।",
+  "xFailed": "সম্পন্ন করা গেল না। সংযোগ দেখে আবার চেষ্টা করুন।",
+  "xqrTitle": "কুইক রিপ্লাই",
+  "xqrHint": "এক ট্যাপে পাঠানো সংরক্ষিত মেসেজ",
+  "xqrEmpty": "এখনও কোনো কুইক রিপ্লাই নেই। বানাতে টেলিগ্রাম প্রিমিয়াম বা বিজনেস লাগে।",
+  "xqrNew": "নতুন কুইক রিপ্লাই",
+  "xqrName": "শর্টকাটের নাম",
+  "xqrText": "মেসেজ",
+  "xqrAdd": "মেসেজ যোগ করুন",
+  "xqrDelete": "কুইক রিপ্লাই মুছুন",
+  "xqrCount": "{count}টি মেসেজ",
+  "@xqrCount": {"placeholders": {"count": {"type": "int"}}},
+  "xqrSend": "কুইক রিপ্লাই পাঠান",
+  "xqrSent": "কুইক রিপ্লাই পাঠানো হয়েছে",
+  "xstTitle": "সেভড মেসেজ টপিক",
+  "xstHint": "কোথা থেকে এসেছে সেই অনুযায়ী সাজানো সেভড মেসেজ",
+  "xstMyNotes": "আমার নোট",
+  "xstHidden": "লুকানো লেখক",
+  "xstUnknown": "অজানা",
+  "xstEmpty": "এখনও কোনো টপিক নেই।",
+  "xstDelete": "টপিক মুছুন",
+  "xstDeleteConfirm": "এই টপিকের সব মেসেজ সেভড মেসেজ থেকে মুছে ফেলবেন?",
+  "xbTitle": "বুস্ট",
+  "xbLevel": "লেভেল {level}",
+  "xbMaxLevel": "{boosts}টি বুস্ট · সর্বোচ্চ লেভেল",
+  "xbProgress": "পরের লেভেলের জন্য {next}টির মধ্যে {boosts}টি বুস্ট",
+  "xbPremium": "{members} জন প্রিমিয়াম সদস্য ({percent}%)",
+  "xbNeedPremium": "বুস্ট করতে টেলিগ্রাম প্রিমিয়াম লাগে।",
+  "xbNoFreeSlot": "আপনার সব বুস্ট আগেই ব্যবহার হয়ে গেছে।",
+  "xbBoost": "এই চ্যাট বুস্ট করুন",
+  "xbCopyLink": "বুস্ট লিংক কপি করুন",
+  "xbBoosters": "যারা বুস্ট করেছেন",
+  "xsTitle": "স্টার ও গিফট",
+  "xsHint": "ব্যালেন্স, ইতিহাস ও পাওয়া গিফট",
+  "xsBalance": "টেলিগ্রাম স্টার",
+  "xsBuyNote": "স্টার কেনা টেলিগ্রাম ও অ্যাপ স্টোরের মাধ্যমে হয়, তাই এখানে নেই। আপনার থাকা স্টার দিয়ে গিফট পাঠানো যাবে।",
+  "xsReceivedGifts": "আপনার পাওয়া গিফট",
+  "xsHistory": "ইতিহাস",
+  "xsNoHistory": "এখনও কোনো লেনদেন নেই।",
+  "xsRefund": "ফেরত",
+  "xsSendGift": "গিফট পাঠান",
+  "xsSendGiftTo": "{name}-এর জন্য গিফট",
+  "xsGiftNote": "একটি নোট যোগ করুন (ঐচ্ছিক)",
+  "xsGiftNoteHint": "নোট লিখুন",
+  "xsGiftSent": "গিফট পাঠানো হয়েছে",
+  "xsSoldOut": "শেষ",
+  "xsLimited": "সীমিত",
+  "xrtmpTitle": "লাইভ স্ট্রিম কী (RTMP)",
+  "xrtmpHelp": "এগুলো OBS বা যেকোনো RTMP এনকোডারে বসান, তারপর টেলিগ্রাম থেকে লাইভ শুরু করুন। কী গোপন রাখুন।",
+  "xrtmpServer": "সার্ভার URL",
+  "xrtmpKey": "স্ট্রিম কী",
+  "xrtmpReplace": "কী বদলান",
+  "xbizTitle": "বিজনেস",
+  "xbizHint": "খোলার সময়, অবস্থান, গ্রিটিং ও অ্যাওয়ে মেসেজ। টেলিগ্রাম বিজনেস সাবস্ক্রিপশন লাগে।",
+  "xbizLocation": "অবস্থান",
+  "xbizAddressHint": "ঠিকানা (ফাঁকা রাখলে মুছে যাবে)",
+  "xbizHours": "খোলার সময়",
+  "xbizHoursSet": "{count}টি দিন ঠিক করা",
+  "@xbizHoursSet": {"placeholders": {"count": {"type": "int"}}},
+  "xbizNone": "ঠিক করা নেই",
+  "xbizOff": "বন্ধ",
+  "xbizGreeting": "গ্রিটিং মেসেজ",
+  "xbizAway": "অ্যাওয়ে মেসেজ",
+  "xbizEnabled": "চালু",
+  "xbizNeedQuickReply": "আগে একটি কুইক রিপ্লাই বানান",
+  "xbizLinks": "বিজনেস চ্যাট লিংক",
+  "xbizAudEveryone": "সবাই",
+  "xbizAudNew": "শুধু নতুন চ্যাট",
+  "xbizAudContacts": "শুধু কন্টাক্ট",
+  "xbizAudNonContacts": "শুধু কন্টাক্ট নয় এমন",
+  "xbizSchedAlways": "সবসময়",
+  "xbizSchedOutside": "খোলার সময়ের বাইরে",
+  "xbizOfflineOnly": "আমি ১০ মিনিট অফলাইন থাকলে তবেই",
+  "xbizDays": "{days} দিন চুপচাপ থাকলে",
+  "xbizClosed": "বন্ধ",
+  "xbizMon": "সোমবার",
+  "xbizTue": "মঙ্গলবার",
+  "xbizWed": "বুধবার",
+  "xbizThu": "বৃহস্পতিবার",
+  "xbizFri": "শুক্রবার",
+  "xbizSat": "শনিবার",
+  "xbizSun": "রবিবার",
+  "groupCallShare": "স্ক্রিন শেয়ার",
+  "groupCallShareStop": "শেয়ার বন্ধ",
+  "groupCallScreenFailed": "স্ক্রিন শেয়ার শুরু করা যায়নি।",
+  "groupCallVideoNotAllowed": "টেলিগ্রাম এই ভয়েস চ্যাটে ভিডিও অনুমোদন করে না।",
+  "groupCallSharing": "{name} স্ক্রিন শেয়ার করছেন"
 }

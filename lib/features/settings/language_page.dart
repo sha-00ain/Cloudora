@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/app_scope.dart';
 import '../../l10n/app_localizations.dart';
 import 'settings_widgets.dart';
+import 'telegram_settings_pages.dart';
 
 /// App language: follow the system, English or Bangla.
 class LanguagePage extends StatelessWidget {
@@ -32,6 +33,23 @@ class LanguagePage extends StatelessWidget {
                 option('bn', l.languageBangla),
               ],
             ),
+            if (AppScope.of(context).chatFactory != null)
+              SettingsGroup(
+                children: [
+                  SettingsRow(
+                    key: const Key('language-translate'),
+                    icon: Icons.translate,
+                    color: SettingsColors.purple,
+                    title: l.trTitle,
+                    subtitle: l.trRowHint,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const TranslateSettingsPage(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
           ],
         );
       },

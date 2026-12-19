@@ -5,6 +5,9 @@ import '../../app/app_scope.dart';
 import '../../app/theme/cloudora_theme.dart';
 import '../../domain/auth/auth_state.dart';
 import '../../l10n/app_localizations.dart';
+import '../branding/branding.dart';
+import '../files/link_share_dialog.dart';
+import '../privacy/vault_page.dart';
 import '../profile/edit_profile_page.dart';
 import '../profile/profile_avatar.dart';
 import '../profile/profile_controller.dart';
@@ -31,10 +34,8 @@ class _AccountPageState extends State<AccountPage> {
     final scope = AppScope.of(context);
     final factory = scope.profileFactory;
     if (factory == null) return;
-    _profile = ProfileController(
-      factory(),
-      onChanged: scope.auth.refreshAccount,
-    )..load();
+    _profile = ProfileController(factory(), onChanged: scope.auth.refreshAccount)
+      ..load();
   }
 
   @override
@@ -125,12 +126,7 @@ class _AccountPageState extends State<AccountPage> {
         final editable = _profile != null;
 
         return ListView(
-          padding: const EdgeInsets.fromLTRB(
-            Gaps.md,
-            Gaps.sm,
-            Gaps.md,
-            Gaps.xl,
-          ),
+          padding: const EdgeInsets.fromLTRB(Gaps.md, Gaps.sm, Gaps.md, Gaps.xl),
           children: [
             Align(
               alignment: AlignmentDirectional.centerEnd,
@@ -183,9 +179,7 @@ class _AccountPageState extends State<AccountPage> {
                   key: const Key('profile-edit'),
                   icon: Icons.edit_outlined,
                   label: l.profileEditInfo,
-                  onTap: editable && !(_profile?.loading ?? true)
-                      ? _edit
-                      : null,
+                  onTap: editable && !(_profile?.loading ?? true) ? _edit : null,
                 ),
                 const SizedBox(width: Gaps.sm),
                 _ActionTile(
@@ -228,6 +222,31 @@ class _AccountPageState extends State<AccountPage> {
                 ],
               ),
             ),
+            const SizedBox(height: Gaps.md),
+            Card(
+              child: ListTile(
+                key: const Key('profile-vault'),
+                leading: const Icon(Icons.lock_outline),
+                title: Text(l.vaultTitle),
+                subtitle: Text(l.vaultProfileHint),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => openVault(context),
+              ),
+            ),
+            Card(
+              child: ListTile(
+                key: const Key('profile-links'),
+                leading: const Icon(Icons.link),
+                title: Text(l.linksTitle),
+                subtitle: Text(l.linksProfileHint),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const SharedLinksPage()),
+                ),
+              ),
+            ),
+            const SizedBox(height: Gaps.md),
+            const Center(child: SupportButton()),
             if (_profile?.loadFailed ?? false)
               Padding(
                 padding: const EdgeInsets.only(top: Gaps.sm),

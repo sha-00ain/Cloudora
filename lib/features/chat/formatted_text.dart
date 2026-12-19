@@ -18,9 +18,7 @@ Uri? entityTarget(TextEntity e, String text) {
       final withScheme = raw.contains('://') ? raw : 'https://$raw';
       return Uri.tryParse(withScheme);
     case EntityKind.mention:
-      return raw.startsWith('@')
-          ? Uri.tryParse('https://t.me/${raw.substring(1)}')
-          : null;
+      return raw.startsWith('@') ? Uri.tryParse('https://t.me/${raw.substring(1)}') : null;
     case EntityKind.email:
       return Uri.tryParse('mailto:$raw');
     case EntityKind.phone:
@@ -37,6 +35,7 @@ class FormattedText extends StatefulWidget {
     required this.text,
     required this.entities,
     this.launcher = const SystemLauncher(),
+    this.onLink,
     this.style,
     super.key,
   });
@@ -44,6 +43,10 @@ class FormattedText extends StatefulWidget {
   final String text;
   final List<TextEntity> entities;
   final ExternalLauncher launcher;
+
+  /// Gets a tapped address first; returns true when it handled it (for
+  /// example a t.me chat link opened inside the app).
+  final Future<bool> Function(Uri uri)? onLink;
   final TextStyle? style;
 
   @override
@@ -105,25 +108,12 @@ class _FormattedTextState extends State<FormattedText> {
           case EntityKind.italic:
             style = style.copyWith(fontStyle: FontStyle.italic);
           case EntityKind.underline:
-            style = style.copyWith(
-              decoration: TextDecoration.combine([
-                if (style.decoration != null) style.decoration!,
-                TextDecoration.underline,
-              ]),
-            );
+            style = style.copyWith(decoration: TextDecoration.combine([if (style.decoration != null) style.decoration!, TextDecoration.underline]));
           case EntityKind.strike:
-            style = style.copyWith(
-              decoration: TextDecoration.combine([
-                if (style.decoration != null) style.decoration!,
-                TextDecoration.lineThrough,
-              ]),
-            );
+            style = style.copyWith(decoration: TextDecoration.combine([if (style.decoration != null) style.decoration!, TextDecoration.lineThrough]));
           case EntityKind.code:
           case EntityKind.pre:
-            style = style.copyWith(
-              fontFamily: 'monospace',
-              backgroundColor: scheme.surfaceContainerHighest,
-            );
+            style = style.copyWith(fontFamily: 'monospace', backgroundColor: scheme.surfaceContainerHighest);
           case EntityKind.spoiler:
             spoiler = true;
           case EntityKind.hashtag:
@@ -143,10 +133,7 @@ class _FormattedTextState extends State<FormattedText> {
         out.add(
           TextSpan(
             text: piece,
-            style: style.copyWith(
-              color: Colors.transparent,
-              backgroundColor: scheme.onSurface.withValues(alpha: 0.35),
-            ),
+            style: style.copyWith(color: Colors.transparent, backgroundColor: scheme.onSurface.withValues(alpha: 0.35)),
             recognizer: _tap(() => setState(() => _spoilersShown = true)),
           ),
         );
@@ -156,14 +143,18 @@ class _FormattedTextState extends State<FormattedText> {
           TextSpan(
             text: piece,
             style: style,
-            recognizer: t == null
-                ? null
-                : _tap(() => unawaited(widget.launcher.open(t))),
+            recognizer: t == null ? null : _tap(() => unawaited(_openLink(t))),
           ),
         );
       }
     }
     return out;
+  }
+
+  Future<void> _openLink(Uri uri) async {
+    final handler = widget.onLink;
+    if (handler != null && await handler(uri)) return;
+    await widget.launcher.open(uri);
   }
 
   @override

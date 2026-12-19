@@ -1186,7 +1186,13 @@
   "chatPoll": "Poll",
   "pollQuestion": "Question",
   "pollOption": "Option {n}",
-  "@pollOption": {"placeholders": {"n": {"type": "int"}}},
+  "@pollOption": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "pollAddOption": "Add option",
   "pollAnonymous": "Anonymous votes",
   "pollMultiple": "Allow several answers",
@@ -1199,11 +1205,23 @@
   "repeatDaily": "Every day",
   "repeatWeekly": "Every week",
   "repeatCount": "{count} times in total",
-  "@repeatCount": {"placeholders": {"count": {"type": "int"}}},
+  "@repeatCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "repeatNote": "Telegram has no repeat option, so Cloudora schedules each copy separately. You can delete them in the scheduled list.",
   "repeatNeedsText": "Type the message first, then choose a repeating schedule.",
   "repeatScheduledOk": "{count} messages scheduled",
-  "@repeatScheduledOk": {"placeholders": {"count": {"type": "int"}}},
+  "@repeatScheduledOk": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "scopeTitle": "Notifications by chat type",
   "scopePrivate": "Private chats",
   "scopeGroups": "Groups",
@@ -1212,18 +1230,42 @@
   "groupInfo": "Group info",
   "groupLoadFailed": "Could not load the details.",
   "groupMemberCount": "{count} members",
-  "@groupMemberCount": {"placeholders": {"count": {"type": "int"}}},
+  "@groupMemberCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "groupRename": "Change name",
   "groupDescription": "Description",
   "groupNoDescription": "No description",
   "slowModeTitle": "Slow mode",
   "slowModeOff": "Off",
   "slowModeSeconds": "{seconds} seconds",
-  "@slowModeSeconds": {"placeholders": {"seconds": {"type": "int"}}},
+  "@slowModeSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "slowModeMinutes": "{minutes} minutes",
-  "@slowModeMinutes": {"placeholders": {"minutes": {"type": "int"}}},
+  "@slowModeMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "slowModeHours": "{hours} hour",
-  "@slowModeHours": {"placeholders": {"hours": {"type": "int"}}},
+  "@slowModeHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
   "inviteLinkCreate": "Create invite link",
   "inviteLinkCopied": "Invite link copied",
   "leaveChat": "Leave",
@@ -1288,7 +1330,13 @@
   "folderPickChats": "Chats in this folder",
   "folderDelete": "Delete",
   "folderDeleteTitle": "Delete folder \"{name}\"?",
-  "@folderDeleteTitle": {"placeholders": {"name": {"type": "String"}}},
+  "@folderDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "folderDeleteBody": "The chats stay; only the folder goes away, on all your Telegram apps.",
   "permissionsTitle": "What members can do",
   "permSendMessages": "Send messages",
@@ -1318,7 +1366,13 @@
   "disappearingNote": "One-to-one chats only. The receiver sees it once or for a few seconds.",
   "disappearOnce": "View once",
   "disappearSeconds": "{seconds} seconds",
-  "@disappearSeconds": {"placeholders": {"seconds": {"type": "int"}}},
+  "@disappearSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "callIncoming": "Incoming call",
   "callOutgoing": "Calling…",
   "callConnecting": "Connecting…",
@@ -1339,7 +1393,13 @@
   "callNoticeVersion": "This call needs a newer call engine than this app has.",
   "callNoticeEngine": "The call connection failed.",
   "chatCallVoice": "Voice call",
-  "@callEmojiNote": {"placeholders": {"name": {"type": "String"}}},
+  "@callEmojiNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "firstRunTitle": "Welcome!",
   "firstRunThanks": "Thank You for Choosing Our App",
   "firstRunBody": "We're delighted to have you here! We hope you enjoy using the app and find it helpful. Your experience matters to us, and we'd love to hear your thoughts after you've had a chance to explore it.",
@@ -1386,7 +1446,13 @@
   "contactLastMonth": "last seen within a month",
   "contactLongAgo": "last seen a long time ago",
   "contactLastSeen": "last seen {time}",
-  "@contactLastSeen": {"placeholders": {"time": {"type": "String"}}},
+  "@contactLastSeen": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "contactLoadFailed": "Could not load this contact.",
   "downloadsTitle": "Downloads",
   "downloadsEmpty": "Nothing downloaded yet.",
@@ -1394,7 +1460,16 @@
   "downloadAction": "Download",
   "downloadStarted": "Download started",
   "downloadProgress": "{done} of {total}",
-  "@downloadProgress": {"placeholders": {"done": {"type": "String"}, "total": {"type": "String"}}},
+  "@downloadProgress": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "downloadCancel": "Cancel",
   "downloadCancelled": "Cancelled",
   "downloadFailed": "Download failed",
@@ -1403,7 +1478,13 @@
   "downloadSaveCopy": "Save to Downloads",
   "downloadSaveFailed": "Could not save a copy.",
   "downloadSavedTo": "Saved to {path}",
-  "@downloadSavedTo": {"placeholders": {"path": {"type": "String"}}},
+  "@downloadSavedTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "folderScrollLeft": "Scroll folders left",
   "folderScrollRight": "Scroll folders right",
   "sharedMediaTitle": "Shared media",
@@ -1449,9 +1530,21 @@
   "chatDeleteForMe": "Delete for me",
   "chatDeleteOnlyMeBody": "This removes the message only from your account.",
   "chatDeleteManyTitle": "Delete {count} messages?",
-  "@chatDeleteManyTitle": {"placeholders": {"count": {"type": "int"}}},
+  "@chatDeleteManyTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "chatSelectedCount": "{count} selected",
-  "@chatSelectedCount": {"placeholders": {"count": {"type": "int"}}},
+  "@chatSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "actionTyping": "typing…",
   "actionRecordingVoice": "recording a voice message…",
   "actionRecordingVideo": "recording a video…",
@@ -1460,7 +1553,13 @@
   "chatEdited": "edited",
   "chatForwardedMark": "Forwarded message",
   "chatForwardedFrom": "Forwarded from {name}",
-  "@chatForwardedFrom": {"placeholders": {"name": {"type": "String"}}},
+  "@chatForwardedFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "chatJumpLatest": "Jump to latest",
   "chatPinned": "Pinned message",
   "ghostNoRead": "Don't send read receipts",
@@ -1507,9 +1606,21 @@
   "proxyLinkNote": "Telegram proxy links only (MTProto or SOCKS5). VMess and Shadowsocks are not supported.",
   "proxyLinkInvalid": "That is not a Telegram proxy link.",
   "stickerBackupCopied": "Copied {count} sticker sets.",
-  "@stickerBackupCopied": {"placeholders": {"count": {"type": "int"}}},
+  "@stickerBackupCopied": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "stickerRestored": "Installed {count} sticker sets.",
-  "@stickerRestored": {"placeholders": {"count": {"type": "int"}}},
+  "@stickerRestored": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "autoTranslate": "Auto-translate messages",
   "autoTranslateNote": "Shows a translation under incoming messages, in the app language.",
   "doubleTapReply": "Double-tap to reply",
@@ -1527,13 +1638,511 @@
   "joinPartsFailed": "Could not join the parts. Check that all parts are chosen.",
   "joinPartsBadNames": "These files are not parts of one file.",
   "statsLoaded": "Messages loaded: {count}",
-  "@statsLoaded": {"placeholders": {"count": {"type": "int"}}},
+  "@statsLoaded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "statsMine": "Sent by you: {count}",
-  "@statsMine": {"placeholders": {"count": {"type": "int"}}},
+  "@statsMine": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "statsTheirs": "Received: {count}",
-  "@statsTheirs": {"placeholders": {"count": {"type": "int"}}},
+  "@statsTheirs": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "statsMedia": "With files or media: {count}",
-  "@statsMedia": {"placeholders": {"count": {"type": "int"}}},
+  "@statsMedia": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "statsWords": "Words: {count}",
-  "@statsWords": {"placeholders": {"count": {"type": "int"}}}
+  "@statsWords": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "accountRemove": "Remove account",
+  "accountRemoveTitle": "Remove this account?",
+  "accountRemoveBody": "The account is signed out of this app and its files on this device are deleted. Your Telegram data is not touched.",
+  "accountBack": "Back to my account",
+  "accountDuplicate": "That account is already added. Switched to it.",
+  "selectLabel": "Select",
+  "themePresetTitle": "Look",
+  "presetStandard": "Cloudora",
+  "presetTelegram": "Telegram classic",
+  "presetAnime": "Anime",
+  "presetAesthetic": "Aesthetic",
+  "presetHacker": "Hacker",
+  "presetGlass": "Glass",
+  "adminRightsTitle": "Admin rights",
+  "adminCustomTitle": "Custom title",
+  "adminDeleteMessages": "Delete messages",
+  "adminRestrictMembers": "Ban and restrict members",
+  "adminManageVideoChats": "Manage video chats",
+  "adminAddAdmins": "Add new admins",
+  "adminAnonymous": "Remain anonymous",
+  "adminEditRights": "Edit admin rights",
+  "vaultTitle": "Vault",
+  "vaultEnterPasscode": "Enter your passcode",
+  "vaultWrongPasscode": "Wrong passcode",
+  "vaultOpen": "Open",
+  "vaultIntro": "Hidden items disappear from Drive and Gallery and only show here. They are not deleted.",
+  "vaultDriveTitle": "Drive vault",
+  "vaultGalleryTitle": "Gallery vault",
+  "vaultCount": "{count} hidden",
+  "@vaultCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vaultEmpty": "Nothing hidden yet",
+  "vaultUnhide": "Unhide",
+  "vaultHideTooltip": "Hide in Vault",
+  "vaultProfileHint": "Hide files and photos, separately for Drive and Gallery",
+  "csTitle": "Chat Settings",
+  "csHint": "Text size, corners, chat list, media",
+  "csMessageText": "Message text",
+  "csTextSize": "Message text size",
+  "csCorners": "Message corners",
+  "csWallpaperAndTheme": "Wallpaper and colour theme",
+  "csWallpaperAndThemeHint": "Theme, accent, background, fonts",
+  "csChatList": "Chat list",
+  "csListView": "Chat list view",
+  "csTwoLines": "Two lines",
+  "csThreeLines": "Three lines",
+  "csSwipeGesture": "Chat list swipe gesture",
+  "csSwipeArchive": "Archive",
+  "csSwipePin": "Pin",
+  "csSwipeMute": "Mute",
+  "csSwipeRead": "Read / Unread",
+  "csSwipeDelete": "Delete",
+  "csSwipeFolder": "Change folder",
+  "csAutoNight": "Auto-night mode",
+  "csAutoNightHint": "Follow the system light / dark setting",
+  "csInAppBrowser": "In-app browser",
+  "csInAppBrowserHint": "Open external links within the app",
+  "csAnimationsHint": "Reduce motion effects to save power",
+  "csMediaSound": "Media and sound",
+  "csTapNext": "Tap to show next media",
+  "csTapNextHint": "Tap near the edge of the screen while viewing media to navigate",
+  "csRaiseListen": "Raise to listen",
+  "csRaiseListenHint": "Switch sound to the earpiece by raising the phone to your ear",
+  "csRaiseSpeak": "Raise to speak",
+  "csRaiseSpeakHint": "Record voice messages by raising the phone to your ear",
+  "csPauseRecord": "Pause music while recording",
+  "csPauseRecordHint": "Pause music when you start recording a video message",
+  "csPausePlay": "Pause music while playing media",
+  "csOther": "Other settings",
+  "csDirectShare": "Direct share",
+  "csDirectShareHint": "Show recent chats in the Android share menu",
+  "csSendEnter": "Send with Enter",
+  "csUnits": "Distance units",
+  "csUnitsAuto": "Automatic",
+  "csUnitsKm": "Kilometres",
+  "csUnitsMiles": "Miles",
+  "psTitle": "Power saving",
+  "psHint": "Reduce power usage on low charge",
+  "psMode": "Power saving mode",
+  "psOff": "Off",
+  "psOn": "On",
+  "psBelow": "When below {count}%",
+  "@psBelow": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "psModeHint": "Automatically reduce power usage and animations when your battery is low.",
+  "psOptions": "Power saving options",
+  "psStickers": "Animated stickers",
+  "psEmoji": "Animated emoji",
+  "psEffects": "Effects in chats",
+  "psCalls": "Animations in calls",
+  "psVideo": "Autoplay videos",
+  "psGif": "Autoplay GIFs",
+  "psParticles": "Particles",
+  "psSmooth": "Enable smooth transitions",
+  "psSmoothHint": "You can disable animated transitions between different sections of the app.",
+  "ntHint": "Sounds, calls, badges",
+  "ntShowFrom": "Show notifications from",
+  "ntAllAccounts": "All accounts",
+  "ntAllAccountsHint": "Turn this off to receive notifications only from the account you are currently using.",
+  "ntForChats": "Notifications for chats",
+  "ntForChatsHint": "Private chats, groups, channels, stories, reactions",
+  "ntCalls": "Calls",
+  "ntVibrate": "Vibrate",
+  "ntDefault": "Default",
+  "ntShort": "Short",
+  "ntLong": "Long",
+  "ntOff": "Off",
+  "ntRingtone": "Ringtone",
+  "ntBadge": "Badge counter",
+  "ntShowBadge": "Show badge icon",
+  "ntIncludeMuted": "Include muted chats",
+  "ntCountUnread": "Count unread messages",
+  "ntInApp": "In-app notifications",
+  "ntInSounds": "In-app sounds",
+  "ntInVibrate": "In-app vibrate",
+  "ntInPreview": "In-app preview",
+  "ntChatSounds": "In-chat sounds",
+  "ntPopup": "In-app pop on screen",
+  "ntPopupHint": "Show pop-up notifications while in app.",
+  "ntEvents": "Events",
+  "ntContactJoined": "Contact joined Telegram",
+  "ntPinned": "Pinned messages",
+  "ntKeepAlive": "Keep-alive service",
+  "ntKeepAliveHint": "Relaunch app when shut down. Enable for reliable notifications.",
+  "ntBackground": "Background connection",
+  "ntBackgroundHint": "Keep a low-impact background connection to Telegram for reliable notifications.",
+  "ntRepeat": "Repeat notifications",
+  "ntMinutes": "{count} min",
+  "@ntMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ntReset": "Reset",
+  "ntResetAll": "Reset all notifications",
+  "ntResetAllHint": "Undo all custom notification settings for your contacts, groups and channels.",
+  "ntResetDone": "Notification settings were reset",
+  "trTitle": "Translate messages",
+  "trButton": "Show translate button",
+  "trEntire": "Translate entire chats",
+  "trHint": "The Translate button appears when you make a single tap on a text message.",
+  "trSearch": "Search language",
+  "trRowHint": "Translate button and target language",
+  "atMonths": "{count} months",
+  "@atMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "atConfirm": "Confirm",
+  "atFailed": "That did not work. Try again.",
+  "atDone": "Done",
+  "atAutoDeleteTitle": "Auto-delete messages",
+  "atAutoDelete": "Default timer for new chats",
+  "atApplyAutoDelete": "Apply this timer",
+  "atDeleteAccount": "Delete my account",
+  "atIfAway": "If away for",
+  "atIfAwayHint": "If you do not come online at least once within this period, your account will be deleted along with all messages and contacts.",
+  "atBots": "Bots and websites",
+  "atClearPayment": "Clear payment and shipping info",
+  "atClearPaymentHint": "Saved payment and shipping information will be forgotten.",
+  "atContacts": "Contacts",
+  "atDeleteSynced": "Delete synced contacts",
+  "atDeleteSyncedHint": "Contacts uploaded from your phone will be removed from Telegram.",
+  "atSyncContacts": "Sync contacts",
+  "atSuggest": "Suggest frequent contacts",
+  "atSuggestHint": "Display people you message frequently at the top of the search section for quick access.",
+  "atSecret": "Secret chats",
+  "atMapProvider": "Map preview provider",
+  "atNoPreviews": "No previews",
+  "atOpenStreetMap": "OpenStreetMap",
+  "atLinkPreviews": "Link previews",
+  "atLinkPreviewsHint": "Link previews are generated on Telegram servers. We do not store any data about the links you send.",
+  "privacyVoiceMessages": "Voice messages",
+  "appIconTitle": "App icon",
+  "iconDefault": "Default",
+  "iconAurora": "Aurora",
+  "iconMidnight": "Midnight",
+  "iconSunset": "Sunset",
+  "iconMono": "Mono",
+  "iconNeon": "Neon",
+  "iconGold": "Gold",
+  "iconPlus": "Plus",
+  "iconForest": "Forest",
+  "linkOpening": "Opening link…",
+  "linkNotFound": "This link is not valid or the chat no longer exists",
+  "linkChannel": "Channel",
+  "linkGroup": "Group",
+  "linkMembers": "{count} members",
+  "@linkMembers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "linkView": "View",
+  "linkJoin": "Join",
+  "linkRequestJoin": "Request to join",
+  "linkRequestSent": "Join request sent. An admin has to approve it.",
+  "linkJoinFailed": "Could not join this chat",
+  "linkShareTitle": "Share as download link",
+  "linkLifetime": "Link works for",
+  "linkMaxDownloads": "Download limit",
+  "linkLife1h": "1 hour",
+  "linkLife24h": "24 hours",
+  "linkLife7d": "7 days",
+  "linkUnlimited": "No limit",
+  "linkShareNote": "Anyone with the link can download the file in a normal browser, without Telegram or Cloudora. With \"Reachable from the internet\" on, it works from anywhere; otherwise only on this Wi-Fi or hotspot. Keep the app open. Each link is for this one file only; stop it any time.",
+  "linkCreate": "Create link",
+  "linkCopy": "Copy link",
+  "linkCopied": "Link copied",
+  "linkStop": "Stop sharing",
+  "linkDone": "Done",
+  "linksTitle": "Shared links",
+  "linksStopAll": "Stop all",
+  "linksEmpty": "No active links",
+  "linkDownloads": "{count} downloads",
+  "@linkDownloads": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "linkMenu": "Share as link",
+  "linksProfileHint": "Download links you shared; stop them any time",
+  "meetStart": "Video / group call",
+  "meetNote": "Opens a private Jitsi room and sends the link",
+  "meetMessage": "Join my video call: {url}",
+  "@meetMessage": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "linkInternet": "Reachable from the internet",
+  "linkInternetNote": "Uses a relay so anyone, anywhere can open the link",
+  "linkAdvanced": "Advanced",
+  "linkOwnAddress": "Own public address",
+  "linkFixedPort": "Fixed local port (for port forwarding)",
+  "linkRelayHost": "Own relay host",
+  "linkNoInternet": "Could not open an internet tunnel. The link works on this network only.",
+  "callNoticeCamera": "The camera could not be opened. Check the camera permission.",
+  "callCameraOn": "Camera on",
+  "callCameraOff": "Camera off",
+  "callFlip": "Flip",
+  "chatCallVideo": "Video call",
+  "backupBackground": "Keep backing up in the background",
+  "backupBackgroundNote": "Shows a small notification so Android keeps Cloudora running when you leave the app",
+  "backupTray": "Keep running in the tray",
+  "backupTrayNote": "Closing the window hides Cloudora to the tray so backup continues",
+  "backupStartup": "Start with Windows",
+  "backupStartupNote": "Starts Cloudora hidden in the tray when you sign in",
+  "folderCreateLocal": "New folder on this device",
+  "foldersLocalHeader": "On this device only",
+  "foldersLocalCount": "{count} chats",
+  "@foldersLocalCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "msgDetails": "Message details",
+  "msgDetailsId": "Message ID",
+  "msgDetailsChat": "Chat ID",
+  "msgDetailsFrom": "From",
+  "msgDetailsDate": "Sent",
+  "msgDetailsEdited": "Edited",
+  "msgDetailsForwarded": "Forwarded from",
+  "msgDetailsFile": "File",
+  "groupCallTitle": "Voice chat",
+  "groupCallMembers": "{count} listening",
+  "@groupCallMembers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "groupCallAlone": "Nobody else is here yet",
+  "groupCallLeave": "Leave",
+  "groupCallJoin": "Join voice chat",
+  "groupCallJoinFailed": "Could not join the voice chat.",
+  "groupCallCannotUnmute": "You cannot unmute in this voice chat.",
+  "groupCallNoneTitle": "No voice chat",
+  "groupCallNoneBody": "There is no running voice chat here. Start one? (Needs admin rights.)",
+  "groupCallStart": "Start",
+  "groupCallStartFailed": "Could not start a voice chat.",
+  "groupCallYou": "{name} (you)",
+  "@groupCallYou": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "msgCopyLink": "Copy link to message",
+  "msgLinkUnavailable": "Telegram gives no link for this message.",
+  "xFailed": "Couldn't complete this. Check your connection and try again.",
+  "xqrTitle": "Quick replies",
+  "xqrHint": "Saved messages you send with one tap",
+  "xqrEmpty": "No quick replies yet. Telegram Premium or Business is needed to create them.",
+  "xqrNew": "New quick reply",
+  "xqrName": "Shortcut name",
+  "xqrText": "Message",
+  "xqrAdd": "Add message",
+  "xqrDelete": "Delete quick reply",
+  "xqrCount": "{count} messages",
+  "@xqrCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "xqrSend": "Send quick reply",
+  "xqrSent": "Quick reply sent",
+  "xstTitle": "Saved Messages topics",
+  "xstHint": "Saved Messages grouped by where they came from",
+  "xstMyNotes": "My notes",
+  "xstHidden": "Hidden authors",
+  "xstUnknown": "Unknown",
+  "xstEmpty": "No topics yet.",
+  "xstDelete": "Delete topic",
+  "xstDeleteConfirm": "Delete every message in this topic from Saved Messages?",
+  "xbTitle": "Boosts",
+  "xbLevel": "Level {level}",
+  "xbMaxLevel": "{boosts} boosts · highest level",
+  "xbProgress": "{boosts} of {next} boosts for the next level",
+  "xbPremium": "{members} Premium members ({percent}%)",
+  "xbNeedPremium": "Boosting needs Telegram Premium.",
+  "xbNoFreeSlot": "All your boosts are already in use.",
+  "xbBoost": "Boost this chat",
+  "xbCopyLink": "Copy boost link",
+  "xbBoosters": "Boosted by",
+  "xsTitle": "Stars and gifts",
+  "xsHint": "Balance, history and received gifts",
+  "xsBalance": "Telegram Stars",
+  "xsBuyNote": "Buying Stars is handled by Telegram and the app stores, so it is not available here. Stars you already have can be used for gifts.",
+  "xsReceivedGifts": "Gifts you received",
+  "xsHistory": "History",
+  "xsNoHistory": "No transactions yet.",
+  "xsRefund": "refund",
+  "xsSendGift": "Send a gift",
+  "xsSendGiftTo": "Gift for {name}",
+  "xsGiftNote": "Add a note (optional)",
+  "xsGiftNoteHint": "Write a note",
+  "xsGiftSent": "Gift sent",
+  "xsSoldOut": "Sold out",
+  "xsLimited": "Limited",
+  "xrtmpTitle": "Live stream key (RTMP)",
+  "xrtmpHelp": "Paste these into OBS or any RTMP encoder, then start the live stream from Telegram. Keep the key private.",
+  "xrtmpServer": "Server URL",
+  "xrtmpKey": "Stream key",
+  "xrtmpReplace": "Replace key",
+  "xbizTitle": "Business",
+  "xbizHint": "Opening hours, location, greeting and away messages. Telegram needs a Business subscription.",
+  "xbizLocation": "Location",
+  "xbizAddressHint": "Address (empty removes it)",
+  "xbizHours": "Opening hours",
+  "xbizHoursSet": "{count} days set",
+  "@xbizHoursSet": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "xbizNone": "Not set",
+  "xbizOff": "Off",
+  "xbizGreeting": "Greeting message",
+  "xbizAway": "Away message",
+  "xbizEnabled": "Enabled",
+  "xbizNeedQuickReply": "Create a quick reply first",
+  "xbizLinks": "Business chat links",
+  "xbizAudEveryone": "Everyone",
+  "xbizAudNew": "New chats only",
+  "xbizAudContacts": "Contacts only",
+  "xbizAudNonContacts": "Non-contacts only",
+  "xbizSchedAlways": "Always",
+  "xbizSchedOutside": "Outside opening hours",
+  "xbizOfflineOnly": "Only when I was offline for 10 minutes",
+  "xbizDays": "After {days} days of silence",
+  "xbizClosed": "Closed",
+  "xbizMon": "Monday",
+  "xbizTue": "Tuesday",
+  "xbizWed": "Wednesday",
+  "xbizThu": "Thursday",
+  "xbizFri": "Friday",
+  "xbizSat": "Saturday",
+  "xbizSun": "Sunday",
+  "@xbLevel": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "@xbMaxLevel": {
+    "placeholders": {
+      "boosts": {
+        "type": "int"
+      }
+    }
+  },
+  "@xbProgress": {
+    "placeholders": {
+      "boosts": {
+        "type": "int"
+      },
+      "next": {
+        "type": "int"
+      }
+    }
+  },
+  "@xbPremium": {
+    "placeholders": {
+      "members": {
+        "type": "int"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "@xbizDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "@xsSendGiftTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "groupCallShare": "Share screen",
+  "groupCallShareStop": "Stop sharing",
+  "groupCallScreenFailed": "Screen sharing could not be started.",
+  "groupCallVideoNotAllowed": "Telegram does not allow video in this voice chat.",
+  "groupCallSharing": "{name} is sharing the screen",
+  "@groupCallSharing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

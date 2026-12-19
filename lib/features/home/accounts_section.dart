@@ -56,6 +56,12 @@ class _AccountsSectionState extends State<AccountsSection> {
       listenable: widget.accounts,
       builder: (context, _) {
         final c = widget.accounts;
+        if (c.takeDuplicateNotice()) {
+          final messenger = ScaffoldMessenger.of(context);
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            messenger.showSnackBar(SnackBar(content: Text(l.accountDuplicate)));
+          });
+        }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -72,13 +78,23 @@ class _AccountsSectionState extends State<AccountsSection> {
                     ),
                     title: Text(a.label.isEmpty ? l.accountNew : a.label),
                     subtitle: a.phone == null ? null : Text(a.phone!),
-                    trailing: a.id == c.activeId
-                        ? Icon(
-                            Icons.check_circle,
-                            color: theme.colorScheme.primary,
-                          )
-                        : const Icon(Icons.chevron_right),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (a.id == c.activeId)
+                          Icon(Icons.check_circle, color: theme.colorScheme.primary)
+                        else
+                          const Icon(Icons.chevron_right),
+                        IconButton(
+                          key: Key('account-remove-${a.id}'),
+                          tooltip: l.accountRemove,
+                          icon: const Icon(Icons.close),
+                          onPressed: () => _remove(context, c, a),
+                        ),
+                      ],
+                    ),
                     onTap: a.id == c.activeId ? null : () => c.switchTo(a.id),
+                    onLongPress: () => _remove(context, c, a),
                   ),
                 if (c.canAdd)
                   ListTile(
@@ -101,6 +117,35 @@ class _AccountsSectionState extends State<AccountsSection> {
         );
       },
     );
+  }
+
+  /// Asks, then removes the account (the active one is signed out).
+  Future<void> _remove(BuildContext context, AccountsController c, AccountEntry a) async {
+    final l = AppLocalizations.of(context);
+    final scope = AppScope.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l.accountRemoveTitle),
+        content: Text(l.accountRemoveBody),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l.cancel)),
+          FilledButton(
+            key: const Key('account-remove-confirm'),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l.accountRemove),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    if (a.id == c.activeId) {
+      await scope.auth.logOut();
+      scope.auth.takeLogoutResult();
+      await c.accountSignedOut();
+    } else {
+      await c.removeInactive(a.id);
+    }
   }
 
   static const _palette = [

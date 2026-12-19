@@ -1,3 +1,4 @@
+
 import 'package:flutter/foundation.dart';
 
 import '../../domain/backup/backup_models.dart';
@@ -31,6 +32,24 @@ class GalleryController extends ChangeNotifier {
 
   bool loading = true;
   List<DeviceMedia> items = const [];
+  List<DeviceMedia> _allItems = const [];
+  Set<String> _hidden = const {};
+
+  /// Items hidden in the Vault (by backup key): left out of every view.
+  void setHidden(Set<String> keys) {
+    if (keys.length == _hidden.length && keys.containsAll(_hidden)) return;
+    _hidden = keys;
+    _applyHidden();
+    _notify();
+  }
+
+  void _applyHidden() {
+    items = [
+      for (final m in _allItems)
+        if (!_hidden.contains(m.backupKey)) m,
+    ];
+    _selected.removeWhere(_hidden.contains);
+  }
   List<FileRecord> cloud = const [];
   Set<String> _done = {};
   Set<String> _favorites = {};
@@ -52,7 +71,8 @@ class GalleryController extends ChangeNotifier {
         prefs.loadFavorites(),
         loadCloud().catchError((Object _) => <FileRecord>[]),
       ]);
-      items = results[0] as List<DeviceMedia>;
+      _allItems = results[0] as List<DeviceMedia>;
+      _applyHidden();
       _done = results[1] as Set<String>;
       _favorites = results[2] as Set<String>;
       cloud = results[3] as List<FileRecord>;
@@ -92,12 +112,13 @@ class GalleryController extends ChangeNotifier {
   /// Cloud photos/videos that have no matching file on this device (same
   /// name and size). Shown only without a filter or search.
   List<FileRecord> get cloudOnly {
-    if (filter != GalleryFilter.all &&
-        filter != GalleryFilter.photos &&
+    if (filter != GalleryFilter.all && filter != GalleryFilter.photos &&
         filter != GalleryFilter.videos) {
       return const [];
     }
-    final local = {for (final m in items) '${m.name}|${m.size}'};
+    // Hidden items still count as present, so they do not reappear as
+    // "cloud only".
+    final local = {for (final m in _allItems) '${m.name}|${m.size}'};
     final q = query.trim().toLowerCase();
     return [
       for (final f in cloud)
@@ -147,19 +168,14 @@ class GalleryController extends ChangeNotifier {
   /// Backs up the selected items (or [only], e.g. from the viewer). Returns
   /// how many were queued.
   Future<int> backUp({List<DeviceMedia>? only}) async {
-    final targets =
-        only ??
+    final targets = only ??
         [
           for (final m in items)
             if (_selected.contains(m.backupKey)) m,
         ];
     final queued = await service.backUpFiles([
       for (final m in targets)
-        (
-          path: m.path,
-          folder: m.folder.isEmpty ? 'Gallery' : m.folder,
-          key: m.backupKey,
-        ),
+        (path: m.path, folder: m.folder.isEmpty ? 'Gallery' : m.folder, key: m.backupKey),
     ]);
     _done = await store.loadDone();
     _selected.clear();

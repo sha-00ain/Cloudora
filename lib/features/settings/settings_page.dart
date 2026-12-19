@@ -11,6 +11,11 @@ import '../security/devices_page.dart';
 import '../security/privacy_security_page.dart';
 import '../branding/branding.dart';
 import '../feedback/feedback_page.dart';
+import '../extras/business_page.dart';
+import '../extras/quick_replies_page.dart';
+import '../extras/saved_topics_page.dart';
+import '../extras/stars_page.dart';
+import 'telegram_settings_pages.dart';
 import 'about_page.dart';
 import 'account_settings_page.dart';
 import 'appearance_page.dart';
@@ -24,8 +29,8 @@ import 'settings_widgets.dart';
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
 
-  void _push(BuildContext context, Widget page) =>
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+  void _push(BuildContext context, Widget page) => Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => page));
 
   @override
   Widget build(BuildContext context) {
@@ -44,12 +49,7 @@ class SettingsPage extends StatelessWidget {
             ? '?'
             : String.fromCharCode(name.trim().runes.first).toUpperCase();
         return ListView(
-          padding: const EdgeInsets.fromLTRB(
-            Gaps.md,
-            Gaps.md,
-            Gaps.md,
-            Gaps.xl,
-          ),
+          padding: const EdgeInsets.fromLTRB(Gaps.md, Gaps.md, Gaps.md, Gaps.xl),
           children: [
             Stack(
               children: [
@@ -57,40 +57,35 @@ class SettingsPage extends StatelessWidget {
                   alignment: AlignmentDirectional.topEnd,
                   child: SupportButton(),
                 ),
-                Center(
-                  child: Column(
-                    children: [
-                      ProfileAvatar(
-                        key: ValueKey(
-                          'settings-avatar-${account?.photoFileId}',
-                        ),
-                        initial: initial,
-                        hasPhoto: account?.photoFileId != null,
-                        radius: 40,
-                      ),
-                      const SizedBox(height: Gaps.sm),
-                      Text(
-                        name,
-                        key: const Key('settings-name'),
-                        style: theme.textTheme.titleLarge,
-                      ),
-                      if (account?.phoneNumber != null)
-                        Text(
-                          AppScope.of(context).settings.streamerMode
-                              ? maskPhone(account!.phoneNumber!)
-                              : account!.phoneNumber!,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.outline,
-                          ),
-                        ),
-                    ],
-                  ),
+                Center(child: Column(
+              children: [
+                ProfileAvatar(
+                  key: ValueKey('settings-avatar-${account?.photoFileId}'),
+                  initial: initial,
+                  hasPhoto: account?.photoFileId != null,
+                  radius: 40,
                 ),
+                const SizedBox(height: Gaps.sm),
+                Text(
+                  name,
+                  key: const Key('settings-name'),
+                  style: theme.textTheme.titleLarge,
+                ),
+                if (account?.phoneNumber != null)
+                  Text(
+                    AppScope.of(context).settings.streamerMode
+                        ? maskPhone(account!.phoneNumber!)
+                        : account!.phoneNumber!,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.outline,
+                    ),
+                  ),
+              ],
+            )),
               ],
             ),
             const SizedBox(height: Gaps.lg),
-            if (scope.accounts != null)
-              AccountsSection(accounts: scope.accounts!),
+            if (scope.accounts != null) AccountsSection(accounts: scope.accounts!),
             SettingsGroup(
               children: [
                 SettingsRow(
@@ -109,6 +104,58 @@ class SettingsPage extends StatelessWidget {
                   subtitle: l.settingsMenuAppearanceHint,
                   onTap: () => _push(context, const AppearancePage()),
                 ),
+                if (scope.chatFactory != null)
+                  SettingsRow(
+                    key: const Key('settings-chat'),
+                    icon: Icons.chat_bubble,
+                    color: SettingsColors.orange,
+                    title: l.csTitle,
+                    subtitle: l.csHint,
+                    onTap: () => _push(context, const ChatSettingsPage()),
+                  ),
+                if (scope.extrasFactory != null) ...[
+                  SettingsRow(
+                    key: const Key('settings-quick-replies'),
+                    icon: Icons.bolt,
+                    color: SettingsColors.orange,
+                    title: l.xqrTitle,
+                    subtitle: l.xqrHint,
+                    onTap: () => _push(context, QuickRepliesPage(gateway: scope.extrasFactory!())),
+                  ),
+                  SettingsRow(
+                    key: const Key('settings-saved-topics'),
+                    icon: Icons.bookmarks,
+                    color: SettingsColors.blue,
+                    title: l.xstTitle,
+                    subtitle: l.xstHint,
+                    onTap: () => _push(context, SavedTopicsPage(gateway: scope.extrasFactory!())),
+                  ),
+                  SettingsRow(
+                    key: const Key('settings-stars'),
+                    icon: Icons.star,
+                    color: SettingsColors.purple,
+                    title: l.xsTitle,
+                    subtitle: l.xsHint,
+                    onTap: () => _push(context, StarsPage(gateway: scope.extrasFactory!())),
+                  ),
+                  SettingsRow(
+                    key: const Key('settings-business'),
+                    icon: Icons.storefront,
+                    color: SettingsColors.teal,
+                    title: l.xbizTitle,
+                    subtitle: l.xbizHint,
+                    onTap: () => _push(context, BusinessPage(gateway: scope.extrasFactory!())),
+                  ),
+                ],
+                if (scope.chatFactory != null)
+                  SettingsRow(
+                    key: const Key('settings-notifications'),
+                    icon: Icons.notifications,
+                    color: SettingsColors.red,
+                    title: l.scopeTitle,
+                    subtitle: l.ntHint,
+                    onTap: () => _push(context, const NotificationsSettingsPage()),
+                  ),
                 SettingsRow(
                   key: const Key('settings-privacy'),
                   icon: Icons.vpn_key,
@@ -154,14 +201,19 @@ class SettingsPage extends StatelessWidget {
                     ),
                   ),
                 SettingsRow(
+                  key: const Key('settings-power'),
+                  icon: Icons.battery_saver,
+                  color: SettingsColors.orange,
+                  title: l.psTitle,
+                  subtitle: l.psHint,
+                  onTap: () => _push(context, const PowerSavingPage()),
+                ),
+                SettingsRow(
                   key: const Key('settings-language'),
                   icon: Icons.language,
                   color: SettingsColors.purple,
                   title: l.settingsMenuLanguage,
-                  subtitle: languageName(
-                    l,
-                    scope.settings.locale?.languageCode,
-                  ),
+                  subtitle: languageName(l, scope.settings.locale?.languageCode),
                   onTap: () => _push(context, const LanguagePage()),
                 ),
                 if (scope.feedback != null)
@@ -171,8 +223,7 @@ class SettingsPage extends StatelessWidget {
                     color: SettingsColors.orange,
                     title: l.settingsMenuFeedback,
                     subtitle: l.settingsMenuFeedbackHint,
-                    onTap: () =>
-                        _push(context, FeedbackPage(sender: scope.feedback!)),
+                    onTap: () => _push(context, FeedbackPage(sender: scope.feedback!)),
                   ),
                 SettingsRow(
                   key: const Key('settings-about'),

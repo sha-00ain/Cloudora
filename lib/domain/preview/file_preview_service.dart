@@ -3,49 +3,23 @@ import '../index/index_repositories.dart';
 import '../index/file_categories.dart';
 import '../transfers/transfer_ports.dart';
 import 'media_streamer.dart';
+import 'share_source.dart';
 
 const int maxImagePreviewBytes = 25 * 1024 * 1024;
 const int maxTextPreviewBytes = 256 * 1024;
 
 const _externalExtensions = {
-  'doc',
-  'docx',
-  'xls',
-  'xlsx',
-  'ppt',
-  'pptx',
-  'odt',
-  'ods',
-  'odp',
-  'rtf',
-  'epub',
+  'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'odp',
+  'rtf', 'epub',
 };
 
 const _textExtensions = {
-  'txt',
-  'md',
-  'json',
-  'csv',
-  'log',
-  'xml',
-  'yaml',
-  'yml',
-  'ini',
-  'html',
+  'txt', 'md', 'json', 'csv', 'log', 'xml', 'yaml', 'yml', 'ini', 'html',
 };
 
 /// [video], [audio] and [pdf] are shown by in-app viewers. [external] files
 /// (Office documents, epub) are handed to the system's default app.
-enum PreviewKind {
-  image,
-  text,
-  video,
-  audio,
-  pdf,
-  external,
-  unsupported,
-  tooLarge,
-}
+enum PreviewKind { image, text, video, audio, pdf, external, unsupported, tooLarge }
 
 /// Reads the beginning of a local text file. Implemented with dart:io in data/.
 abstract interface class PreviewTextReader {
@@ -130,6 +104,19 @@ class FilePreviewService {
     );
   }
 
+  /// A streaming handle for [f] (used by download links), or null when this
+  /// build cannot stream.
+  Future<MediaStream?> openStream(FileRecord f) async => _streamer?.open(f);
+
+  /// A download source for [f] (all numbered parts together when [f] is one
+  /// part of a split upload), for every file type. Null when unsupported.
+  Future<ShareSource?> openShare(FileRecord f) async {
+    final s = _streamer;
+    if (s is! ShareSourceProvider) return null;
+    final all = await _files.all();
+    return s.openShare(shareParts(f, all));
+  }
+
   Future<FilePreview> open(FileRecord f) async {
     final kind = classify(f);
     if (kind == PreviewKind.unsupported || kind == PreviewKind.tooLarge) {
@@ -140,12 +127,7 @@ class FilePreviewService {
         (kind == PreviewKind.video || kind == PreviewKind.audio)) {
       final stream = await streamer.open(f);
       await _files.markOpened(f.id);
-      return FilePreview._(
-        kind,
-        f,
-        streamUrl: stream.url,
-        release_: stream.close,
-      );
+      return FilePreview._(kind, f, streamUrl: stream.url, release_: stream.close);
     }
     final handle = _backend.startDownload(f.remote, expectedSize: f.size);
     final path = await handle.result;

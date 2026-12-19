@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../app/app_scope.dart';
 import '../../app/theme/cloudora_theme.dart';
@@ -11,10 +12,12 @@ import '../../domain/index/file_query.dart';
 import '../../domain/index/index_models.dart';
 import '../../l10n/app_localizations.dart';
 import '../backup/backup_runner.dart';
+import '../common/fast_scrollbar.dart';
 import '../files/file_preview_page.dart';
 import '../files/drive_home.dart' show iconForRecord;
 import '../files/file_thumb.dart';
 import '../files/files_controller.dart';
+import '../settings/settings_controller.dart';
 import 'gallery_controller.dart';
 import 'gallery_viewer.dart';
 
@@ -28,9 +31,7 @@ class GalleryTab extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final scope = AppScope.of(context);
     final hub = scope.backupHub;
-    if (hub == null ||
-        scope.mediaScanner == null ||
-        scope.galleryPrefs == null) {
+    if (hub == null || scope.mediaScanner == null || scope.galleryPrefs == null) {
       return Center(child: Text(l.galleryNotAvailable));
     }
     return ListenableBuilder(
@@ -72,6 +73,42 @@ class _GalleryBody extends StatefulWidget {
 
 class _GalleryBodyState extends State<_GalleryBody> {
   GalleryController? _c;
+  SettingsController? _settings;
+  final _scroll = ScrollController();
+  final _tileKeys = <String, GlobalKey>{};
+  String? _dragLast;
+
+  void _onSettings() => _c?.setHidden(_settings!.vaultGallery);
+
+  GlobalKey _tileKey(String id) => _tileKeys.putIfAbsent(id, GlobalKey.new);
+
+  /// Press-and-hold, then drag over other tiles to select them (Google
+  /// Photos style); the grid scrolls when the finger nears an edge.
+  void _dragSelectAt(Offset global) {
+    final c = _c;
+    if (c == null) return;
+    for (final e in _tileKeys.entries) {
+      final box = e.value.currentContext?.findRenderObject();
+      if (box is! RenderBox || !box.attached) continue;
+      if (box.size.contains(box.globalToLocal(global)) && e.key != _dragLast) {
+        _dragLast = e.key;
+        if (!c.selectedKeys.contains(e.key)) {
+          final m = c.items.where((x) => x.backupKey == e.key);
+          if (m.isNotEmpty) c.toggleSelected(m.first);
+        }
+        break;
+      }
+    }
+    if (!_scroll.hasClients) return;
+    final top = MediaQuery.paddingOf(context).top + 120;
+    final bottom = MediaQuery.sizeOf(context).height - 140;
+    final pos = _scroll.position;
+    if (global.dy < top) {
+      _scroll.jumpTo((pos.pixels - 14).clamp(0, pos.maxScrollExtent));
+    } else if (global.dy > bottom) {
+      _scroll.jumpTo((pos.pixels + 14).clamp(0, pos.maxScrollExtent));
+    }
+  }
   var _albums = false;
   var _searching = false;
   final _search = TextEditingController();
@@ -89,6 +126,9 @@ class _GalleryBodyState extends State<_GalleryBody> {
       loadCloud: _loadCloud,
     );
     _c = c;
+    c.setHidden(scope.settings.vaultGallery);
+    scope.settings.addListener(_onSettings);
+    _settings = scope.settings;
     c.refresh();
     // Backups finish later: refresh the ticks when a scan completes.
     widget.runner.addListener(_onRunner);
@@ -104,18 +144,10 @@ class _GalleryBodyState extends State<_GalleryBody> {
   Future<List<FileRecord>> _loadCloud() async {
     final files = widget.drive.services.files;
     final images = await files.query(
-      const FileQuery(
-        anyFolder: true,
-        category: FileCategory.image,
-        limit: 5000,
-      ),
+      const FileQuery(anyFolder: true, category: FileCategory.image, limit: 5000),
     );
     final videos = await files.query(
-      const FileQuery(
-        anyFolder: true,
-        category: FileCategory.video,
-        limit: 5000,
-      ),
+      const FileQuery(anyFolder: true, category: FileCategory.video, limit: 5000),
     );
     return [...images, ...videos];
   }
@@ -123,6 +155,8 @@ class _GalleryBodyState extends State<_GalleryBody> {
   @override
   void dispose() {
     widget.runner.removeListener(_onRunner);
+    _settings?.removeListener(_onSettings);
+    _scroll.dispose();
     _c?.dispose();
     _search.dispose();
     super.dispose();
@@ -183,7 +217,11 @@ class _GalleryBodyState extends State<_GalleryBody> {
                       onRefresh: c.refresh,
                       child: _albums
                           ? _albumList(context, c, l)
-                          : _timeline(context, c, l),
+                          : FastScrollbar(
+                              controller: _scroll,
+                              labelAt: (f) => _dateLabel(c, f),
+                              child: _timeline(context, c, l),
+                            ),
                     ),
             ),
           ],
@@ -194,20 +232,13 @@ class _GalleryBodyState extends State<_GalleryBody> {
 
   // ---------------------------------------------------------------- header
 
-  Widget _header(
-    BuildContext context,
-    GalleryController c,
-    AppLocalizations l,
-  ) {
+  Widget _header(BuildContext context, GalleryController c, AppLocalizations l) {
     final theme = Theme.of(context);
     if (c.selecting) {
       return Material(
         color: theme.colorScheme.secondaryContainer,
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: Gaps.sm,
-            vertical: Gaps.xs,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: Gaps.sm, vertical: Gaps.xs),
           child: Row(
             children: [
               IconButton(
@@ -221,10 +252,16 @@ class _GalleryBodyState extends State<_GalleryBody> {
                   style: theme.textTheme.titleMedium,
                 ),
               ),
-              TextButton(
-                onPressed: c.selectAllVisible,
-                child: Text(l.gallerySelectAll),
+              IconButton(
+                key: const Key('gallery-hide-selected'),
+                tooltip: l.vaultHideTooltip,
+                icon: const Icon(Icons.lock_outline),
+                onPressed: () {
+                  _settings?.vaultHideGallery(c.selectedKeys);
+                  c.clearSelection();
+                },
               ),
+              TextButton(onPressed: c.selectAllVisible, child: Text(l.gallerySelectAll)),
               FilledButton.icon(
                 key: const Key('gallery-backup-selected'),
                 icon: const Icon(Icons.cloud_upload_outlined),
@@ -282,11 +319,7 @@ class _GalleryBodyState extends State<_GalleryBody> {
 
   // ------------------------------------------------------------- timeline
 
-  Widget _backupCard(
-    BuildContext context,
-    GalleryController c,
-    AppLocalizations l,
-  ) {
+  Widget _backupCard(BuildContext context, GalleryController c, AppLocalizations l) {
     final theme = Theme.of(context);
     final on = widget.runner.config.enabled;
     return Card(
@@ -300,9 +333,7 @@ class _GalleryBodyState extends State<_GalleryBody> {
               contentPadding: EdgeInsets.zero,
               secondary: const Icon(Icons.backup_outlined),
               title: Text(l.galleryAutoBackup),
-              subtitle: Text(
-                on ? l.galleryAutoBackupOn : l.galleryAutoBackupOff,
-              ),
+              subtitle: Text(on ? l.galleryAutoBackupOn : l.galleryAutoBackupOff),
               value: on,
               onChanged: _toggleAutoBackup,
             ),
@@ -356,11 +387,23 @@ class _GalleryBodyState extends State<_GalleryBody> {
     );
   }
 
-  Widget _timeline(
-    BuildContext context,
-    GalleryController c,
-    AppLocalizations l,
-  ) {
+  String? _dateLabel(GalleryController c, double fraction) {
+    final sections = c.sections;
+    if (sections.isEmpty) return null;
+    final total = sections.fold<int>(0, (n, s) => n + s.items.length);
+    var target = (fraction * total).floor();
+    for (final s in sections) {
+      if (target < s.items.length) {
+        return DateFormat.yMMMd(Localizations.localeOf(context).toString())
+            .format(s.day);
+      }
+      target -= s.items.length;
+    }
+    return DateFormat.yMMMd(Localizations.localeOf(context).toString())
+        .format(sections.last.day);
+  }
+
+  Widget _timeline(BuildContext context, GalleryController c, AppLocalizations l) {
     final theme = Theme.of(context);
     final tile = PlatformMetrics.of(context).isDesktop ? 140.0 : 112.0;
     final visible = c.visible;
@@ -371,6 +414,7 @@ class _GalleryBodyState extends State<_GalleryBody> {
     final cloudOnly = c.cloudOnly;
 
     return CustomScrollView(
+      controller: _scroll,
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         SliverPadding(
@@ -407,11 +451,8 @@ class _GalleryBodyState extends State<_GalleryBody> {
                   padding: const EdgeInsets.symmetric(vertical: Gaps.xl),
                   child: Column(
                     children: [
-                      Icon(
-                        Icons.photo_library_outlined,
-                        size: 56,
-                        color: theme.colorScheme.outline,
-                      ),
+                      Icon(Icons.photo_library_outlined, size: 56,
+                          color: theme.colorScheme.outline),
                       const SizedBox(height: Gaps.sm),
                       Text(
                         c.items.isEmpty ? l.galleryEmpty : l.galleryNoMatches,
@@ -424,9 +465,9 @@ class _GalleryBodyState extends State<_GalleryBody> {
                         OutlinedButton(
                           key: const Key('gallery-allow-access'),
                           onPressed: () async {
-                            await AppScope.of(
-                              context,
-                            ).backupPlatform?.requestMediaAccess();
+                            await AppScope.of(context)
+                                .backupPlatform
+                                ?.requestMediaAccess();
                             await c.refresh();
                           },
                           child: Text(l.galleryAllowAccess),
@@ -440,12 +481,7 @@ class _GalleryBodyState extends State<_GalleryBody> {
         ),
         for (final s in sections) ...[
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(
-              Gaps.md,
-              Gaps.md,
-              Gaps.md,
-              Gaps.xs,
-            ),
+            padding: const EdgeInsets.fromLTRB(Gaps.md, Gaps.md, Gaps.md, Gaps.xs),
             sliver: SliverToBoxAdapter(
               child: Text(
                 MaterialLocalizations.of(context).formatFullDate(s.day),
@@ -468,24 +504,22 @@ class _GalleryBodyState extends State<_GalleryBody> {
                 onTap: () => c.selecting
                     ? c.toggleSelected(s.items[i])
                     : _openViewer(visible, visible.indexOf(s.items[i])),
-                onLongPress: () => c.toggleSelected(s.items[i]),
+                dragKey: _tileKey(s.items[i].backupKey),
+                onDragStart: () {
+                  _dragLast = s.items[i].backupKey;
+                  if (!c.isSelected(s.items[i])) c.toggleSelected(s.items[i]);
+                },
+                onDragMove: _dragSelectAt,
+                onDragEnd: () => _dragLast = null,
               ),
             ),
           ),
         ],
         if (cloudOnly.isNotEmpty) ...[
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(
-              Gaps.md,
-              Gaps.lg,
-              Gaps.md,
-              Gaps.xs,
-            ),
+            padding: const EdgeInsets.fromLTRB(Gaps.md, Gaps.lg, Gaps.md, Gaps.xs),
             sliver: SliverToBoxAdapter(
-              child: Text(
-                l.galleryOnlyCloud,
-                style: theme.textTheme.titleSmall,
-              ),
+              child: Text(l.galleryOnlyCloud, style: theme.textTheme.titleSmall),
             ),
           ),
           SliverPadding(
@@ -526,11 +560,7 @@ class _GalleryBodyState extends State<_GalleryBody> {
 
   // --------------------------------------------------------------- albums
 
-  Widget _albumList(
-    BuildContext context,
-    GalleryController c,
-    AppLocalizations l,
-  ) {
+  Widget _albumList(BuildContext context, GalleryController c, AppLocalizations l) {
     final albums = GalleryLogic.albumsOf(c.visible);
     final theme = Theme.of(context);
     if (albums.isEmpty) {
@@ -560,8 +590,7 @@ class _GalleryBodyState extends State<_GalleryBody> {
           borderRadius: BorderRadius.circular(Radii.card),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
-              builder: (_) =>
-                  _AlbumPage(album: a, controller: c, onOpen: _openViewer),
+              builder: (_) => _AlbumPage(album: a, controller: c, onOpen: _openViewer),
             ),
           ),
           child: Column(
@@ -576,16 +605,10 @@ class _GalleryBodyState extends State<_GalleryBody> {
                 ),
               ),
               const SizedBox(height: Gaps.xs),
-              Text(
-                a.name.isEmpty ? '—' : a.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleSmall,
-              ),
-              Text(
-                l.galleryCount(a.items.length),
-                style: theme.textTheme.bodySmall,
-              ),
+              Text(a.name.isEmpty ? '—' : a.name,
+                  maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall),
+              Text(l.galleryCount(a.items.length), style: theme.textTheme.bodySmall),
             ],
           ),
         );
@@ -595,11 +618,7 @@ class _GalleryBodyState extends State<_GalleryBody> {
 }
 
 class _AlbumPage extends StatelessWidget {
-  const _AlbumPage({
-    required this.album,
-    required this.controller,
-    required this.onOpen,
-  });
+  const _AlbumPage({required this.album, required this.controller, required this.onOpen});
 
   final GalleryAlbum album;
   final GalleryController controller;
@@ -643,9 +662,7 @@ class _MediaImage extends StatelessWidget {
       color: scheme.surfaceContainerHighest,
       child: Center(
         child: Icon(
-          media.kind == MediaKind.video
-              ? Icons.movie_outlined
-              : Icons.image_outlined,
+          media.kind == MediaKind.video ? Icons.movie_outlined : Icons.image_outlined,
           color: scheme.outline,
         ),
       ),
@@ -667,33 +684,39 @@ class _MediaTile extends StatelessWidget {
     required this.media,
     required this.controller,
     required this.onTap,
-    required this.onLongPress,
+    this.onLongPress,
+    this.dragKey,
+    this.onDragStart,
+    this.onDragMove,
+    this.onDragEnd,
   });
 
   final DeviceMedia media;
   final GalleryController controller;
   final VoidCallback onTap;
-  final VoidCallback onLongPress;
+  final VoidCallback? onLongPress;
+
+  /// Set on grid tiles that support press-and-drag selection.
+  final GlobalKey? dragKey;
+  final VoidCallback? onDragStart;
+  final void Function(Offset global)? onDragMove;
+  final VoidCallback? onDragEnd;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final selected = controller.isSelected(media);
-    return InkWell(
+    final tile = InkWell(
       key: Key('gallery-tile-${media.path}'),
       onTap: onTap,
-      onLongPress: onLongPress,
+      onLongPress: onDragStart == null ? onLongPress : null,
       child: Stack(
         fit: StackFit.expand,
         children: [
           _MediaImage(media: media, size: 256),
           if (media.kind == MediaKind.video)
             const Center(
-              child: Icon(
-                Icons.play_circle_fill,
-                color: Colors.white70,
-                size: 32,
-              ),
+              child: Icon(Icons.play_circle_fill, color: Colors.white70, size: 32),
             ),
           if (controller.isFavorite(media))
             const Positioned(
@@ -727,6 +750,14 @@ class _MediaTile extends StatelessWidget {
             ),
         ],
       ),
+    );
+    if (onDragStart == null) return tile;
+    return GestureDetector(
+      key: dragKey,
+      onLongPressStart: (_) => onDragStart!(),
+      onLongPressMoveUpdate: (d) => onDragMove?.call(d.globalPosition),
+      onLongPressEnd: (_) => onDragEnd?.call(),
+      child: tile,
     );
   }
 }

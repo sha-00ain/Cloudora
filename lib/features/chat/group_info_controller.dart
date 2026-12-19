@@ -84,14 +84,9 @@ class GroupInfoController extends ChangeNotifier {
   Future<bool> remove(ChatMember m, {bool ban = false}) async {
     if (details == null || !details!.rights.canRestrict) return false;
     if (m.role == MemberRole.owner || m.role == MemberRole.admin) return false;
-    final ok = await _act(
-      () => gateway.removeMember(chat.id, m.userId, ban: ban),
-    );
+    final ok = await _act(() => gateway.removeMember(chat.id, m.userId, ban: ban));
     if (ok) {
-      members = [
-        for (final x in members)
-          if (x.userId != m.userId) x,
-      ];
+      members = [for (final x in members) if (x.userId != m.userId) x];
       _changed();
     }
     return ok;
@@ -103,9 +98,7 @@ class GroupInfoController extends ChangeNotifier {
     if (m.role == MemberRole.owner) return false;
     if (admin && m.role == MemberRole.admin) return false;
     if (!admin && m.role != MemberRole.admin) return false;
-    final ok = await _act(
-      () => gateway.setAdmin(chat.id, m.userId, admin: admin),
-    );
+    final ok = await _act(() => gateway.setAdmin(chat.id, m.userId, admin: admin));
     if (ok) {
       members = [
         for (final x in members)
@@ -122,6 +115,23 @@ class GroupInfoController extends ChangeNotifier {
       _changed();
     }
     return ok;
+  }
+
+  /// The admin rights of [m], or null when they cannot be read.
+  Future<AdminRights?> adminRightsOf(ChatMember m) async {
+    try {
+      return await gateway.adminRights(chat.id, m.userId);
+    } on Object {
+      return null;
+    }
+  }
+
+  /// Saves new rights for an administrator.
+  Future<bool> saveAdminRights(ChatMember m, AdminRights rights) {
+    if (details == null || !details!.rights.canPromote || m.role != MemberRole.admin) {
+      return Future.value(false);
+    }
+    return _act(() => gateway.setAdminRights(chat.id, m.userId, rights));
   }
 
   Future<bool> setSlowMode(int seconds) async {

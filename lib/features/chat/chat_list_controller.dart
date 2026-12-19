@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
@@ -7,6 +8,48 @@ import '../../domain/chat/chat_models.dart';
 import '../../domain/security/passcode_service.dart';
 
 enum ChatListStatus { loading, ready, error }
+
+/// A folder kept on this device only. Telegram allows a limited number of
+/// folders per account; these have no limit and are not synced. Ids are
+/// negative so they never clash with Telegram's folder ids.
+final class LocalChatFolder {
+  const LocalChatFolder({required this.id, required this.title, required this.chatIds});
+
+  final int id;
+  final String title;
+  final List<int> chatIds;
+
+  LocalChatFolder copyWith({String? title, List<int>? chatIds}) =>
+      LocalChatFolder(id: id, title: title ?? this.title, chatIds: chatIds ?? this.chatIds);
+
+  Map<String, Object?> toJson() => {'id': id, 'title': title, 'chats': chatIds};
+
+  static List<LocalChatFolder> decode(String text) {
+    if (text.isEmpty) return const [];
+    try {
+      final j = jsonDecode(text);
+      if (j is! List) return const [];
+      return [
+        for (final e in j)
+          if (e is Map && e['id'] is int && (e['id'] as int) < 0 && e['title'] is String)
+            LocalChatFolder(
+              id: e['id'] as int,
+              title: e['title'] as String,
+              chatIds: [
+                if (e['chats'] is List)
+                  for (final c in e['chats'] as List)
+                    if (c is int) c,
+              ],
+            ),
+      ];
+    } on FormatException {
+      return const [];
+    }
+  }
+
+  static String encode(List<LocalChatFolder> folders) =>
+      jsonEncode([for (final f in folders) f.toJson()]);
+}
 
 /// State of the chat list (full edition). Pure Dart.
 class ChatListController extends ChangeNotifier {
@@ -36,6 +79,71 @@ class ChatListController extends ChangeNotifier {
   /// The user's folders; `selectedFolderId == null` means "All chats".
   List<ChatFolder> folders = const [];
   int? selectedFolderId;
+
+  /// Folders kept on this device only (see [LocalChatFolder]).
+  List<LocalChatFolder> localFolders = const [];
+
+  /// Called with the encoded list after [localFolders] changed, to save it.
+  void Function(String)? onLocalFoldersChanged;
+
+  /// Telegram's folders followed by this device's own.
+  List<ChatFolder> get allFolders => [
+    ...folders,
+    for (final f in localFolders) ChatFolder(id: f.id, title: f.title),
+  ];
+
+  void _saveLocalFolders() {
+    onLocalFoldersChanged?.call(LocalChatFolder.encode(localFolders));
+    if (selectedFolderId != null && selectedFolderId! < 0) _folderChats = _localChats(selectedFolderId!);
+    _changed();
+  }
+
+  List<ChatSummary> _localChats(int id) {
+    final f = localFolders.where((x) => x.id == id).firstOrNull;
+    if (f == null) return const [];
+    final list = [
+      for (final cid in f.chatIds)
+        if (_byId[cid] != null) _byId[cid]!,
+    ]..sort((a, b) => b.order.compareTo(a.order));
+    return list;
+  }
+
+  int createLocalFolder(String title, List<int> chatIds) {
+    final lowest = localFolders.fold<int>(0, (m, f) => f.id < m ? f.id : m);
+    final id = lowest - 1;
+    localFolders = [...localFolders, LocalChatFolder(id: id, title: title, chatIds: chatIds)];
+    _saveLocalFolders();
+    return id;
+  }
+
+  void renameLocalFolder(int id, String title) {
+    localFolders = [for (final f in localFolders) f.id == id ? f.copyWith(title: title) : f];
+    _saveLocalFolders();
+  }
+
+  void deleteLocalFolder(int id) {
+    localFolders = [for (final f in localFolders) if (f.id != id) f];
+    if (selectedFolderId == id) {
+      selectedFolderId = null;
+      _folderChats = const [];
+    }
+    _saveLocalFolders();
+  }
+
+  void setChatInLocalFolder(int id, int chatId, {required bool included}) {
+    localFolders = [
+      for (final f in localFolders)
+        if (f.id == id)
+          f.copyWith(
+            chatIds: included
+                ? {...f.chatIds, chatId}.toList()
+                : [for (final c in f.chatIds) if (c != chatId) c],
+          )
+        else
+          f,
+    ];
+    _saveLocalFolders();
+  }
   ChatListStatus folderStatus = ChatListStatus.ready;
   List<ChatSummary> _folderChats = const [];
 
@@ -48,8 +156,7 @@ class ChatListController extends ChangeNotifier {
     final q = query.trim().toLowerCase();
     final list = [
       for (final c in _byId.values)
-        if (!_concealed(c.id) &&
-            (q.isEmpty || c.title.toLowerCase().contains(q)))
+        if (!_concealed(c.id) && (q.isEmpty || c.title.toLowerCase().contains(q)))
           c,
     ];
     if (selectedFolderId != null) {
@@ -82,6 +189,12 @@ class ChatListController extends ChangeNotifier {
     selectedId = null;
     if (id == null) {
       _folderChats = const [];
+      folderStatus = ChatListStatus.ready;
+      _changed();
+      return;
+    }
+    if (id < 0) {
+      _folderChats = _localChats(id);
       folderStatus = ChatListStatus.ready;
       _changed();
       return;
@@ -242,10 +355,7 @@ class ChatListController extends ChangeNotifier {
     }
   }
 
-  Future<bool> clearHistory(
-    ChatSummary chat, {
-    bool forEveryone = false,
-  }) async {
+  Future<bool> clearHistory(ChatSummary chat, {bool forEveryone = false}) async {
     try {
       await gateway.clearHistory(chat.id, forEveryone: forEveryone);
       return true;
@@ -269,7 +379,7 @@ class ChatListController extends ChangeNotifier {
       folders = e.folders;
       // The open folder was deleted: back to all chats.
       if (selectedFolderId != null &&
-          !folders.any((f) => f.id == selectedFolderId)) {
+          !allFolders.any((f) => f.id == selectedFolderId)) {
         selectedFolderId = null;
         _folderChats = const [];
       }

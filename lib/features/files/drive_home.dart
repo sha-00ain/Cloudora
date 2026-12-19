@@ -24,15 +24,14 @@ const _tiles = <(SmartCollection, IconData, Color)>[
   (SmartCollection.trash, Icons.delete_outline, Color(0xFF616161)),
 ];
 
-IconData iconForRecord(FileRecord f) =>
-    switch (categoryOf(f.name, f.mimeType)) {
-      FileCategory.image => Icons.image_outlined,
-      FileCategory.video => Icons.movie_outlined,
-      FileCategory.audio => Icons.audiotrack_outlined,
-      FileCategory.document => Icons.description_outlined,
-      FileCategory.archive => Icons.archive_outlined,
-      FileCategory.other => Icons.insert_drive_file_outlined,
-    };
+IconData iconForRecord(FileRecord f) => switch (categoryOf(f.name, f.mimeType)) {
+  FileCategory.image => Icons.image_outlined,
+  FileCategory.video => Icons.movie_outlined,
+  FileCategory.audio => Icons.audiotrack_outlined,
+  FileCategory.document => Icons.description_outlined,
+  FileCategory.archive => Icons.archive_outlined,
+  FileCategory.other => Icons.insert_drive_file_outlined,
+};
 
 /// The Drive landing screen: storage summary, category cards, recent files
 /// and folders, all one tap away.
@@ -260,28 +259,28 @@ class _CategoryCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(Gaps.md),
-          child: Row(
+          padding: const EdgeInsets.all(Gaps.sm + 2),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              CircleAvatar(
-                backgroundColor: color.withValues(alpha: 0.15),
-                child: Icon(icon, color: color),
+              Row(
+                children: [
+                  CircleAvatar(
+                    radius: 16,
+                    backgroundColor: color.withValues(alpha: 0.15),
+                    child: Icon(icon, color: color, size: 18),
+                  ),
+                  const Spacer(),
+                  Text('$count', style: theme.textTheme.titleSmall),
+                ],
               ),
-              const SizedBox(width: Gaps.sm),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall,
-                    ),
-                    Text('$count', style: theme.textTheme.bodySmall),
-                  ],
-                ),
+              Text(
+                label,
+                key: const Key('category-label'),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelLarge,
               ),
             ],
           ),

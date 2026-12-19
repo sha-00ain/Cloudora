@@ -13,6 +13,8 @@ import '../../domain/index/index_models.dart';
 import '../../domain/index/tags.dart';
 import '../../domain/index/trash_service.dart';
 import '../../domain/preview/file_preview_service.dart';
+import '../../domain/preview/media_streamer.dart';
+import '../../domain/preview/share_source.dart';
 import '../../domain/transfers/transfer_models.dart';
 import '../../domain/transfers/transfer_summary.dart';
 import '../../domain/sharing/share_models.dart';
@@ -65,6 +67,16 @@ class FilesController extends ChangeNotifier {
   /// Shows the category home screen at the root (Drive app only).
   final bool homeEnabled;
   bool homeView = false;
+
+  /// Files hidden in the Vault: left out of every list.
+  Set<String> hidden = const {};
+
+  /// Replaces the hidden set and reloads the current view.
+  void setHidden(Set<String> ids) {
+    if (ids.length == hidden.length && ids.containsAll(hidden)) return;
+    hidden = ids;
+    unawaited(_loadFolder());
+  }
   DriveOverview overview = DriveOverview.empty;
 
   bool get showingHome =>
@@ -274,9 +286,12 @@ class FilesController extends ChangeNotifier {
       if (s == SmartCollection.missing) continue;
       counts[s] = await services.files.count(s.toQuery(now));
     }
-    final recent = await services.files.query(
-      SmartCollection.recent.toQuery(now).copyWith(limit: 6),
-    );
+    final recent = [
+      for (final f in await services.files.query(
+        SmartCollection.recent.toQuery(now).copyWith(limit: 30),
+      ))
+        if (!hidden.contains(f.id)) f,
+    ].take(6).toList();
     return DriveOverview(
       totalFiles: all.length,
       totalBytes: all.fold(0, (sum, f) => sum + f.size),
@@ -319,7 +334,10 @@ class FilesController extends ChangeNotifier {
       final folderView = inFolderView;
       trail = folderView ? path : const [];
       folders = folderView ? await services.folders.children(id) : const [];
-      files = await services.files.query(_currentQuery());
+      files = [
+        for (final f in await services.files.query(_currentQuery()))
+          if (!hidden.contains(f.id)) f,
+      ];
       tags = await services.tags.all();
       if (showingHome) overview = await _computeOverview();
       fileTags = await services.tags.tagsOfFiles([for (final f in files) f.id]);
@@ -396,8 +414,7 @@ class FilesController extends ChangeNotifier {
       descending = !descending;
     } else {
       sort = value;
-      descending =
-          desc ?? (value == FileSort.recent || value == FileSort.added);
+      descending = desc ?? (value == FileSort.recent || value == FileSort.added);
     }
     await _loadFolder();
   }
@@ -517,9 +534,7 @@ class FilesController extends ChangeNotifier {
     try {
       final r = await services.trash.emptyTrash();
       await _loadFolder();
-      _notify(
-        r.hasFailures ? FilesNotice.partialFailure : FilesNotice.deletedForever,
-      );
+      _notify(r.hasFailures ? FilesNotice.partialFailure : FilesNotice.deletedForever);
     } on Object {
       _notify(FilesNotice.actionFailed);
     }
@@ -574,9 +589,7 @@ class FilesController extends ChangeNotifier {
       final r = await services.trash.trash(ids);
       selection.removeAll(r.done);
       await _loadFolder();
-      _notify(
-        r.hasFailures ? FilesNotice.partialFailure : FilesNotice.movedToTrash,
-      );
+      _notify(r.hasFailures ? FilesNotice.partialFailure : FilesNotice.movedToTrash);
       return r;
     } on Object {
       _notify(FilesNotice.actionFailed);
@@ -642,10 +655,7 @@ class FilesController extends ChangeNotifier {
     services.transfers.maxConcurrent = value;
     notifyListeners();
     try {
-      await services.meta?.write(
-        parallelKey,
-        '${services.transfers.maxConcurrent}',
-      );
+      await services.meta?.write(parallelKey, '${services.transfers.maxConcurrent}');
     } on Object {
       // Applies for this session even when it cannot be saved.
     }
@@ -665,6 +675,15 @@ class FilesController extends ChangeNotifier {
   String? previewError;
 
   /// Prepares a preview. Returns null (and a notice) on failure.
+  /// Opens a streaming handle for a download link; null when unavailable.
+  Future<ShareSource?> shareStream(FileRecord f) async {
+    try {
+      return await services.previews.openShare(f);
+    } on Object {
+      return null;
+    }
+  }
+
   Future<FilePreview?> openPreview(FileRecord f) async {
     previewError = null;
     try {
@@ -705,11 +724,7 @@ class FilesController extends ChangeNotifier {
     final s = services.sharing;
     if (s == null) return null;
     try {
-      return await s.share(
-        fileIds: fileIds,
-        folderIds: folderIds,
-        targets: targets,
-      );
+      return await s.share(fileIds: fileIds, folderIds: folderIds, targets: targets);
     } on Object {
       return null;
     }
@@ -797,8 +812,9 @@ class FilesController extends ChangeNotifier {
     await _loadFolder();
   }
 
-  Future<void> createFolder(String name) =>
-      _guard(() => services.folders.create(parentId: folderId, name: name));
+  Future<void> createFolder(String name) => _guard(
+    () => services.folders.create(parentId: folderId, name: name),
+  );
 
   Future<void> renameFolder(String id, String name) =>
       _guard(() => services.folders.rename(id, name));
@@ -811,8 +827,7 @@ class FilesController extends ChangeNotifier {
 
   Future<void> trashFile(String id) => _guard(() => services.files.trash(id));
 
-  Future<void> restoreFile(String id) =>
-      _guard(() => services.files.restore(id));
+  Future<void> restoreFile(String id) => _guard(() => services.files.restore(id));
 
   // -------------------------------------------------------------- transfers
 
@@ -835,8 +850,10 @@ class FilesController extends ChangeNotifier {
 
   /// Uploads local files into a named Drive folder (created when missing),
   /// e.g. "From chat" for files saved from a conversation.
-  Future<void> uploadPathsToFolder(List<String> paths, List<String> segments) =>
-      _enqueueAll(paths, () => services.folders.ensurePath(segments));
+  Future<void> uploadPathsToFolder(
+    List<String> paths,
+    List<String> segments,
+  ) => _enqueueAll(paths, () => services.folders.ensurePath(segments));
 
   Future<void> _enqueueAll(
     List<String> paths,

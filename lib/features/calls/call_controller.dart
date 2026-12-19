@@ -1,13 +1,16 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show Widget;
 
 import '../../data/io/call_engine.dart';
+import '../../data/io/camera_feeder.dart';
 import '../../data/io/call_platform.dart';
 import '../../domain/calls/call_config.dart';
 import '../../domain/calls/call_gateway.dart';
 import '../../domain/calls/call_models.dart';
+import 'group_call_controller.dart';
 
-enum CallNotice { microphoneDenied, startFailed, noCommonVersion, engineFailed }
+enum CallNotice { microphoneDenied, startFailed, noCommonVersion, engineFailed, cameraDenied }
 
 /// One call at a time: glues Telegram's signalling ([CallGateway]) to the
 /// audio engine ([CallEngine]) and to the phone ([CallPlatform]).
@@ -16,16 +19,23 @@ class CallController extends ChangeNotifier {
     required CallGateway gateway,
     required CallEngine engine,
     required CallPlatform platform,
+    CameraFeeder? camera,
+    this.group,
     this.endedLinger = const Duration(seconds: 2),
   }) : _gateway = gateway,
        _engine = engine,
-       _platform = platform {
+       _platform = platform,
+       _camera = camera {
     _sub = gateway.events.listen(_onEvent);
   }
 
   final CallGateway _gateway;
   final CallEngine _engine;
   final CallPlatform _platform;
+  final CameraFeeder? _camera;
+
+  /// Voice chats of groups and channels; null when this build has none.
+  final GroupCallController? group;
   final Duration endedLinger;
   StreamSubscription<CallEvent>? _sub;
 
@@ -44,6 +54,18 @@ class CallController extends ChangeNotifier {
   bool _engineStarting = false;
   CallNotice? _notice;
   bool _disposed = false;
+  bool _cameraOn = false;
+  int _remoteVideo = 0;
+  StreamSubscription<RemoteFrame>? _frameSub;
+  StreamSubscription<int>? _remoteSub;
+
+  /// The newest picture from the other side (video calls).
+  final ValueNotifier<RemoteFrame?> remoteFrame = ValueNotifier<RemoteFrame?>(null);
+
+  bool get cameraOn => _cameraOn;
+  bool get remoteVideoOn => _remoteVideo == 2;
+  bool get canSendVideo => _camera?.supported ?? false;
+  Widget? get cameraPreview => _cameraOn ? _camera?.preview() : null;
 
   bool get supported => _engine.available;
   CallInfo? get call => _call;
@@ -64,7 +86,7 @@ class CallController extends ChangeNotifier {
   // ------------------------------------------------------------ actions
 
   /// Starts a call to [userId]. Does nothing if one is already going on.
-  Future<void> start(int userId) async {
+  Future<void> start(int userId, {bool video = false}) async {
     if (_call != null || !_engine.available) return;
     final protocol = _engine.protocol;
     if (protocol == null) return;
@@ -75,12 +97,13 @@ class CallController extends ChangeNotifier {
     }
     try {
       _peerName = await _gateway.userName(userId);
-      final id = await _gateway.create(userId, protocol);
+      final id = await _gateway.create(userId, protocol, video: video);
       _beginCall(
         CallInfo(
           id: id,
           userId: userId,
           isOutgoing: true,
+          isVideo: video,
           phase: CallPhase.ringingOut,
         ),
       );
@@ -121,9 +144,39 @@ class CallController extends ChangeNotifier {
     } on Object {
       // Telegram will still tell us the final state; end locally anyway.
     }
-    _finish(
-      call.phase == CallPhase.ringingIn ? CallEnd.declined : CallEnd.hungUp,
-    );
+    _finish(call.phase == CallPhase.ringingIn ? CallEnd.declined : CallEnd.hungUp);
+  }
+
+  Future<void> _setCamera(bool on) async {
+    final camera = _camera;
+    final session = _session;
+    if (camera == null || session is! VideoCallSession) return;
+    final video = session;
+    if (on) {
+      final ok = await camera.start(video.pushFrame);
+      if (!ok) {
+        _notice = CallNotice.cameraDenied;
+        _cameraOn = false;
+        _notify();
+        return;
+      }
+      video.setVideoEnabled(true);
+      _cameraOn = true;
+    } else {
+      video.setVideoEnabled(false);
+      await camera.stop();
+      _cameraOn = false;
+    }
+    _notify();
+  }
+
+  Future<void> toggleCamera() => _setCamera(!_cameraOn);
+
+  Future<void> flipCamera() async {
+    if (_cameraOn) {
+      await _camera?.flip();
+      _notify();
+    }
   }
 
   void toggleMute() {
@@ -213,6 +266,7 @@ class CallController extends ChangeNotifier {
       outgoing: call.isOutgoing,
       localVersions: local.versions,
       localMaxLayer: local.maxLayer,
+      video: call.isVideo,
     );
     if (config == null) {
       _notice = CallNotice.noCommonVersion;
@@ -235,6 +289,15 @@ class CallController extends ChangeNotifier {
         if (id != null) unawaited(_sendSignaling(id, bytes));
       });
       session.setMuted(_muted);
+      if (session is VideoCallSession) {
+        final video = session;
+        _frameSub = video.remoteFrames.listen((f) => remoteFrame.value = f);
+        _remoteSub = video.remoteVideoState.listen((s) {
+          _remoteVideo = s;
+          _notify();
+        });
+        if (call.isVideo) unawaited(_setCamera(true));
+      }
       for (final data in _earlySignaling) {
         session.receiveSignaling(data);
       }
@@ -328,8 +391,16 @@ class CallController extends ChangeNotifier {
     _session = null;
     unawaited(_stateSub?.cancel());
     unawaited(_signalSub?.cancel());
+    unawaited(_frameSub?.cancel());
+    unawaited(_remoteSub?.cancel());
     _stateSub = null;
     _signalSub = null;
+    _frameSub = null;
+    _remoteSub = null;
+    if (_cameraOn) unawaited(_camera?.stop());
+    _cameraOn = false;
+    _remoteVideo = 0;
+    remoteFrame.value = null;
     _earlySignaling.clear();
     if (session != null) unawaited(session.stop());
     unawaited(_platform.end());
@@ -369,11 +440,16 @@ class CallController extends ChangeNotifier {
     unawaited(_sub?.cancel());
     unawaited(_stateSub?.cancel());
     unawaited(_signalSub?.cancel());
+    unawaited(_frameSub?.cancel());
+    unawaited(_remoteSub?.cancel());
+    if (_cameraOn) unawaited(_camera?.stop());
     final session = _session;
     if (session != null) {
       unawaited(session.stop());
       unawaited(_platform.end());
     }
+    remoteFrame.dispose();
+    group?.dispose();
     super.dispose();
   }
 }

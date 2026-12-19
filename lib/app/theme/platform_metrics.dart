@@ -26,7 +26,7 @@ final class PlatformMetrics {
     buttonHeight: 48,
     minTouchTarget: 48,
     cardWidth: 168,
-    cardHeight: 92,
+    cardHeight: 96,
     recentWidth: 128,
     recentHeight: 150,
     visualDensity: VisualDensity.standard,

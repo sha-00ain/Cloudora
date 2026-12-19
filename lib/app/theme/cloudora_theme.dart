@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app_edition.dart';
 import 'platform_metrics.dart';
+import 'theme_presets.dart';
 
 /// Spacing scale (logical pixels).
 abstract final class Gaps {
@@ -26,7 +27,8 @@ abstract final class CloudoraTheme {
   static const Color driveSeed = Color(0xFF0B7A75);
   static const Color fullSeed = Color(0xFF4F46E5);
 
-  static Color get seed => AppEdition.current.hasChat ? fullSeed : driveSeed;
+  static Color get seed =>
+      AppEdition.current.hasChat ? fullSeed : driveSeed;
 
   /// Accent colours the user can pick instead of the edition's own colour.
   static const accents = <Color>[
@@ -49,30 +51,37 @@ abstract final class CloudoraTheme {
   ];
 
   /// [highContrast] is used when the OS asks for higher contrast.
-  static ThemeData light({bool highContrast = false, Color? accent}) =>
-      _build(Brightness.light, highContrast, false, accent);
+  static ThemeData light({
+    bool highContrast = false,
+    Color? accent,
+    ThemePreset preset = ThemePreset.standard,
+  }) => _build(Brightness.light, highContrast, false, accent, preset);
 
   /// [amoled] uses a pure black background (saves power on OLED screens).
   static ThemeData dark({
     bool highContrast = false,
     bool amoled = false,
     Color? accent,
-  }) => _build(Brightness.dark, highContrast, amoled, accent);
+    ThemePreset preset = ThemePreset.standard,
+  }) => _build(Brightness.dark, highContrast, amoled, accent, preset);
 
   static ThemeData _build(
     Brightness brightness,
     bool highContrast,
     bool amoled,
     Color? accent,
+    ThemePreset preset,
   ) {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: accent ?? seed,
+    final base = ColorScheme.fromSeed(
+      seedColor: accent ?? preset.seed ?? seed,
       brightness: brightness,
       tertiary: AppEdition.current.hasChat
           ? const Color(0xFFE11D74)
           : const Color(0xFFC77D1A),
       contrastLevel: highContrast ? 1.0 : 0.0,
     );
+    final scheme = highContrast ? base : preset.tint(base, brightness);
+    final glass = preset == ThemePreset.glass;
     final metrics = PlatformMetrics.current;
     final buttonSize = Size(metrics.buttonHeight, metrics.buttonHeight);
     final shape = RoundedRectangleBorder(
@@ -82,7 +91,15 @@ abstract final class CloudoraTheme {
       useMaterial3: true,
       colorScheme: scheme,
       visualDensity: metrics.visualDensity,
-      scaffoldBackgroundColor: amoled ? Colors.black : scheme.surface,
+      fontFamily: preset.fontFamily,
+      scaffoldBackgroundColor: glass
+          ? Colors.transparent
+          : amoled
+          ? Colors.black
+          : scheme.surface,
+      appBarTheme: glass
+          ? const AppBarTheme(backgroundColor: Colors.transparent, elevation: 0)
+          : null,
       cardTheme: CardThemeData(
         elevation: 0,
         color: scheme.surfaceContainerLow,
@@ -97,16 +114,31 @@ abstract final class CloudoraTheme {
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(minimumSize: buttonSize, shape: shape),
+        style: FilledButton.styleFrom(
+          minimumSize: buttonSize,
+          shape: shape,
+        ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(minimumSize: buttonSize, shape: shape),
+        style: OutlinedButton.styleFrom(
+          minimumSize: buttonSize,
+          shape: shape,
+        ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(minimumSize: buttonSize),
       ),
-      snackBarTheme: const SnackBarThemeData(
+      // Notices follow the app's colours instead of Material's inverted
+      // (white-on-dark) default.
+      snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
+        backgroundColor: scheme.surfaceContainerHighest,
+        contentTextStyle: TextStyle(color: scheme.onSurface),
+        actionTextColor: scheme.primary,
+        closeIconColor: scheme.onSurfaceVariant,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Radii.control),
+        ),
       ),
       listTileTheme: ListTileThemeData(
         selectedTileColor: scheme.secondaryContainer.withValues(alpha: 0.5),

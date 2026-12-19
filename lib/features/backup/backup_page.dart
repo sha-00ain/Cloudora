@@ -1,8 +1,12 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../../app/app_scope.dart';
 import '../../app/theme/cloudora_theme.dart';
+import '../../data/io/background_keeper.dart';
+import '../../data/io/desktop_background.dart';
 import '../../l10n/app_localizations.dart';
 import 'backup_runner.dart';
 
@@ -25,6 +29,46 @@ class BackupPage extends StatelessWidget {
           return ListView(
             padding: const EdgeInsets.all(Gaps.md),
             children: [
+              if (Platform.isAndroid)
+                Builder(
+                  builder: (context) {
+                    final settings = AppScope.of(context).settings;
+                    return SwitchListTile(
+                      key: const Key('backup-background'),
+                      title: Text(l.backupBackground),
+                      subtitle: Text(l.backupBackgroundNote),
+                      value: settings.flag('backup.background', fallback: true),
+                      onChanged: (v) {
+                        settings.setPref('backup.background', v);
+                        unawaited(
+                          BackgroundKeeper.androidService(v && r.config.enabled, 'Cloudora backup'),
+                        );
+                      },
+                    );
+                  },
+                ),
+              if (DesktopBackground.supported)
+                ListenableBuilder(
+                  listenable: DesktopBackground.instance,
+                  builder: (context, _) => Column(
+                    children: [
+                      SwitchListTile(
+                        key: const Key('backup-tray'),
+                        title: Text(l.backupTray),
+                        subtitle: Text(l.backupTrayNote),
+                        value: DesktopBackground.instance.tray,
+                        onChanged: (v) => unawaited(DesktopBackground.instance.setTray(v)),
+                      ),
+                      SwitchListTile(
+                        key: const Key('backup-startup'),
+                        title: Text(l.backupStartup),
+                        subtitle: Text(l.backupStartupNote),
+                        value: DesktopBackground.instance.startup,
+                        onChanged: (v) => unawaited(DesktopBackground.instance.setStartup(v)),
+                      ),
+                    ],
+                  ),
+                ),
               SwitchListTile(
                 key: const Key('backup-switch'),
                 title: Text(l.backupEnable),

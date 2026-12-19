@@ -40,7 +40,9 @@ class _AuthFlowState extends State<AuthFlow> {
         }
         final error = auth.error;
 
-        return switch (state) {
+        final accounts = AppScope.of(context).accounts;
+        final adding = accounts?.isAddingNew == true && state is! AuthAuthorized && state is! AuthLoggingOut;
+        final page = switch (state) {
           AuthInitializing() => LoadingPage(label: l.initializing),
           AuthNotConfigured() => MessagePage(
             icon: Icons.key_off_outlined,
@@ -94,6 +96,27 @@ class _AuthFlowState extends State<AuthFlow> {
             onAction: auth.busy ? null : auth.start,
           ),
         };
+        if (!adding) return page;
+        // While adding an account every step can go back to the current one.
+        return Stack(
+          children: [
+            page,
+            SafeArea(
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: IconButton.filledTonal(
+                    key: const Key('account-add-back'),
+                    tooltip: l.accountBack,
+                    icon: const Icon(Icons.arrow_back),
+                    onPressed: accounts!.cancelAdd,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
       },
     );
   }

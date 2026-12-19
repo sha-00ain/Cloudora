@@ -16,6 +16,7 @@ import '../domain/gallery/media_scanner.dart';
 import '../domain/privacy/privacy_gateway.dart';
 import '../domain/profile/profile_gateway.dart';
 import '../domain/security/passcode_service.dart';
+import '../domain/chat/telegram_extras.dart';
 import '../domain/security/security_gateway.dart';
 import '../features/security/app_lock_gate.dart';
 import '../features/backup/backup_hub.dart';
@@ -46,6 +47,7 @@ class CloudoraApp extends StatefulWidget {
     this.accounts,
     this.profileFactory,
     this.securityFactory,
+    this.extrasFactory,
     this.passcode,
     this.mediaScanner,
     this.galleryPrefs,
@@ -73,6 +75,9 @@ class CloudoraApp extends StatefulWidget {
   final AccountsController? accounts;
   final ProfileGatewayFactory? profileFactory;
   final SecurityGatewayFactory? securityFactory;
+
+  /// Quick replies, boosts, Stars, Business... (full edition).
+  final TelegramExtrasFactory? extrasFactory;
   final PasscodeService? passcode;
   final MediaScanner? mediaScanner;
   final GalleryPrefs? galleryPrefs;
@@ -97,6 +102,16 @@ class CloudoraApp extends StatefulWidget {
 class _CloudoraAppState extends State<CloudoraApp> {
   /// Applies the chosen font family (null keeps the app's own font).
   ThemeData _font(ThemeData t) {
+    // Power saving: switch the animated page transitions off.
+    if (!_settings.flag('ps.smooth', fallback: true)) {
+      t = t.copyWith(
+        pageTransitionsTheme: PageTransitionsTheme(
+          builders: {
+            for (final p in TargetPlatform.values) p: const _InstantTransitions(),
+          },
+        ),
+      );
+    }
     final family = SettingsController.fontFamilies[_settings.fontFamily];
     if (family == null) return t;
     return t.copyWith(
@@ -138,6 +153,7 @@ class _CloudoraAppState extends State<CloudoraApp> {
       accounts: widget.accounts,
       profileFactory: widget.profileFactory,
       securityFactory: widget.securityFactory,
+      extrasFactory: widget.extrasFactory,
       passcode: widget.passcode,
       mediaScanner: widget.mediaScanner,
       galleryPrefs: widget.galleryPrefs,
@@ -155,11 +171,12 @@ class _CloudoraAppState extends State<CloudoraApp> {
         builder: (context, _) => MaterialApp(
           onGenerateTitle: (context) => AppEdition.current.title,
           debugShowCheckedModeBanner: false,
-          theme: _font(CloudoraTheme.light(accent: _settings.accent)),
+          theme: _font(CloudoraTheme.light(accent: _settings.accent, preset: _settings.themePreset)),
           darkTheme: _font(
             CloudoraTheme.dark(
               amoled: _settings.amoled,
               accent: _settings.accent,
+              preset: _settings.themePreset,
             ),
           ),
           highContrastTheme: CloudoraTheme.light(
@@ -173,6 +190,13 @@ class _CloudoraAppState extends State<CloudoraApp> {
           ),
           builder: (context, child) {
             var content = child ?? const SizedBox.shrink();
+            final backdrop = _settings.themePreset.backdrop;
+            if (backdrop != null) {
+              content = DecoratedBox(
+                decoration: BoxDecoration(gradient: backdrop),
+                child: content,
+              );
+            }
             final calls = widget.calls;
             if (calls != null) {
               content = CallHost(controller: calls, child: content);
@@ -193,7 +217,7 @@ class _CloudoraAppState extends State<CloudoraApp> {
               child: content,
             );
           },
-          themeMode: _settings.themeMode,
+          themeMode: _settings.themePreset.forcedMode ?? _settings.themeMode,
           locale: _settings.locale,
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: const [
@@ -207,4 +231,18 @@ class _CloudoraAppState extends State<CloudoraApp> {
       ),
     );
   }
+}
+
+/// Page transition without animation, used when smooth transitions are off.
+class _InstantTransitions extends PageTransitionsBuilder {
+  const _InstantTransitions();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => child;
 }

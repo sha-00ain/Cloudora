@@ -80,10 +80,8 @@ class AccountsController extends ChangeNotifier {
   List<AccountEntry> get accounts => List.unmodifiable(_accounts);
   String get activeId => _activeId;
 
-  AccountEntry get active => _accounts.firstWhere(
-    (a) => a.id == _activeId,
-    orElse: () => _accounts.first,
-  );
+  AccountEntry get active =>
+      _accounts.firstWhere((a) => a.id == _activeId, orElse: () => _accounts.first);
 
   bool get canAdd => _accounts.length < maxAccounts;
 
@@ -165,9 +163,33 @@ class AccountsController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Records the signed-in account's name/number for the switcher.
+  /// Set when a just-added account turned out to be one already in the list.
+  /// The UI reads it once with [takeDuplicateNotice].
+  bool _duplicate = false;
+
+  bool takeDuplicateNotice() {
+    final d = _duplicate;
+    _duplicate = false;
+    return d;
+  }
+
+  /// Records the signed-in account's name/number for the switcher. When the
+  /// number already belongs to another account the new entry is dropped and
+  /// the existing one becomes active again (no account is added twice).
   Future<void> rememberActive({required String label, String? phone}) async {
     final a = active;
+    if (phone != null && phone.isNotEmpty) {
+      final twin = _accounts.where((e) => e.id != a.id && e.authorized && e.phone == phone);
+      if (twin.isNotEmpty) {
+        final keep = twin.first.id;
+        await _discard(a.id);
+        _activeId = keep;
+        _duplicate = true;
+        await _save();
+        notifyListeners();
+        return;
+      }
+    }
     if (a.authorized && a.label == label && a.phone == phone) return;
     _accounts = [
       for (final e in _accounts)
@@ -201,6 +223,15 @@ class AccountsController extends ChangeNotifier {
     await _save();
     notifyListeners();
     return true;
+  }
+
+  /// Removes an account that is not the active one: its local data is wiped.
+  /// (The active account is removed by signing out.)
+  Future<void> removeInactive(String id) async {
+    if (id == _activeId || _accounts.length < 2) return;
+    await _discard(id);
+    await _save();
+    notifyListeners();
   }
 
   Future<void> _discard(String id) async {

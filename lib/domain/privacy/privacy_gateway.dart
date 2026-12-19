@@ -11,7 +11,8 @@ enum PrivacyKey {
   forwards,
   calls,
   peerToPeer,
-  chatInvites;
+  chatInvites,
+  voiceMessages;
 
   /// Telegram only offers Everybody / My contacts for "find me by number".
   List<PrivacyAudience> get audiences => this == PrivacyKey.findByPhone
@@ -54,6 +55,7 @@ abstract final class PrivacyRules {
     PrivacyKey.peerToPeer => 'userPrivacySettingAllowPeerToPeerCalls',
     PrivacyKey.chatInvites => 'userPrivacySettingAllowChatInvites',
     PrivacyKey.calls => 'userPrivacySettingAllowCalls',
+    PrivacyKey.voiceMessages => 'userPrivacySettingAllowPrivateVoiceAndVideoNoteMessages',
   };
 
   /// First base rule wins: AllowAll, then AllowContacts, otherwise nobody.

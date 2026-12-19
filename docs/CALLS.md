@@ -1,6 +1,34 @@
-# Calls (Phase 32) - status and options
+# Calls - status and options
 
-**Status: not built.** This is a deliberate decision, not an oversight.
+**Status (Phase 35l): written, never compiled or run.** The sandbox that wrote this has no Flutter, Dart, NDK,
+MSVC or device, so none of the native or Dart call code below has been built, analysed or tested. The first CI run with
+`with_calls` ticked will very likely need small fixes; send the log.
+
+| Call type | Android arm64 | Windows x64 |
+|---|---|---|
+| 1:1 voice (tgcalls) | written (`libcloudora_calls.so`) | written (`cloudora_calls.dll`) |
+| 1:1 video | written; camera via the `camera` plugin | receive only (no camera stream plugin on Windows) |
+| Group / voice chat (tgcalls `GroupInstanceCustomImpl` + TDLib `joinVideoChat`) | written (audio only) | written (audio only) |
+| Group video (camera send + receive; VP8) | written | receive only (no camera stream plugin) |
+| Group screen sharing (separate tgcalls instance, `startGroupCallScreenSharing`) | written (MediaProjection service, <= 720 px, ~8 fps) | written (GDI grab of the main monitor, <= 1280 px, ~8 fps) |
+| Live stream (RTMP) | server address + key for OBS (`getVideoChatRtmpUrl`) | same |
+| Watching someone else's RTMP live stream | not built (needs tgcalls stream mode) | not built |
+
+How to build: CI -> Run workflow -> tick `with_calls` (full edition only). Android: `scripts/native/build_calls_android.sh`.
+Windows: `scripts/native/build_calls_windows.ps1` (vcpkg `x64-windows-static-md` for OpenSSL/Opus/FFmpeg/libvpx/OpenH264,
+tg_owt via CMake, then tgcalls + `native/calls` wrapper). The Windows DLL is copied next to `cloudora.exe` only when it was built.
+Without the library the app falls back to "Call in Telegram" and no voice-chat entry is shown.
+
+Group video: adding the camera to a voice chat you already joined means leaving and joining again with a new payload (Telegram announces
+video in the join payload), so the audio drops for a moment; once joined with video, camera on/off only toggles `toggleGroupCallIsMyVideoEnabled`.
+Screen sharing needs a second tgcalls instance because Telegram treats the screen as its own source. H.264 is not built; VP8 only.
+
+Group call flow: `cg_start` -> `cg_emit_join` (payload) -> TDLib `joinVideoChat` -> `cg_set_join_response`; people come from
+`updateGroupCallParticipant`; the speaking ring is matched by audio source id. See `lib/features/calls/group_call_controller.dart`.
+
+LGPL-3.0 (tgcalls): the DLL/.so is separate and replaceable; keep `native/calls/` and both build scripts published with releases.
+
+# Original background notes (Phase 32)
 
 ## Why
 Telegram calls have two parts:
@@ -39,7 +67,7 @@ Call records (missed, declined, duration) are shown as text in chats (second rou
 4. Real-phone testing of audio, echo and call setup; Windows afterwards.
 The wrapper API cannot be checked against the engine without building it, so step 1 is the first thing that must succeed.
 
-## Status (2026-11-24): Option C is written, not yet built or tested
+## Earlier status note (2026-11-24)
 Written: `native/calls/` (C API over tgcalls, AAudio audio, OpenH264 stand-ins), `scripts/native/build_calls_android.sh`
 (OpenSSL, Opus, libvpx, FFmpeg, tg_owt, tgcalls -> `libcloudora_calls.so`), the CI switch `with_calls`
 (CI -> Run workflow -> tick "with_calls"), `scripts/android/CallService.kt` (foreground service), Dart:

@@ -29,6 +29,9 @@ class MainActivity : FlutterFragmentActivity() {
     private val pending = mutableListOf<String>()
     private var mediaResult: MethodChannel.Result? = null
     private val mediaRequestCode = 4711
+    private var screenResult: MethodChannel.Result? = null
+    private var screenChannel: MethodChannel? = null
+    private val screenRequestCode = 4713
 
     private fun mediaPermissions(): Array<String> =
         if (Build.VERSION.SDK_INT >= 33) {
@@ -81,6 +84,16 @@ class MainActivity : FlutterFragmentActivity() {
                             requestPermissions(mediaPermissions(), mediaRequestCode)
                         }
                     }
+                    "keepAlive" -> {
+                        if (call.argument<Boolean>("on") == true) {
+                            val intent = Intent(this, BackupService::class.java)
+                                .putExtra(BackupService.EXTRA_TITLE, call.argument<String>("title") ?: "Backup")
+                            if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
+                        } else {
+                            startService(Intent(this, BackupService::class.java).setAction(BackupService.ACTION_STOP))
+                        }
+                        result.success(true)
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -102,6 +115,60 @@ class MainActivity : FlutterFragmentActivity() {
                     else -> result.notImplemented()
                 }
             }
+        // Alternative launcher icons (lib/data/io/app_icon.dart): one activity-alias per icon,
+        // exactly one enabled. The aliases are declared by scripts/ci/generate_platforms.sh.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "cloudora/icon")
+            .setMethodCallHandler { call, result ->
+                val names = listOf("Default", "Aurora", "Midnight", "Sunset", "Mono", "Neon", "Gold", "Plus", "Forest")
+                when (call.method) {
+                    "get" -> {
+                        val current = names.firstOrNull {
+                            val state = packageManager.getComponentEnabledSetting(
+                                android.content.ComponentName(this, "com.cloudora.app.Icon$it"))
+                            state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED ||
+                                (it == "Default" && state == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT)
+                        }
+                        result.success((current ?: "Default").lowercase())
+                    }
+                    "set" -> {
+                        val wanted = (call.argument<String>("name") ?: "default").lowercase()
+                        for (n in names) {
+                            val on = n.lowercase() == wanted
+                            packageManager.setComponentEnabledSetting(
+                                android.content.ComponentName(this, "com.cloudora.app.Icon$n"),
+                                if (on) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                                else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                                PackageManager.DONT_KILL_APP)
+                        }
+                        result.success(true)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        // Screen sharing in group calls (lib/data/io/screen_capture.dart).
+        val screen = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "cloudora/screen")
+        screenChannel = screen
+        screen.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "start" -> {
+                    if (screenResult != null) {
+                        result.success(false)
+                    } else {
+                        screenResult = result
+                        val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as android.media.projection.MediaProjectionManager
+                        @Suppress("DEPRECATION")
+                        startActivityForResult(manager.createScreenCaptureIntent(), screenRequestCode)
+                    }
+                }
+                "stop" -> {
+                    startService(Intent(this, ScreenShareService::class.java).setAction(ScreenShareService.ACTION_STOP))
+                    ScreenShareService.onFrame = null
+                    ScreenShareService.onStopped = null
+                    result.success(true)
+                }
+                else -> result.notImplemented()
+            }
+        }
         // Voice calls (lib/data/io/call_platform.dart): foreground service and audio route.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "cloudora/call")
             .setMethodCallHandler { call, result ->
@@ -136,6 +203,34 @@ class MainActivity : FlutterFragmentActivity() {
                 }
             }
         handleShare(intent)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != screenRequestCode) return
+        val pending = screenResult
+        screenResult = null
+        if (resultCode != android.app.Activity.RESULT_OK || data == null) {
+            pending?.success(false)
+            return
+        }
+        ScreenShareService.onFrame = { bytes, w, h, stride ->
+            runOnUiThread {
+                screenChannel?.invokeMethod(
+                    "frame",
+                    mapOf("bytes" to bytes, "width" to w, "height" to h, "stride" to stride)
+                )
+            }
+        }
+        ScreenShareService.onStopped = {
+            runOnUiThread { screenChannel?.invokeMethod("stopped", null) }
+        }
+        val intent = Intent(this, ScreenShareService::class.java)
+            .putExtra(ScreenShareService.EXTRA_CODE, resultCode)
+            .putExtra(ScreenShareService.EXTRA_DATA, data)
+        if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
+        pending?.success(true)
     }
 
     override fun onNewIntent(intent: Intent) {

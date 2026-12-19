@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 
 import '../../app/app_scope.dart';
+import '../../data/io/background_keeper.dart';
+import '../settings/settings_controller.dart';
 import '../../domain/backup/backup_service.dart';
 import '../../domain/security/proxy_auto_switch.dart';
 import '../backup/backup_hub.dart';
@@ -61,6 +64,10 @@ class _FilesTabState extends State<FilesTab> {
         picker: AppScope.of(context).filePicker,
         homeEnabled: true,
       );
+      final settings = AppScope.of(context).settings;
+      controller.hidden = settings.vaultDrive;
+      _settings = settings;
+      settings.addListener(_onSettings);
       setState(() {
         _services = services;
         _controller = controller;
@@ -110,9 +117,13 @@ class _FilesTabState extends State<FilesTab> {
     final platform = scope.backupPlatform;
     final services = _services;
     if (store == null || platform == null || services == null) return;
+    final background = scope.settings.flag('backup.background', fallback: true);
     final runner = BackupRunner(
       store: store,
       platform: platform,
+      keepAlive: Platform.isAndroid && background
+          ? (on) => BackgroundKeeper.androidService(on, 'Cloudora backup')
+          : null,
       service: BackupService(
         store: store,
         ensureFolder: services.folders.ensurePath,
@@ -131,17 +142,20 @@ class _FilesTabState extends State<FilesTab> {
     setState(() => _backup = runner);
   }
 
+  SettingsController? _settings;
+
+  void _onSettings() => _controller?.setHidden(_settings!.vaultDrive);
+
   @override
   void dispose() {
     _disposed = true;
+    _settings?.removeListener(_onSettings);
     final hub = _hub;
     final runner = _backup;
     final driveHub = hub?.drive;
     final ctl = _controller;
     if (driveHub != null && driveHub.value == ctl) {
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => driveHub.value = null,
-      );
+      WidgetsBinding.instance.addPostFrameCallback((_) => driveHub.value = null);
     }
     if (hub != null && hub.value == runner) {
       WidgetsBinding.instance.addPostFrameCallback((_) => hub.value = null);

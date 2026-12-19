@@ -42,6 +42,7 @@ class _PrivacyPageState extends State<PrivacyPage> {
     PrivacyKey.birthdate => l.privacyBirthdate,
     PrivacyKey.forwards => l.privacyForwards,
     PrivacyKey.peerToPeer => l.privacyPeerToPeer,
+    PrivacyKey.voiceMessages => l.privacyVoiceMessages,
   };
 
   String _audienceLabel(AppLocalizations l, PrivacyAudience a) => switch (a) {
@@ -58,6 +59,7 @@ class _PrivacyPageState extends State<PrivacyPage> {
     PrivacyKey.calls => Icons.call_outlined,
     PrivacyKey.findByPhone => Icons.person_search_outlined,
     PrivacyKey.bio => Icons.info_outline,
+    PrivacyKey.voiceMessages => Icons.mic_none,
     PrivacyKey.birthdate => Icons.cake_outlined,
     PrivacyKey.forwards => Icons.forward_outlined,
     PrivacyKey.peerToPeer => Icons.swap_calls,

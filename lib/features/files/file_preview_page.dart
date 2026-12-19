@@ -10,6 +10,7 @@ import '../../domain/index/index_models.dart';
 import '../../domain/preview/file_preview_service.dart';
 import '../../l10n/app_localizations.dart';
 import 'files_controller.dart';
+import 'link_share_dialog.dart';
 import 'media_viewers.dart';
 import 'share_dialog.dart';
 
@@ -100,37 +101,54 @@ class _FilePreviewPageState extends State<FilePreviewPage> {
       (l.infoType, f.mimeType.isEmpty ? '—' : f.mimeType),
       (l.infoAdded, f.createdAt.toLocal().toString().split('.').first),
     ];
-    showDialog<void>(
+    // A panel hanging under the info icon (top right), not a centred dialog.
+    final top = MediaQuery.paddingOf(context).top + kToolbarHeight;
+    showGeneralDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l.infoTitle),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (final r in rows)
-              Padding(
-                padding: const EdgeInsets.only(bottom: Gaps.xs),
-                child: SelectableText.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: '${r.$1}: ',
-                        style: const TextStyle(fontWeight: FontWeight.w600),
+      barrierDismissible: true,
+      barrierLabel: l.closeLabel,
+      barrierColor: Colors.transparent,
+      transitionDuration: const Duration(milliseconds: 120),
+      pageBuilder: (context, _, _) => Align(
+        alignment: Alignment.topRight,
+        child: Padding(
+          padding: EdgeInsets.only(top: top, right: Gaps.sm, left: Gaps.sm),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 340),
+            child: Material(
+              key: const Key('info-panel'),
+              elevation: 6,
+              color: Theme.of(context).colorScheme.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(16),
+              child: Padding(
+                padding: const EdgeInsets.all(Gaps.md),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l.infoTitle, style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: Gaps.sm),
+                    for (final r in rows)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: Gaps.xs),
+                        child: SelectableText.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: '${r.$1}: ',
+                                style: const TextStyle(fontWeight: FontWeight.w600),
+                              ),
+                              TextSpan(text: r.$2),
+                            ],
+                          ),
+                        ),
                       ),
-                      TextSpan(text: r.$2),
-                    ],
-                  ),
+                  ],
                 ),
               ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(l.closeLabel),
+            ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -197,14 +215,8 @@ class _FilePreviewPageState extends State<FilePreviewPage> {
             style: const TextStyle(fontFamily: 'monospace'),
           ),
         ),
-        PreviewKind.video => MediaViewer(
-          source: p.streamUrl ?? p.path!,
-          audio: false,
-        ),
-        PreviewKind.audio => MediaViewer(
-          source: p.streamUrl ?? p.path!,
-          audio: true,
-        ),
+        PreviewKind.video => MediaViewer(source: p.streamUrl ?? p.path!, audio: false),
+        PreviewKind.audio => MediaViewer(source: p.streamUrl ?? p.path!, audio: true),
         PreviewKind.pdf => PdfPane(path: p.path!),
         PreviewKind.external => _ExternalView(
           file: f,
@@ -242,10 +254,34 @@ class _FilePreviewPageState extends State<FilePreviewPage> {
                   shareFlow(context, widget.controller, fileIds: [f.id]),
             ),
           IconButton(
+            key: const Key('preview-info'),
             tooltip: l.infoTitle,
             icon: const Icon(Icons.info_outline),
             onPressed: _showInfo,
           ),
+          if (f.state != FileState.missing)
+            IconButton(
+              key: const Key('preview-link'),
+              tooltip: l.linkMenu,
+              icon: const Icon(Icons.link),
+              onPressed: () => showLinkShare(
+                context,
+                name: f.name,
+                size: f.size,
+                open: () => widget.controller.shareStream(f),
+              ),
+            ),
+          if (f.trashedAt == null)
+            IconButton(
+              key: const Key('preview-delete'),
+              tooltip: l.trashLabel,
+              icon: const Icon(Icons.delete_outline),
+              onPressed: () async {
+                final nav = Navigator.of(context);
+                await widget.controller.trashFile(f.id);
+                if (nav.mounted) nav.pop();
+              },
+            ),
           IconButton(
             tooltip: l.downloadLabel,
             icon: const Icon(Icons.download_outlined),
@@ -257,7 +293,20 @@ class _FilePreviewPageState extends State<FilePreviewPage> {
       ),
       body: Column(
         children: [
-          Expanded(child: body),
+          Expanded(
+            // Swipe left / right to move through the other files, like a
+            // phone gallery.
+            child: GestureDetector(
+              key: const Key('preview-swipe'),
+              behavior: HitTestBehavior.translucent,
+              onHorizontalDragEnd: (d) {
+                final v = d.primaryVelocity ?? 0;
+                if (v < -300) _step(1);
+                if (v > 300) _step(-1);
+              },
+              child: body,
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.all(Gaps.sm),
             child: Text(formatBytes(f.size)),

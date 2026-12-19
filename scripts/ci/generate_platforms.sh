@@ -103,6 +103,10 @@ if [ "$PLATFORM" = "android" ]; then
     sed -i 's#<application#<uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.USE_BIOMETRIC" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <application#' "$MANIFEST"
   fi
   grep -q 'android.permission.RECORD_AUDIO' "$MANIFEST" || fail "Microphone permission was not added."
+  if ! grep -q 'android.permission.CAMERA' "$MANIFEST"; then
+    sed -i 's#<application#<uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <application#' "$MANIFEST"
+  fi
+  grep -q 'android.permission.CAMERA' "$MANIFEST" || fail "Camera permission was not added."
 
   # Installed application id of this edition (the namespace stays $APP_ID).
   GRADLE_FILE=""
@@ -159,6 +163,40 @@ PY
     cp "assets/icon/$EDITION/android_$density.png" "$target"
   done
 
+  # Alternative launcher icons: one mipmap set and one activity-alias each. The default
+  # icon is an alias too, so exactly one launcher entry is enabled at a time.
+  for variant in aurora midnight sunset mono neon gold plus forest; do
+    for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+      cp "assets/icon/$EDITION/variants/$variant/android_$density.png" \
+        "android/app/src/main/res/mipmap-$density/ic_launcher_$variant.png"
+    done
+  done
+  python3 - "$MANIFEST" <<'PY'
+import re, sys
+path = sys.argv[1]
+s = open(path, encoding="utf-8").read()
+s = re.sub(r'\s*<category android:name="android.intent.category.LAUNCHER"\s*/>', '', s, count=1)
+aliases = []
+for name, icon, enabled in [("Default", "ic_launcher", "true")] + [
+    (v.capitalize(), "ic_launcher_" + v, "false")
+    for v in ("aurora", "midnight", "sunset", "mono", "neon", "gold", "plus", "forest")
+]:
+    aliases.append(
+        '    <activity-alias android:name=".Icon%s" android:enabled="%s" android:exported="true" '
+        'android:icon="@mipmap/%s" android:targetActivity=".MainActivity">\n'
+        '        <intent-filter>\n'
+        '            <action android:name="android.intent.action.MAIN" />\n'
+        '            <category android:name="android.intent.category.LAUNCHER" />\n'
+        '        </intent-filter>\n'
+        '    </activity-alias>\n' % (name, enabled, icon))
+assert '</application>' in s, 'no </application> in manifest'
+open(path, 'w', encoding='utf-8').write(s.replace('</application>', ''.join(aliases) + '    </application>', 1))
+PY
+  grep -q 'IconDefault' "$MANIFEST" || fail "Launcher icon aliases were not declared."
+  if grep -B3 -A3 'android:name=".MainActivity"' "$MANIFEST" | grep -q 'category.LAUNCHER'; then
+    fail "MainActivity still has its own launcher entry; the icon aliases would double it."
+  fi
+
   # Native TDLib library (arm64-v8a only in this phase).
   mkdir -p android/app/src/main/jniLibs/arm64-v8a
   cp "$NATIVE_LIB" android/app/src/main/jniLibs/arm64-v8a/libtdjson.so
@@ -183,6 +221,40 @@ open(p, 'w', encoding="utf-8").write(s.replace('</application>', svc + '    </ap
 PY
   fi
   grep -q 'CallService' "$MANIFEST" || fail "CallService was not declared in the manifest."
+
+  # Foreground service that keeps automatic backup running in the background.
+  cp scripts/android/BackupService.kt "$ACTIVITY_DIR/BackupService.kt"
+  if ! grep -q 'BackupService' "$MANIFEST"; then
+    python3 - "$MANIFEST" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p, encoding="utf-8").read()
+svc = '    <service android:name=".BackupService" android:exported="false" android:foregroundServiceType="dataSync" />\n'
+perm = '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />\n'
+assert '</application>' in s, 'no </application> in manifest'
+s = s.replace('</application>', svc + '    </application>', 1)
+s = s.replace('<application', perm + '    <application', 1)
+open(p, 'w', encoding="utf-8").write(s)
+PY
+  fi
+  grep -q 'BackupService' "$MANIFEST" || fail "BackupService was not declared in the manifest."
+
+  # Foreground service that captures the screen for group-call screen sharing.
+  cp scripts/android/ScreenShareService.kt "$ACTIVITY_DIR/ScreenShareService.kt"
+  if ! grep -q 'ScreenShareService' "$MANIFEST"; then
+    python3 - "$MANIFEST" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p, encoding="utf-8").read()
+svc = '    <service android:name=".ScreenShareService" android:exported="false" android:foregroundServiceType="mediaProjection" />\n'
+perm = '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />\n'
+assert '</application>' in s, 'no </application> in manifest'
+s = s.replace('</application>', svc + '    </application>', 1)
+s = s.replace('<application', perm + '    <application', 1)
+open(p, 'w', encoding="utf-8").write(s)
+PY
+  fi
+  grep -q 'ScreenShareService' "$MANIFEST" || fail "ScreenShareService was not declared in the manifest."
 fi
 
 # ---- Windows overlay ----------------------------------------------------------------
@@ -216,6 +288,15 @@ if(NOT CLOUDORA_NATIVE_DLLS)
 endif()
 install(FILES ${CLOUDORA_NATIVE_DLLS}
   DESTINATION "${INSTALL_BUNDLE_LIB_DIR}" COMPONENT Runtime)
+
+# Optional native call engine (only present when built with `with_calls`).
+get_filename_component(CLOUDORA_CALLS_DIR
+  "${CMAKE_CURRENT_SOURCE_DIR}/../native/out/calls-windows" ABSOLUTE)
+if(EXISTS "${CLOUDORA_CALLS_DIR}/cloudora_calls.dll")
+  file(GLOB CLOUDORA_CALLS_DLLS "${CLOUDORA_CALLS_DIR}/*.dll")
+  install(FILES ${CLOUDORA_CALLS_DLLS}
+    DESTINATION "${INSTALL_BUNDLE_LIB_DIR}" COMPONENT Runtime)
+endif()
 CMAKE
   fi
   grep -q 'CLOUDORA_NATIVE_DIR' "$CMAKE_FILE" || fail "Windows CMake overlay was not applied."

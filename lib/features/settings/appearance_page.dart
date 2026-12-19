@@ -4,6 +4,8 @@ import '../../app/app_scope.dart';
 import '../../app/theme/cloudora_theme.dart';
 import '../../l10n/app_localizations.dart';
 import 'settings_controller.dart';
+import '../../app/theme/theme_presets.dart';
+import '../../data/io/app_icon.dart';
 import 'settings_widgets.dart';
 import 'text_replacer_page.dart';
 
@@ -91,11 +93,7 @@ class AppearancePage extends StatelessWidget {
                                   ),
                                 ),
                                 child: settings.accentIndex == i
-                                    ? const Icon(
-                                        Icons.check,
-                                        color: Colors.white,
-                                        size: 18,
-                                      )
+                                    ? const Icon(Icons.check, color: Colors.white, size: 18)
                                     : null,
                               ),
                             ),
@@ -105,6 +103,37 @@ class AppearancePage extends StatelessWidget {
                   ],
                 ),
               ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l.themePresetTitle, style: theme.textTheme.titleSmall),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final p in ThemePreset.values)
+                          ChoiceChip(
+                            key: Key('preset-${p.name}'),
+                            label: Text(switch (p) {
+                              ThemePreset.standard => l.presetStandard,
+                              ThemePreset.telegram => l.presetTelegram,
+                              ThemePreset.anime => l.presetAnime,
+                              ThemePreset.aesthetic => l.presetAesthetic,
+                              ThemePreset.hacker => l.presetHacker,
+                              ThemePreset.glass => l.presetGlass,
+                            }),
+                            selected: settings.themePreset == p,
+                            onSelected: (_) => settings.setThemePreset(p),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              if (const AppIconService().supported) const _AppIconPicker(),
               SwitchListTile(
                 key: const Key('double-tap-reply'),
                 title: Text(l.doubleTapReply),
@@ -155,8 +184,7 @@ class AppearancePage extends StatelessWidget {
                         ButtonSegment(value: 2, label: Text(l.fontMono)),
                       ],
                       selected: {settings.fontFamily},
-                      onSelectionChanged: (v) =>
-                          settings.setFontFamily(v.first),
+                      onSelectionChanged: (v) => settings.setFontFamily(v.first),
                     ),
                   ],
                 ),
@@ -168,9 +196,7 @@ class AppearancePage extends StatelessWidget {
                 subtitle: Text(l.textReplacerNote),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const TextReplacerPage(),
-                  ),
+                  MaterialPageRoute<void>(builder: (_) => const TextReplacerPage()),
                 ),
               ),
               SwitchListTile(
@@ -185,20 +211,13 @@ class AppearancePage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      l.chatBackgroundTitle,
-                      style: theme.textTheme.titleSmall,
-                    ),
+                    Text(l.chatBackgroundTitle, style: theme.textTheme.titleSmall),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 10,
                       runSpacing: 10,
                       children: [
-                        for (
-                          var i = 0;
-                          i < SettingsController.chatBackgrounds.length;
-                          i++
-                        )
+                        for (var i = 0; i < SettingsController.chatBackgrounds.length; i++)
                           InkWell(
                             key: Key('chat-bg-$i'),
                             customBorder: const CircleBorder(),
@@ -210,9 +229,7 @@ class AppearancePage extends StatelessWidget {
                                 shape: BoxShape.circle,
                                 color: i == 0
                                     ? theme.colorScheme.surface
-                                    : Color(
-                                        SettingsController.chatBackgrounds[i],
-                                      ),
+                                    : Color(SettingsController.chatBackgrounds[i]),
                                 border: Border.all(
                                   color: settings.chatBackground == i
                                       ? theme.colorScheme.primary
@@ -220,12 +237,7 @@ class AppearancePage extends StatelessWidget {
                                   width: settings.chatBackground == i ? 3 : 1,
                                 ),
                               ),
-                              child: i == 0
-                                  ? const Icon(
-                                      Icons.format_color_reset_outlined,
-                                      size: 18,
-                                    )
-                                  : null,
+                              child: i == 0 ? const Icon(Icons.format_color_reset_outlined, size: 18) : null,
                             ),
                           ),
                       ],
@@ -268,4 +280,104 @@ class AppearancePage extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Row of launcher icons (Android): tap one to switch the app icon.
+class _AppIconPicker extends StatefulWidget {
+  const _AppIconPicker();
+
+  @override
+  State<_AppIconPicker> createState() => _AppIconPickerState();
+}
+
+class _AppIconPickerState extends State<_AppIconPicker> {
+  static const _service = AppIconService();
+  String _current = 'default';
+
+  @override
+  void initState() {
+    super.initState();
+    _service.current().then((v) {
+      if (mounted) setState(() => _current = v);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l.appIconTitle, style: theme.textTheme.titleSmall),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 92,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (final c in appIconChoices)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: InkWell(
+                      key: Key('app-icon-${c.id}'),
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () async {
+                        final ok = await _service.set(c.id);
+                        if (ok && mounted) setState(() => _current = c.id);
+                      },
+                      child: Column(
+                        children: [
+                          Container(
+                            width: 56,
+                            height: 56,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [Color(c.top), Color(c.bottom)],
+                              ),
+                              border: Border.all(
+                                width: 2,
+                                color: _current == c.id
+                                    ? theme.colorScheme.primary
+                                    : Colors.transparent,
+                              ),
+                            ),
+                            child: Icon(
+                              c.star ? Icons.star_rounded : Icons.cloud_rounded,
+                              color: c.id == 'mono' ? Colors.blueGrey : Colors.white,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            _label(l, c.id),
+                            style: theme.textTheme.labelSmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _label(AppLocalizations l, String id) => switch (id) {
+    'aurora' => l.iconAurora,
+    'midnight' => l.iconMidnight,
+    'sunset' => l.iconSunset,
+    'mono' => l.iconMono,
+    'neon' => l.iconNeon,
+    'gold' => l.iconGold,
+    'plus' => l.iconPlus,
+    'forest' => l.iconForest,
+    _ => l.iconDefault,
+  };
 }

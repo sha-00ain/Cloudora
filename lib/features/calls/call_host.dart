@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../../domain/calls/call_models.dart';
 import '../../l10n/app_localizations.dart';
 import 'call_controller.dart';
+import 'group_call_screen.dart';
 
 /// Puts the call screen above the whole app while a call is going on, and
 /// shows one-line notices (microphone refused ...).
@@ -17,8 +19,9 @@ class CallHost extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final group = controller.group;
     return ListenableBuilder(
-      listenable: controller,
+      listenable: group == null ? controller : Listenable.merge([controller, group]),
       builder: (context, _) {
         final call = controller.call;
         return Stack(
@@ -27,7 +30,9 @@ class CallHost extends StatelessWidget {
             if (call != null)
               Positioned.fill(
                 child: _CallScreen(controller: controller, call: call),
-              ),
+              )
+            else if (group != null && group.visible)
+              Positioned.fill(child: GroupCallScreen(controller: group)),
             if (call == null && controller.notice != null)
               Positioned(
                 left: 16,
@@ -54,6 +59,7 @@ class _NoticeBar extends StatelessWidget {
       CallNotice.startFailed => l.callNoticeStart,
       CallNotice.noCommonVersion => l.callNoticeVersion,
       CallNotice.engineFailed => l.callNoticeEngine,
+      CallNotice.cameraDenied => l.callNoticeCamera,
     };
     return Directionality(
       textDirection: Directionality.of(context),
@@ -154,9 +160,49 @@ class _CallScreenState extends State<_CallScreen> {
     final emojis = call.ready?.emojis ?? const <String>[];
     final showControls =
         call.phase == CallPhase.active || call.phase == CallPhase.connecting;
+    final inVideo = call.isVideo &&
+        (call.phase == CallPhase.active || call.phase == CallPhase.connecting);
     return Material(
       key: const Key('call-screen'),
-      color: scheme.surface,
+      color: inVideo ? Colors.black : scheme.surface,
+      child: Stack(
+        children: [
+          if (inVideo)
+            Positioned.fill(
+              child: _RemoteVideo(controller: c),
+            ),
+          if (inVideo && c.cameraPreview != null)
+            Positioned(
+              top: 48,
+              right: 16,
+              width: 104,
+              height: 148,
+              child: ClipRRect(
+                key: const Key('call-self-view'),
+                borderRadius: BorderRadius.circular(14),
+                child: c.cameraPreview!,
+              ),
+            ),
+          _callBody(context, l, c, call, scheme, name, status, emojis, showControls, inVideo),
+        ],
+      ),
+    );
+  }
+
+  Widget _callBody(
+    BuildContext context,
+    AppLocalizations l,
+    CallController c,
+    CallInfo call,
+    ColorScheme scheme,
+    String name,
+    String status,
+    List<String> emojis,
+    bool showControls,
+    bool inVideo,
+  ) {
+    return Material(
+      type: MaterialType.transparency,
       child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -212,6 +258,21 @@ class _CallScreenState extends State<_CallScreen> {
                       selected: c.muted,
                       onTap: c.toggleMute,
                     ),
+                    if (call.isVideo && c.canSendVideo)
+                      _RoundButton(
+                        key: const Key('call-camera'),
+                        icon: c.cameraOn ? Icons.videocam : Icons.videocam_off,
+                        label: c.cameraOn ? l.callCameraOff : l.callCameraOn,
+                        selected: !c.cameraOn,
+                        onTap: () => unawaited(c.toggleCamera()),
+                      ),
+                    if (call.isVideo && c.cameraOn)
+                      _RoundButton(
+                        key: const Key('call-flip'),
+                        icon: Icons.cameraswitch,
+                        label: l.callFlip,
+                        onTap: () => unawaited(c.flipCamera()),
+                      ),
                     _RoundButton(
                       key: const Key('call-speaker'),
                       icon: c.speaker ? Icons.volume_up : Icons.hearing,
@@ -246,9 +307,7 @@ class _CallScreenState extends State<_CallScreen> {
                 TextButton(
                   key: const Key('call-close'),
                   onPressed: c.dismiss,
-                  child: Text(
-                    MaterialLocalizations.of(context).closeButtonLabel,
-                  ),
+                  child: Text(MaterialLocalizations.of(context).closeButtonLabel),
                 )
               else
                 _RoundButton(
@@ -263,6 +322,58 @@ class _CallScreenState extends State<_CallScreen> {
         ),
       ),
     );
+  }
+}
+
+/// The other side's camera: each picture arrives as raw RGBA pixels.
+class _RemoteVideo extends StatefulWidget {
+  const _RemoteVideo({required this.controller});
+  final CallController controller;
+
+  @override
+  State<_RemoteVideo> createState() => _RemoteVideoState();
+}
+
+class _RemoteVideoState extends State<_RemoteVideo> {
+  ui.Image? _image;
+  var _decoding = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.remoteFrame.addListener(_onFrame);
+  }
+
+  @override
+  void dispose() {
+    widget.controller.remoteFrame.removeListener(_onFrame);
+    _image?.dispose();
+    super.dispose();
+  }
+
+  void _onFrame() {
+    final f = widget.controller.remoteFrame.value;
+    if (f == null || _decoding) return;
+    _decoding = true;
+    ui.decodeImageFromPixels(f.rgba, f.width, f.height, ui.PixelFormat.rgba8888, (img) {
+      _decoding = false;
+      if (!mounted) {
+        img.dispose();
+        return;
+      }
+      final old = _image;
+      setState(() => _image = img);
+      old?.dispose();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final img = _image;
+    if (img == null || !widget.controller.remoteVideoOn && widget.controller.remoteFrame.value == null) {
+      return const ColoredBox(color: Colors.black);
+    }
+    return RawImage(key: const Key('call-remote-video'), image: img, fit: BoxFit.cover);
   }
 }
 

@@ -4,7 +4,7 @@ import 'td_transport.dart';
 /// [SecurityGateway] over TDLib: `getActiveSessions`, `terminateSession`,
 /// `terminateAllOtherSessions`, `getBlockedMessageSenders`,
 /// `setMessageSenderBlockList`, `getPasswordState`, `setPassword`.
-class TdlibSecurityGateway implements SecurityGateway {
+class TdlibSecurityGateway implements SecurityGateway, AccountToolsGateway {
   TdlibSecurityGateway({required TdLongRequest request}) : _request = request;
 
   final TdLongRequest _request;
@@ -22,9 +22,7 @@ class TdlibSecurityGateway implements SecurityGateway {
     if (m.contains('PASSWORD_HASH_INVALID') || m.contains('PASSWORD_INVALID')) {
       return SecurityError.wrongPassword;
     }
-    if (m.contains('NEW_PASSWORD') ||
-        m.contains('HINT') ||
-        m.contains('EMAIL')) {
+    if (m.contains('NEW_PASSWORD') || m.contains('HINT') || m.contains('EMAIL')) {
       return SecurityError.invalidInput;
     }
     return SecurityError.unknown;
@@ -37,18 +35,16 @@ class TdlibSecurityGateway implements SecurityGateway {
   /// Parses a TDLib `session` object.
   static DeviceSession parseSession(Map<String, dynamic> s) {
     String text(String k) => '${s[k] ?? ''}'.trim();
-    final app = [
-      text('application_name'),
-      text('application_version'),
-    ].where((e) => e.isNotEmpty).join(' ');
-    final device = [
-      text('device_model'),
-      text('system_version'),
-    ].where((e) => e.isNotEmpty).join(', ');
-    final place = [
-      text('location'),
-      text('country'),
-    ].where((e) => e.isNotEmpty).toSet().join(', ');
+    final app = [text('application_name'), text('application_version')]
+        .where((e) => e.isNotEmpty)
+        .join(' ');
+    final device = [text('device_model'), text('system_version')]
+        .where((e) => e.isNotEmpty)
+        .join(', ');
+    final place = [text('location'), text('country')]
+        .where((e) => e.isNotEmpty)
+        .toSet()
+        .join(', ');
     return DeviceSession(
       id: '${s['id']}',
       isCurrent: s['is_current'] == true,
@@ -79,10 +75,7 @@ class TdlibSecurityGateway implements SecurityGateway {
 
   @override
   Future<void> terminateSession(String id) async {
-    await _send(<String, dynamic>{
-      '@type': 'terminateSession',
-      'session_id': id,
-    });
+    await _send(<String, dynamic>{'@type': 'terminateSession', 'session_id': id});
   }
 
   @override
@@ -107,10 +100,7 @@ class TdlibSecurityGateway implements SecurityGateway {
       if (id == null) continue;
       var name = '$id';
       try {
-        final u = await _send(<String, dynamic>{
-          '@type': 'getUser',
-          'user_id': id,
-        });
+        final u = await _send(<String, dynamic>{'@type': 'getUser', 'user_id': id});
         final n = '${u['first_name'] ?? ''} ${u['last_name'] ?? ''}'.trim();
         if (n.isNotEmpty) name = n;
       } on SecurityException {
@@ -235,4 +225,55 @@ class TdlibSecurityGateway implements SecurityGateway {
   @override
   Future<void> removeProxy(int id) =>
       _send(<String, dynamic>{'@type': 'removeProxy', 'proxy_id': id});
+
+  @override
+  Future<int> accountTtlDays() async {
+    final r = await _send(<String, dynamic>{'@type': 'getAccountTtl'});
+    final days = r['days'];
+    return days is int ? days : 180;
+  }
+
+  @override
+  Future<void> setAccountTtlDays(int days) async {
+    await _send(<String, dynamic>{
+      '@type': 'setAccountTtl',
+      'ttl': <String, dynamic>{'@type': 'accountTtl', 'days': days},
+    });
+  }
+
+  @override
+  Future<void> clearPaymentInfo() async {
+    await _send(<String, dynamic>{'@type': 'deleteSavedOrderInfo'});
+    await _send(<String, dynamic>{'@type': 'deleteSavedCredentials'});
+  }
+
+  @override
+  Future<void> deleteSyncedContacts() async {
+    await _send(<String, dynamic>{'@type': 'clearImportedContacts'});
+  }
+
+  @override
+  Future<void> setDefaultAutoDelete(int seconds) async {
+    await _send(<String, dynamic>{
+      '@type': 'setDefaultMessageAutoDeleteTime',
+      'message_auto_delete_time': <String, dynamic>{
+        '@type': 'messageAutoDeleteTime',
+        'time': seconds,
+      },
+    });
+  }
+
+  @override
+  Future<void> setSuggestFrequent(bool on) async {
+    await _send(<String, dynamic>{
+      '@type': 'setOption',
+      'name': 'disable_top_chats',
+      'value': <String, dynamic>{'@type': 'optionValueBoolean', 'value': !on},
+    });
+  }
+
+  @override
+  Future<void> resetNotifications() async {
+    await _send(<String, dynamic>{'@type': 'resetAllNotificationSettings'});
+  }
 }

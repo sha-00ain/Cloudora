@@ -1,6 +1,8 @@
 #include "cloudora_calls.h"
 
+#ifdef __ANDROID__
 #include <android/log.h>
+#endif
 
 #include <algorithm>
 #include <array>
@@ -12,19 +14,150 @@
 #include <string>
 #include <vector>
 
-#include "FakeAudioDeviceModule.h"
-#include "Instance.h"
-#include "aaudio_audio.h"
-#include "third-party/json11.hpp"
+#include <chrono>
+#include <mutex>
 
+#include "Instance.h"
+#include "VideoCaptureInterface.h"
+#include "api/video/i420_buffer.h"
+#include "api/video/video_frame.h"
+#include "api/video/video_sink_interface.h"
+#include "libyuv/convert.h"
+#include "libyuv/convert_argb.h"
+#include "libyuv/rotate.h"
+#include "libyuv/scale.h"
+#include "third-party/json11.hpp"
+#ifdef __ANDROID__
+#include "FakeAudioDeviceModule.h"
+#include "aaudio_audio.h"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "cloudora_calls", __VA_ARGS__)
+#else
+#include "modules/audio_device/include/audio_device.h"
+#define LOGI(...) ((void)0)
+#endif
 
 namespace {
 
+// State the engine's callback threads share with the Dart side.
+struct Shared {
+  std::atomic<bool> alive{true};
+  std::atomic<cc_video_cb> on_frame{nullptr};
+  std::atomic<cc_media_cb> on_media{nullptr};
+  int64_t user = 0;
+};
+
+// Receives the other side's decoded frames, converts them to RGBA (at most
+// ~640 px wide, ~20 per second) and hands them to Dart.
+class RemoteSink : public rtc::VideoSinkInterface<webrtc::VideoFrame> {
+ public:
+  explicit RemoteSink(std::shared_ptr<Shared> shared) : shared_(std::move(shared)) {}
+
+  void OnFrame(const webrtc::VideoFrame& frame) override {
+    const auto cb = shared_->on_frame.load();
+    if (!shared_->alive.load() || cb == nullptr) return;
+    const auto now = std::chrono::steady_clock::now();
+    if (now - last_ < std::chrono::milliseconds(45)) return;
+    last_ = now;
+
+    auto src = frame.video_frame_buffer()->ToI420();
+    if (!src) return;
+    int w = src->width();
+    int h = src->height();
+    const int turn = static_cast<int>(frame.rotation());
+
+    auto rotated = webrtc::I420Buffer::Create(turn == 90 || turn == 270 ? h : w,
+                                              turn == 90 || turn == 270 ? w : h);
+    if (turn == 0) {
+      libyuv::I420Copy(src->DataY(), src->StrideY(), src->DataU(), src->StrideU(), src->DataV(),
+                       src->StrideV(), rotated->MutableDataY(), rotated->StrideY(),
+                       rotated->MutableDataU(), rotated->StrideU(), rotated->MutableDataV(),
+                       rotated->StrideV(), w, h);
+    } else {
+      const auto mode = turn == 90    ? libyuv::kRotate90
+                        : turn == 180 ? libyuv::kRotate180
+                                      : libyuv::kRotate270;
+      libyuv::I420Rotate(src->DataY(), src->StrideY(), src->DataU(), src->StrideU(), src->DataV(),
+                         src->StrideV(), rotated->MutableDataY(), rotated->StrideY(),
+                         rotated->MutableDataU(), rotated->StrideU(), rotated->MutableDataV(),
+                         rotated->StrideV(), w, h, mode);
+    }
+    w = rotated->width();
+    h = rotated->height();
+
+    auto out = rotated;
+    if (w > 800) {
+      const int nw = (w / 2) & ~1;
+      const int nh = (h / 2) & ~1;
+      auto scaled = webrtc::I420Buffer::Create(nw, nh);
+      libyuv::I420Scale(rotated->DataY(), rotated->StrideY(), rotated->DataU(), rotated->StrideU(),
+                        rotated->DataV(), rotated->StrideV(), w, h, scaled->MutableDataY(),
+                        scaled->StrideY(), scaled->MutableDataU(), scaled->StrideU(),
+                        scaled->MutableDataV(), scaled->StrideV(), nw, nh, libyuv::kFilterBilinear);
+      out = scaled;
+      w = nw;
+      h = nh;
+    }
+    auto* rgba = static_cast<uint8_t*>(std::malloc(static_cast<size_t>(w) * h * 4));
+    if (rgba == nullptr) return;
+    libyuv::I420ToABGR(out->DataY(), out->StrideY(), out->DataU(), out->StrideU(), out->DataV(),
+                       out->StrideV(), rgba, w * 4, w, h);
+    cb(shared_->user, w, h, rgba);
+  }
+
+ private:
+  std::shared_ptr<Shared> shared_;
+  std::chrono::steady_clock::time_point last_{};
+};
+
+// The camera: Dart pushes frames, tgcalls pulls them through the sink.
+class PushCapturer : public tgcalls::VideoCaptureInterface {
+ public:
+  void switchToDevice(std::string, bool) override {}
+  void setState(tgcalls::VideoState state) override { state_ = state; }
+  void setPreferredAspectRatio(float) override {}
+  void setOutput(std::shared_ptr<rtc::VideoSinkInterface<webrtc::VideoFrame>> sink) override {
+    std::lock_guard<std::mutex> lock(mutex_);
+    sink_ = std::move(sink);
+  }
+
+  void Push(const uint8_t* y, int ys, const uint8_t* u, int us, const uint8_t* v, int vs,
+            int uv_pixel, int w, int h, int rotation) {
+    if (state_ != tgcalls::VideoState::Active) return;
+    std::shared_ptr<rtc::VideoSinkInterface<webrtc::VideoFrame>> sink;
+    {
+      std::lock_guard<std::mutex> lock(mutex_);
+      sink = sink_;
+    }
+    if (!sink || w <= 0 || h <= 0) return;
+    auto buffer = webrtc::I420Buffer::Create(w, h);
+    libyuv::Android420ToI420(y, ys, u, us, v, vs, uv_pixel, buffer->MutableDataY(),
+                             buffer->StrideY(), buffer->MutableDataU(), buffer->StrideU(),
+                             buffer->MutableDataV(), buffer->StrideV(), w, h);
+    const auto stamp = std::chrono::duration_cast<std::chrono::microseconds>(
+                           std::chrono::steady_clock::now().time_since_epoch())
+                           .count();
+    auto frame = webrtc::VideoFrame::Builder()
+                     .set_video_frame_buffer(buffer)
+                     .set_rotation(static_cast<webrtc::VideoRotation>(rotation))
+                     .set_timestamp_us(stamp)
+                     .build();
+    sink->OnFrame(frame);
+  }
+
+ private:
+  std::mutex mutex_;
+  std::shared_ptr<rtc::VideoSinkInterface<webrtc::VideoFrame>> sink_;
+  std::atomic<tgcalls::VideoState> state_{tgcalls::VideoState::Inactive};
+};
+
 struct Call {
   std::unique_ptr<tgcalls::Instance> instance;
+#ifdef __ANDROID__
   cloudora::AudioPair audio;
-  std::shared_ptr<std::atomic<bool>> alive = std::make_shared<std::atomic<bool>>(true);
+#endif
+  std::shared_ptr<Shared> shared = std::make_shared<Shared>();
+  std::shared_ptr<PushCapturer> capturer = std::make_shared<PushCapturer>();
+  std::shared_ptr<RemoteSink> remote;
 };
 
 void CopyError(char* out, int32_t capacity, const std::string& text) {
@@ -99,8 +232,12 @@ void* cc_start(const char* config_json, cc_state_cb on_state, cc_signal_cb on_si
   }
 
   auto call = std::make_unique<Call>();
+#ifdef __ANDROID__
   call->audio = cloudora::CreateAAudioPair();
-  const auto alive = call->alive;
+#endif
+  const auto shared = call->shared;
+  shared->user = user;
+  const bool with_video = cfg["video"].bool_value();
 
   tgcalls::Descriptor descriptor{
       .version = version,
@@ -144,21 +281,39 @@ void* cc_start(const char* config_json, cc_state_cb on_state, cc_signal_cb on_si
   }
 
   descriptor.stateUpdated = [=](tgcalls::State state) {
-    if (alive->load() && on_state) on_state(user, static_cast<int32_t>(state));
+    if (shared->alive.load() && on_state) on_state(user, static_cast<int32_t>(state));
   };
+  descriptor.remoteMediaStateUpdated = [=](tgcalls::AudioState audio, tgcalls::VideoState video) {
+    const auto cb = shared->on_media.load();
+    if (shared->alive.load() && cb) {
+      cb(user, audio == tgcalls::AudioState::Active ? 1 : 0, static_cast<int32_t>(video));
+    }
+  };
+  if (with_video) {
+    call->capturer->setState(tgcalls::VideoState::Active);
+    descriptor.videoCapture = call->capturer;
+  }
   descriptor.signalingDataEmitted = [=](const std::vector<uint8_t>& data) {
-    if (!alive->load() || !on_signal || data.empty()) return;
+    if (!shared->alive.load() || !on_signal || data.empty()) return;
     auto* copy = static_cast<uint8_t*>(std::malloc(data.size()));
     if (copy == nullptr) return;
     std::memcpy(copy, data.data(), data.size());
     on_signal(user, copy, static_cast<int32_t>(data.size()));
   };
 
+#ifdef __ANDROID__
   tgcalls::FakeAudioDeviceModule::Options options;
   options.samples_per_sec = cloudora::kSampleRate;
   options.num_channels = cloudora::kChannels;
   descriptor.createAudioDeviceModule =
       tgcalls::FakeAudioDeviceModule::Creator(call->audio.renderer, call->audio.recorder, options);
+#else
+  // Windows: WebRTC's own device module (WASAPI).
+  descriptor.createAudioDeviceModule = [](webrtc::TaskQueueFactory* factory) {
+    return webrtc::AudioDeviceModule::Create(webrtc::AudioDeviceModule::kPlatformDefaultAudio,
+                                             factory);
+  };
+#endif
 
   call->instance = tgcalls::Meta::Create(version, std::move(descriptor));
   if (!call->instance) {
@@ -167,6 +322,10 @@ void* cc_start(const char* config_json, cc_state_cb on_state, cc_signal_cb on_si
   }
   call->instance->setNetworkType(tgcalls::NetworkType::Unknown);
   call->instance->setMuteMicrophone(false);
+  if (call->instance->supportsVideo()) {
+    call->remote = std::make_shared<RemoteSink>(shared);
+    call->instance->setIncomingVideoOutput(call->remote);
+  }
   LOGI("call started, protocol %s", version.c_str());
   return call.release();
 }
@@ -184,10 +343,41 @@ void cc_set_mute(void* handle, int32_t muted) {
 
 void cc_free(void* pointer) { std::free(pointer); }
 
+void cc_set_video_callbacks(void* handle, cc_video_cb on_frame, cc_media_cb on_media) {
+  auto* call = static_cast<Call*>(handle);
+  if (call == nullptr) return;
+  call->shared->on_frame.store(on_frame);
+  call->shared->on_media.store(on_media);
+}
+
+void cc_video_enable(void* handle, int32_t enabled) {
+  auto* call = static_cast<Call*>(handle);
+  if (call == nullptr || !call->instance || !call->instance->supportsVideo()) return;
+  if (enabled != 0) {
+    call->capturer->setState(tgcalls::VideoState::Active);
+    call->instance->setVideoCapture(call->capturer);
+  } else {
+    call->capturer->setState(tgcalls::VideoState::Inactive);
+    call->instance->setVideoCapture(nullptr);
+  }
+}
+
+void cc_video_push(void* handle, const uint8_t* y, int32_t y_stride, const uint8_t* u,
+                   int32_t u_stride, const uint8_t* v, int32_t v_stride, int32_t uv_pixel_stride,
+                   int32_t width, int32_t height, int32_t rotation) {
+  auto* call = static_cast<Call*>(handle);
+  if (call == nullptr || !call->shared->alive.load() || y == nullptr || u == nullptr ||
+      v == nullptr) {
+    return;
+  }
+  call->capturer->Push(y, y_stride, u, u_stride, v, v_stride, uv_pixel_stride, width, height,
+                       rotation);
+}
+
 void cc_stop(void* handle) {
   auto* call = static_cast<Call*>(handle);
   if (call == nullptr) return;
-  call->alive->store(false);
+  call->shared->alive.store(false);
   if (call->instance) {
     std::promise<void> done;
     auto future = done.get_future();
@@ -195,7 +385,9 @@ void cc_stop(void* handle) {
     future.wait();
     call->instance.reset();
   }
+#ifdef __ANDROID__
   cloudora::StopAAudio(call->audio.io.get());
+#endif
   delete call;
 }
 
