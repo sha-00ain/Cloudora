@@ -35,11 +35,7 @@ void main() {
   });
 
   test('parts are ordered and a missing part is noticed', () {
-    final plan = planJoin([
-      '/d/a.zip.part002',
-      '/d/a.zip.part001',
-      '/d/a.zip.part003',
-    ]);
+    final plan = planJoin(['/d/a.zip.part002', '/d/a.zip.part001', '/d/a.zip.part003']);
     expect(plan?.ordered.first, '/d/a.zip.part001');
     expect(plan?.output, '/d/a.zip');
     expect(planJoin(['/d/a.zip.part001', '/d/a.zip.part003']), isNull);

@@ -36,14 +36,8 @@ class PlatformVoiceRecorder implements VoiceRecorder {
       if (!await _rec.hasPermission()) return false;
       if (!await _rec.isEncoderSupported(AudioEncoder.opus)) return false;
       final dir = await getTemporaryDirectory();
-      final path = p.join(
-        dir.path,
-        'voice_${DateTime.now().millisecondsSinceEpoch}.ogg',
-      );
-      await _rec.start(
-        const RecordConfig(encoder: AudioEncoder.opus, numChannels: 1),
-        path: path,
-      );
+      final path = p.join(dir.path, 'voice_${DateTime.now().millisecondsSinceEpoch}.ogg');
+      await _rec.start(const RecordConfig(encoder: AudioEncoder.opus, numChannels: 1), path: path);
       _path = path;
       _clock
         ..reset()

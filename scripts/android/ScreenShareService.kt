@@ -66,7 +66,7 @@ class ScreenShareService : Service() {
         val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL)
         else @Suppress("DEPRECATION") Notification.Builder(this)
         val notification = builder
-            .setContentTitle(intent.getStringExtra(EXTRA_TITLE) ?: "Sharing your screen")
+            .setContentTitle(intent?.getStringExtra(EXTRA_TITLE) ?: "Sharing your screen")
             .setSmallIcon(applicationInfo.icon)
             .setOngoing(true)
             .setContentIntent(pending)
@@ -89,7 +89,7 @@ class ScreenShareService : Service() {
 
     private fun begin(code: Int, data: Intent) {
         val mgr = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-        val p = mgr.getMediaProjection(code, data)
+        val p = mgr.getMediaProjection(code, data) ?: throw IllegalStateException("no projection")
         projection = p
         val worker = HandlerThread("cloudora-screen").also { it.start() }
         thread = worker

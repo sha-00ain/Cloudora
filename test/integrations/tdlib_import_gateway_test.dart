@@ -4,14 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('chat types map to import kinds', () {
-    expect(
-      importKindOf({'@type': 'chatTypePrivate', 'user_id': 5}, 5),
-      ImportKind.savedMessages,
-    );
-    expect(
-      importKindOf({'@type': 'chatTypePrivate', 'user_id': 6}, 5),
-      ImportKind.person,
-    );
+    expect(importKindOf({'@type': 'chatTypePrivate', 'user_id': 5}, 5), ImportKind.savedMessages);
+    expect(importKindOf({'@type': 'chatTypePrivate', 'user_id': 6}, 5), ImportKind.person);
     expect(importKindOf({'@type': 'chatTypeBasicGroup'}, 5), ImportKind.group);
     expect(
       importKindOf({'@type': 'chatTypeSupergroup', 'is_channel': true}, 5),
