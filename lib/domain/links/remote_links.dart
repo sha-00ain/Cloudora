@@ -32,7 +32,11 @@ class LinkSet {
 /// A document accepted from the server (or the cache).
 @immutable
 class LinksDocument {
-  const LinksDocument({required this.configVersion, required this.links, this.etag});
+  const LinksDocument({
+    required this.configVersion,
+    required this.links,
+    this.etag,
+  });
 
   final int configVersion;
   final LinkSet links;
@@ -54,7 +58,9 @@ Uri? validLinkUrl(Object? raw) {
   if (host.isEmpty || !host.contains('.') || host == 'localhost') return null;
   if (host.endsWith('.local') || host.endsWith('.internal')) return null;
   // Literal IP addresses: only public ones.
-  final ip = RegExp(r'^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$').firstMatch(host);
+  final ip = RegExp(
+    r'^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$',
+  ).firstMatch(host);
   if (ip != null) {
     final a = int.parse(ip.group(1)!);
     final b = int.parse(ip.group(2)!);
@@ -101,7 +107,10 @@ abstract interface class LinksStore {
 
 class LinksFetchResult {
   const LinksFetchResult.ok(this.body, this.etag) : notModified = false;
-  const LinksFetchResult.notModified() : body = null, etag = null, notModified = true;
+  const LinksFetchResult.notModified()
+    : body = null,
+      etag = null,
+      notModified = true;
 
   final String? body;
   final String? etag;
@@ -180,7 +189,9 @@ class LinksService extends ChangeNotifier {
       if (doc.configVersion < configVersion) return;
       final changed = doc.links != current;
       _doc = doc;
-      await _store?.write(jsonEncode(<String, Object?>{'body': body, 'etag': res.etag}));
+      await _store?.write(
+        jsonEncode(<String, Object?>{'body': body, 'etag': res.etag}),
+      );
       if (changed) notifyListeners();
     } on Object {
       // Offline, timeout, 5xx...: keep what we have.

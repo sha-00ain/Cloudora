@@ -84,8 +84,12 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
       listenable: Listenable.merge([auth, ?_profile]),
       builder: (context, _) {
         final d = _profile?.details;
-        final phone = (d?.phone.isNotEmpty ?? false) ? d!.phone : account?.phoneNumber;
-        final username = (d?.username.isNotEmpty ?? false) ? d!.username : account?.username;
+        final phone = (d?.phone.isNotEmpty ?? false)
+            ? d!.phone
+            : account?.phoneNumber;
+        final username = (d?.username.isNotEmpty ?? false)
+            ? d!.username
+            : account?.username;
         final bio = d?.bio ?? '';
         final editable = _profile != null;
         return SettingsSubPage(

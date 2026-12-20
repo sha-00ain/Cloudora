@@ -96,7 +96,11 @@ abstract final class SettingsColors {
 
 /// Scaffold used by every settings sub-page.
 class SettingsSubPage extends StatelessWidget {
-  const SettingsSubPage({required this.title, required this.children, super.key});
+  const SettingsSubPage({
+    required this.title,
+    required this.children,
+    super.key,
+  });
 
   final String title;
   final List<Widget> children;
