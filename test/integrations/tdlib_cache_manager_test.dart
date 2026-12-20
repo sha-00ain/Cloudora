@@ -18,30 +18,23 @@ void main() {
     expect(sent.single['@type'], 'getStorageStatisticsFast');
   });
 
-  test(
-    'clear optimizes only the storage chat and reports what was freed',
-    () async {
-      late Map<String, dynamic> sent;
-      final m = TdlibCacheManager((r) async {
-        sent = r;
-        return <String, dynamic>{
-          '@type': 'storageStatistics',
-          'size': 900,
-          'count': 2,
-        };
-      }, () async => -1001);
-      final freed = await m.clear();
-      expect(freed.bytes, 900);
-      expect(freed.fileCount, 2);
-      expect(sent['@type'], 'optimizeStorage');
-      expect(sent['chat_ids'], [-1001]);
-      expect(sent['size'], 0);
-      expect(sent['count'], 0);
-      expect(sent['ttl'], 0);
-      expect(sent['immunity_delay'], -1);
-      expect(sent['return_deleted_file_statistics'], isTrue);
-    },
-  );
+  test('clear optimizes only the storage chat and reports what was freed', () async {
+    late Map<String, dynamic> sent;
+    final m = TdlibCacheManager((r) async {
+      sent = r;
+      return <String, dynamic>{'@type': 'storageStatistics', 'size': 900, 'count': 2};
+    }, () async => -1001);
+    final freed = await m.clear();
+    expect(freed.bytes, 900);
+    expect(freed.fileCount, 2);
+    expect(sent['@type'], 'optimizeStorage');
+    expect(sent['chat_ids'], [-1001]);
+    expect(sent['size'], 0);
+    expect(sent['count'], 0);
+    expect(sent['ttl'], 0);
+    expect(sent['immunity_delay'], -1);
+    expect(sent['return_deleted_file_statistics'], isTrue);
+  });
 
   test('clear never runs without a known storage chat', () async {
     var calls = 0;

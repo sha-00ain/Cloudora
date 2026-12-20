@@ -41,10 +41,7 @@ class _AuthFlowState extends State<AuthFlow> {
         final error = auth.error;
 
         final accounts = AppScope.of(context).accounts;
-        final adding =
-            accounts?.isAddingNew == true &&
-            state is! AuthAuthorized &&
-            state is! AuthLoggingOut;
+        final adding = accounts?.isAddingNew == true && state is! AuthAuthorized && state is! AuthLoggingOut;
         final page = switch (state) {
           AuthInitializing() => LoadingPage(label: l.initializing),
           AuthNotConfigured() => MessagePage(

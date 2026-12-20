@@ -167,12 +167,16 @@ fetch_git https://github.com/TelegramMessenger/tgcalls.git "$TGCALLS_COMMIT" "$W
 grep -q "GNU LESSER GENERAL PUBLIC LICENSE" "$WORK/tgcalls/LICENSE" \
   || fail "tgcalls LICENSE is not the LGPL any more: review before shipping."
 
+echo "== rnnoise $RNNOISE_TAG"
+fetch_git https://github.com/xiph/rnnoise.git "refs/tags/$RNNOISE_TAG" "$WORK/rnnoise"
+[ -f "$WORK/rnnoise/include/rnnoise.h" ] || fail "rnnoise.h is missing from the rnnoise checkout."
+
 BUILD="$WORK/calls-build"
 rm -rf "$BUILD"
 cmake -S "$ROOT/native/calls" -B "$BUILD" -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN_FILE" -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM="android-$API" \
   -DANDROID_STL=c++_static -DCMAKE_BUILD_TYPE=Release \
-  -DTGCALLS_DIR="$WORK/tgcalls" -DOWT_SRC="$OWT" -DOWT_BUILD="$OWT_BUILD" -DDEPS_PREFIX="$PREFIX"
+  -DTGCALLS_DIR="$WORK/tgcalls" -DRNNOISE_DIR="$WORK/rnnoise" -DOWT_SRC="$OWT" -DOWT_BUILD="$OWT_BUILD" -DDEPS_PREFIX="$PREFIX"
 cmake --build "$BUILD" -j"$JOBS"
 
 LIB="$BUILD/libcloudora_calls.so"

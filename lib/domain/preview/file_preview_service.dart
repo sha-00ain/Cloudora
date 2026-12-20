@@ -9,44 +9,17 @@ const int maxImagePreviewBytes = 25 * 1024 * 1024;
 const int maxTextPreviewBytes = 256 * 1024;
 
 const _externalExtensions = {
-  'doc',
-  'docx',
-  'xls',
-  'xlsx',
-  'ppt',
-  'pptx',
-  'odt',
-  'ods',
-  'odp',
-  'rtf',
-  'epub',
+  'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'odp',
+  'rtf', 'epub',
 };
 
 const _textExtensions = {
-  'txt',
-  'md',
-  'json',
-  'csv',
-  'log',
-  'xml',
-  'yaml',
-  'yml',
-  'ini',
-  'html',
+  'txt', 'md', 'json', 'csv', 'log', 'xml', 'yaml', 'yml', 'ini', 'html',
 };
 
 /// [video], [audio] and [pdf] are shown by in-app viewers. [external] files
 /// (Office documents, epub) are handed to the system's default app.
-enum PreviewKind {
-  image,
-  text,
-  video,
-  audio,
-  pdf,
-  external,
-  unsupported,
-  tooLarge,
-}
+enum PreviewKind { image, text, video, audio, pdf, external, unsupported, tooLarge }
 
 /// Reads the beginning of a local text file. Implemented with dart:io in data/.
 abstract interface class PreviewTextReader {
@@ -154,12 +127,7 @@ class FilePreviewService {
         (kind == PreviewKind.video || kind == PreviewKind.audio)) {
       final stream = await streamer.open(f);
       await _files.markOpened(f.id);
-      return FilePreview._(
-        kind,
-        f,
-        streamUrl: stream.url,
-        release_: stream.close,
-      );
+      return FilePreview._(kind, f, streamUrl: stream.url, release_: stream.close);
     }
     final handle = _backend.startDownload(f.remote, expectedSize: f.size);
     final path = await handle.result;

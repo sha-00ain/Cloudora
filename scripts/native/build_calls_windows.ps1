@@ -67,6 +67,39 @@ $prefix = Join-Path $vcpkg "installed\$triplet"
 $prefixCmake = $prefix -replace '\\', '/'
 $toolchain = ($vcpkg -replace '\\', '/') + '/scripts/buildsystems/vcpkg.cmake'
 
+# ---- build tools --------------------------------------------------------------------
+# The runner also has MinGW first in PATH; CMake would pick gcc and produce
+# objects that do not link with the MSVC-built vcpkg libraries. Load the Visual
+# Studio environment and name the compilers explicitly.
+function Import-VsEnvironment {
+  $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+  if (-not (Test-Path $vswhere)) { Fail 'vswhere.exe not found (Visual Studio missing).' }
+  $vs = (& $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath) | Select-Object -First 1
+  if (-not $vs) { Fail 'Visual Studio with the C++ tools was not found.' }
+  $bat = Join-Path $vs 'VC\Auxiliary\Build\vcvars64.bat'
+  if (-not (Test-Path $bat)) { Fail "vcvars64.bat not found at $bat." }
+  cmd /c "`"$bat`" >nul && set" | ForEach-Object {
+    if ($_ -match '^([^=]+)=(.*)$') { Set-Item -Path "Env:$($Matches[1])" -Value $Matches[2] }
+  }
+}
+Import-VsEnvironment
+if (-not (Get-Command cl.exe -ErrorAction SilentlyContinue)) { Fail 'cl.exe is not available after loading the Visual Studio environment.' }
+
+# pkg-config (vcpkg ships pkgconf as a host tool); tg_owt looks for FFmpeg with it.
+$pkgconf = Get-ChildItem (Join-Path $vcpkg 'installed\x64-windows\tools') -Recurse -Include 'pkgconf.exe', 'pkg-config.exe' -ErrorAction SilentlyContinue |
+  Select-Object -First 1
+if (-not $pkgconf) { Fail 'pkgconf.exe was not found in the vcpkg installation.' }
+$pkgconfPath = $pkgconf.FullName -replace '\\', '/'
+$env:PKG_CONFIG_PATH = (Join-Path $prefix 'lib\pkgconfig')
+
+# clang-cl compiles rnnoise (C99 variable length arrays, not accepted by MSVC's C compiler).
+$clangCl = (Get-Command clang-cl.exe -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+if (-not $clangCl) {
+  $clangCl = @("$env:ProgramFiles\LLVM\bin\clang-cl.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+}
+if (-not $clangCl) { Fail 'clang-cl.exe was not found (needed to build rnnoise).' }
+$clangCl = $clangCl -replace '\\', '/'
+
 # ---- tg_owt ---------------------------------------------------------------------
 $owt = Join-Path $Work 'tg_owt'
 $owtBuild = Join-Path $Work 'tg_owt-build'
@@ -77,6 +110,7 @@ if (-not (Test-Path (Join-Path $owtBuild '.done'))) {
   if (Test-Path $owtBuild) { Remove-Item -Recurse -Force $owtBuild }
   Invoke-Checked {
     cmake -S $owt -B $owtBuild -G Ninja -DCMAKE_BUILD_TYPE=Release `
+      -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl "-DPKG_CONFIG_EXECUTABLE=$pkgconfPath" `
       "-DCMAKE_TOOLCHAIN_FILE=$toolchain" "-DVCPKG_TARGET_TRIPLET=$triplet" `
       -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDLL `
       -DTG_OWT_USE_X11=OFF -DTG_OWT_USE_PIPEWIRE=OFF -DTG_OWT_BUILD_AUDIO_BACKENDS=OFF `
@@ -98,11 +132,27 @@ Fetch-Git 'https://github.com/TelegramMessenger/tgcalls.git' $pins.TGCALLS_COMMI
 if (-not (Select-String -Path (Join-Path $tgcalls 'LICENSE') -Pattern 'GNU LESSER GENERAL PUBLIC LICENSE' -Quiet)) {
   Fail 'tgcalls LICENSE is not the LGPL any more: review before shipping.'
 }
+Write-Host "== rnnoise $($pins.RNNOISE_TAG)"
+$rnnoise = Join-Path $Work 'rnnoise'
+Fetch-Git 'https://github.com/xiph/rnnoise.git' "refs/tags/$($pins.RNNOISE_TAG)" $rnnoise
+if (-not (Test-Path (Join-Path $rnnoise 'include\rnnoise.h'))) { Fail 'rnnoise.h is missing from the rnnoise checkout.' }
+$rnnoiseBuild = Join-Path $Work 'rnnoise-build'
+if (Test-Path $rnnoiseBuild) { Remove-Item -Recurse -Force $rnnoiseBuild }
+Invoke-Checked {
+  cmake -S (Join-Path $Root 'native\rnnoise') -B $rnnoiseBuild -G Ninja -DCMAKE_BUILD_TYPE=Release `
+    "-DCMAKE_C_COMPILER=$clangCl" -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDLL `
+    "-DRNNOISE_DIR=$($rnnoise -replace '\\','/')"
+} 'rnnoise configure'
+Invoke-Checked { cmake --build $rnnoiseBuild --parallel } 'rnnoise build'
+$rnnoiseLib = Get-ChildItem $rnnoiseBuild -Recurse -Include 'rnnoise.lib', 'librnnoise.a' | Select-Object -First 1
+if (-not $rnnoiseLib) { Fail 'rnnoise static library was not produced.' }
+
 $build = Join-Path $Work 'calls-build'
 if (Test-Path $build) { Remove-Item -Recurse -Force $build }
 Invoke-Checked {
   cmake -S (Join-Path $Root 'native\calls') -B $build -G Ninja -DCMAKE_BUILD_TYPE=Release `
-    -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDLL `
+    -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDLL `
+    "-DRNNOISE_DIR=$($rnnoise -replace '\\','/')" "-DRNNOISE_LIB=$($rnnoiseLib.FullName -replace '\\','/')" `
     "-DTGCALLS_DIR=$($tgcalls -replace '\\','/')" "-DOWT_SRC=$($owt -replace '\\','/')" `
     "-DOWT_BUILD=$($owtBuild -replace '\\','/')" "-DDEPS_PREFIX=$prefixCmake"
 } 'wrapper configure'
@@ -134,6 +184,7 @@ Get-ChildItem $OutDir -Filter *.dll |
 @(
   "tg_owt   $($pins.TG_OWT_COMMIT) (BSD-3-Clause)",
   "tgcalls  $($pins.TGCALLS_COMMIT) (LGPL-3.0, separate DLL)",
+  "rnnoise $($pins.RNNOISE_TAG) (BSD-3-Clause)",
   "vcpkg triplet $triplet",
   'Compiler MSVC (Visual Studio on the runner)'
 ) | Set-Content (Join-Path $OutDir 'BUILD_INFO.txt')

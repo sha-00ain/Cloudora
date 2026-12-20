@@ -7,10 +7,11 @@ final class BackupConfig {
   /// Absolute paths of local folders (scanned recursively).
   final List<String> folders;
 
-  BackupConfig copyWith({bool? enabled, List<String>? folders}) => BackupConfig(
-    enabled: enabled ?? this.enabled,
-    folders: folders ?? this.folders,
-  );
+  BackupConfig copyWith({bool? enabled, List<String>? folders}) =>
+      BackupConfig(
+        enabled: enabled ?? this.enabled,
+        folders: folders ?? this.folders,
+      );
 
   Map<String, Object?> toJson() => {'enabled': enabled, 'folders': folders};
 

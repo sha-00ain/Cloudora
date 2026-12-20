@@ -1,5 +1,11 @@
 # Changelog
 
+### Phase 35s - native build fixes
+
+- Android: tgcalls needs `rnnoise.h`; rnnoise (xiph, pinned `RNNOISE_TAG`) is now fetched and compiled into the library. Screen-share service Kotlin null-safety fixed.
+- Windows: Visual Studio environment is loaded and `cl` is named explicitly (the runner's MinGW was picked up), pkgconf is passed to tg_owt, rnnoise is built with clang-cl.
+- Tests: bore tunnel test, drive home tile overflow, fast scrollbar thumb.
+
 ### Phase 35n - CI fixes, Windows camera, giveaways, gift upgrade, Business chatbot/intro
 
 - CI: fixed analyzer errors/warnings from the 35m log (type promotion, `_Bubble` link handling, `VideoCallSession`, imports, raw types, `RadioGroup`, brace lints).

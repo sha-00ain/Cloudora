@@ -38,12 +38,7 @@ Future<void> openTelegramLink(
     ),
   );
 
-  messenger.showSnackBar(
-    SnackBar(
-      content: Text(l.linkOpening),
-      duration: const Duration(seconds: 1),
-    ),
-  );
+  messenger.showSnackBar(SnackBar(content: Text(l.linkOpening), duration: const Duration(seconds: 1)));
   final LinkChatInfo? info;
   try {
     info = await gateway.inspectLink(link);
@@ -83,11 +78,7 @@ Future<void> openTelegramLink(
             ),
             if (info.description.isNotEmpty) ...[
               const SizedBox(height: 12),
-              Text(
-                info.description,
-                maxLines: 6,
-                overflow: TextOverflow.ellipsis,
-              ),
+              Text(info.description, maxLines: 6, overflow: TextOverflow.ellipsis),
             ],
             const SizedBox(height: 16),
             Row(
@@ -105,9 +96,7 @@ Future<void> openTelegramLink(
                   child: FilledButton(
                     key: const Key('link-join'),
                     onPressed: () => Navigator.pop(context, 'join'),
-                    child: Text(
-                      info.needsRequest ? l.linkRequestJoin : l.linkJoin,
-                    ),
+                    child: Text(info.needsRequest ? l.linkRequestJoin : l.linkJoin),
                   ),
                 ),
               ],

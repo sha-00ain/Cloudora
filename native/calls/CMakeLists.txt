@@ -36,6 +36,22 @@ if(ANDROID)
 endif()
 add_library(cloudora_calls SHARED ${TGCALLS_ALL} ${WRAPPER_SOURCES})
 
+# rnnoise: Android compiles its C sources into the library; Windows links the
+# static library built by scripts/native/build_calls_windows.ps1 (RNNOISE_LIB).
+if(DEFINED RNNOISE_DIR)
+  if(DEFINED RNNOISE_LIB)
+    target_link_libraries(cloudora_calls PRIVATE ${RNNOISE_LIB})
+  else()
+    file(GLOB RNNOISE_SOURCES ${RNNOISE_DIR}/src/*.c)
+    list(FILTER RNNOISE_SOURCES EXCLUDE REGEX "(dump|train|demo|test)")
+    target_sources(cloudora_calls PRIVATE ${RNNOISE_SOURCES})
+    target_include_directories(cloudora_calls PRIVATE ${RNNOISE_DIR}/src)
+  endif()
+  target_include_directories(cloudora_calls PRIVATE ${RNNOISE_DIR}/include)
+else()
+  message(FATAL_ERROR "RNNOISE_DIR is required (tgcalls includes rnnoise.h)")
+endif()
+
 target_include_directories(cloudora_calls PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}
   ${TGCALLS_DIR}
