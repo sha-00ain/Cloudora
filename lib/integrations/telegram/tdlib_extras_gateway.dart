@@ -19,20 +19,15 @@ class TdlibExtrasGateway implements TelegramExtrasGateway {
 
   static int _i(Object? v) => v is num ? v.toInt() : 0;
   static String _s(Object? v) => v is String ? v : '';
-  static DateTime _d(Object? v) =>
-      DateTime.fromMillisecondsSinceEpoch(_i(v) * 1000);
-  static Map<String, dynamic> _m(Object? v) =>
-      v is Map<String, dynamic> ? v : const {};
-  static List<Map<String, dynamic>> _l(Object? v) =>
-      v is List ? v.whereType<Map<String, dynamic>>().toList() : const [];
+  static DateTime _d(Object? v) => DateTime.fromMillisecondsSinceEpoch(_i(v) * 1000);
+  static Map<String, dynamic> _m(Object? v) => v is Map<String, dynamic> ? v : const {};
+  static List<Map<String, dynamic>> _l(Object? v) => v is List ? v.whereType<Map<String, dynamic>>().toList() : const [];
 
   static String _contentText(Object? content) {
     final c = mapContent(content);
     if (c.text.isNotEmpty) return c.text;
     final type = _s(_m(content)['@type']);
-    return type.isEmpty
-        ? ''
-        : '[${type.replaceFirst('message', '').toLowerCase()}]';
+    return type.isEmpty ? '' : '[${type.replaceFirst('message', '').toLowerCase()}]';
   }
 
   // ------------------------------------------------------------ quick replies
@@ -56,10 +51,7 @@ class TdlibExtrasGateway implements TelegramExtrasGateway {
         case 'updateQuickReplyShortcuts':
           _order
             ..clear()
-            ..addAll(
-              (u['shortcut_ids'] is List ? u['shortcut_ids'] as List : const [])
-                  .map(_i),
-            );
+            ..addAll((u['shortcut_ids'] is List ? u['shortcut_ids'] as List : const []).map(_i));
         case 'updateQuickReplyShortcutDeleted':
           final id = _i(u['shortcut_id']);
           _shortcuts.remove(id);
@@ -85,21 +77,19 @@ class TdlibExtrasGateway implements TelegramExtrasGateway {
   Future<List<QuickReply>> quickReplies() async {
     await _call(<String, dynamic>{'@type': 'loadQuickReplyShortcuts'});
     await Future<void>.delayed(const Duration(milliseconds: 400));
-    final list = [for (final id in _order) ?_shortcuts[id]];
+    final list = [
+      for (final id in _order) ?_shortcuts[id],
+    ];
     return list.isEmpty && _order.isEmpty ? _shortcuts.values.toList() : list;
   }
 
   @override
   Future<List<QuickReplyItem>> quickReplyMessages(int shortcutId) async {
     _qrMessages.remove(shortcutId);
-    await _call(<String, dynamic>{
-      '@type': 'loadQuickReplyShortcutMessages',
-      'shortcut_id': shortcutId,
-    });
+    await _call(<String, dynamic>{'@type': 'loadQuickReplyShortcutMessages', 'shortcut_id': shortcutId});
     final messages = await _messagesOf(shortcutId);
     return [
-      for (final m in messages)
-        QuickReplyItem(id: _i(m['id']), text: _contentText(m['content'])),
+      for (final m in messages) QuickReplyItem(id: _i(m['id']), text: _contentText(m['content'])),
     ];
   }
 
@@ -117,19 +107,12 @@ class TdlibExtrasGateway implements TelegramExtrasGateway {
 
   Map<String, dynamic> _text(String text) => <String, dynamic>{
     '@type': 'inputMessageText',
-    'text': <String, dynamic>{
-      '@type': 'formattedText',
-      'text': text,
-      'entities': <Object>[],
-    },
+    'text': <String, dynamic>{'@type': 'formattedText', 'text': text, 'entities': <Object>[]},
   };
 
   @override
   Future<void> createQuickReply(String name, String firstText) async {
-    await _call(<String, dynamic>{
-      '@type': 'checkQuickReplyShortcutName',
-      'name': name,
-    });
+    await _call(<String, dynamic>{'@type': 'checkQuickReplyShortcutName', 'name': name});
     await addQuickReplyText(name, firstText);
   }
 
@@ -146,23 +129,13 @@ class TdlibExtrasGateway implements TelegramExtrasGateway {
 
   @override
   Future<void> renameQuickReply(int shortcutId, String name) async {
-    await _call(<String, dynamic>{
-      '@type': 'checkQuickReplyShortcutName',
-      'name': name,
-    });
-    await _call(<String, dynamic>{
-      '@type': 'setQuickReplyShortcutName',
-      'shortcut_id': shortcutId,
-      'name': name,
-    });
+    await _call(<String, dynamic>{'@type': 'checkQuickReplyShortcutName', 'name': name});
+    await _call(<String, dynamic>{'@type': 'setQuickReplyShortcutName', 'shortcut_id': shortcutId, 'name': name});
   }
 
   @override
   Future<void> deleteQuickReply(int shortcutId) async {
-    await _call(<String, dynamic>{
-      '@type': 'deleteQuickReplyShortcut',
-      'shortcut_id': shortcutId,
-    });
+    await _call(<String, dynamic>{'@type': 'deleteQuickReplyShortcut', 'shortcut_id': shortcutId});
     _shortcuts.remove(shortcutId);
     _order.remove(shortcutId);
   }
@@ -215,10 +188,7 @@ class TdlibExtrasGateway implements TelegramExtrasGateway {
   Future<String> _chatTitle(int chatId) async {
     if (chatId == 0) return '';
     try {
-      final c = await _call(<String, dynamic>{
-        '@type': 'getChat',
-        'chat_id': chatId,
-      });
+      final c = await _call(<String, dynamic>{'@type': 'getChat', 'chat_id': chatId});
       return _s(c['title']);
     } on Object {
       return '';
@@ -227,10 +197,7 @@ class TdlibExtrasGateway implements TelegramExtrasGateway {
 
   @override
   Future<List<SavedTopic>> savedTopics() async {
-    await _call(<String, dynamic>{
-      '@type': 'loadSavedMessagesTopics',
-      'limit': 100,
-    });
+    await _call(<String, dynamic>{'@type': 'loadSavedMessagesTopics', 'limit': 100});
     await Future<void>.delayed(const Duration(milliseconds: 500));
     final list = _topics.values.toList()
       ..sort((a, b) {
@@ -255,10 +222,7 @@ class TdlibExtrasGateway implements TelegramExtrasGateway {
   }
 
   @override
-  Future<List<SavedTopicMessage>> savedTopicHistory(
-    int topicId, {
-    int fromMessageId = 0,
-  }) async {
+  Future<List<SavedTopicMessage>> savedTopicHistory(int topicId, {int fromMessageId = 0}) async {
     final r = await _call(<String, dynamic>{
       '@type': 'getSavedMessagesTopicHistory',
       'saved_messages_topic_id': topicId,
@@ -268,11 +232,7 @@ class TdlibExtrasGateway implements TelegramExtrasGateway {
     });
     return [
       for (final m in _l(r['messages']))
-        SavedTopicMessage(
-          id: _i(m['id']),
-          text: _contentText(m['content']),
-          date: _d(m['date']),
-        ),
+        SavedTopicMessage(id: _i(m['id']), text: _contentText(m['content']), date: _d(m['date'])),
     ];
   }
 
@@ -299,10 +259,7 @@ class TdlibExtrasGateway implements TelegramExtrasGateway {
 
   @override
   Future<void> deleteSavedTopic(int topicId) async {
-    await _call(<String, dynamic>{
-      '@type': 'deleteSavedMessagesTopicHistory',
-      'saved_messages_topic_id': topicId,
-    });
+    await _call(<String, dynamic>{'@type': 'deleteSavedMessagesTopicHistory', 'saved_messages_topic_id': topicId});
     _topics.remove(topicId);
   }
 
@@ -310,10 +267,7 @@ class TdlibExtrasGateway implements TelegramExtrasGateway {
 
   @override
   Future<BoostStatus> boostStatus(int chatId) async {
-    final r = await _call(<String, dynamic>{
-      '@type': 'getChatBoostStatus',
-      'chat_id': chatId,
-    });
+    final r = await _call(<String, dynamic>{'@type': 'getChatBoostStatus', 'chat_id': chatId});
     return BoostStatus(
       prepaid: [
         for (final g in _l(r['prepaid_giveaways']))
@@ -332,42 +286,27 @@ class TdlibExtrasGateway implements TelegramExtrasGateway {
       link: _s(r['boost_url']),
       premiumMembers: _i(r['premium_member_count']),
       premiumPercent: (r['premium_member_percentage'] as num?)?.toDouble() ?? 0,
-      myBoostSlots:
-          (r['applied_slot_ids'] is List
-                  ? r['applied_slot_ids'] as List
-                  : const [])
-              .map(_i)
-              .toList(),
+      myBoostSlots: (r['applied_slot_ids'] is List ? r['applied_slot_ids'] as List : const []).map(_i).toList(),
     );
   }
 
   @override
   Future<List<BoostSlot>> boostSlots() async {
-    final r = await _call(<String, dynamic>{
-      '@type': 'getAvailableChatBoostSlots',
-    });
+    final r = await _call(<String, dynamic>{'@type': 'getAvailableChatBoostSlots'});
     return [
       for (final s in _l(r['slots']))
         BoostSlot(
           id: _i(s['slot_id']),
           boostedChatId: _i(s['currently_boosted_chat_id']),
-          expires: _i(s['expiration_date']) == 0
-              ? null
-              : _d(s['expiration_date']),
-          cooldownUntil: _i(s['cooldown_until_date']) == 0
-              ? null
-              : _d(s['cooldown_until_date']),
+          expires: _i(s['expiration_date']) == 0 ? null : _d(s['expiration_date']),
+          cooldownUntil: _i(s['cooldown_until_date']) == 0 ? null : _d(s['cooldown_until_date']),
         ),
     ];
   }
 
   @override
   Future<void> boostChat(int chatId, List<int> slotIds) async {
-    await _call(<String, dynamic>{
-      '@type': 'boostChat',
-      'chat_id': chatId,
-      'slot_ids': slotIds,
-    });
+    await _call(<String, dynamic>{'@type': 'boostChat', 'chat_id': chatId, 'slot_ids': slotIds});
   }
 
   @override
@@ -411,9 +350,7 @@ class TdlibExtrasGateway implements TelegramExtrasGateway {
         Booster(
           name: await _boosterName(_m(b['source'])),
           count: _i(b['count']),
-          expires: _i(b['expiration_date']) == 0
-              ? null
-              : _d(b['expiration_date']),
+          expires: _i(b['expiration_date']) == 0 ? null : _d(b['expiration_date']),
         ),
     ];
   }
@@ -422,10 +359,7 @@ class TdlibExtrasGateway implements TelegramExtrasGateway {
     final id = _i(source['user_id']);
     if (id == 0) return '';
     try {
-      final u = await _call(<String, dynamic>{
-        '@type': 'getUser',
-        'user_id': id,
-      });
+      final u = await _call(<String, dynamic>{'@type': 'getUser', 'user_id': id});
       return '${_s(u['first_name'])} ${_s(u['last_name'])}'.trim();
     } on Object {
       return '';
@@ -434,10 +368,7 @@ class TdlibExtrasGateway implements TelegramExtrasGateway {
 
   // -------------------------------------------------------- Stars and gifts
 
-  Map<String, dynamic> get _me => <String, dynamic>{
-    '@type': 'messageSenderUser',
-    'user_id': _meId,
-  };
+  Map<String, dynamic> get _me => <String, dynamic>{'@type': 'messageSenderUser', 'user_id': _meId};
   int _meId = 0;
 
   Future<void> _ensureMe() async {
@@ -465,9 +396,7 @@ class TdlibExtrasGateway implements TelegramExtrasGateway {
             stars: _i(_m(t['star_amount'])['star_count']),
             date: _d(t['date']),
             refund: t['is_refund'] == true,
-            kind: _s(
-              _m(t['type'])['@type'],
-            ).replaceFirst('starTransactionType', ''),
+            kind: _s(_m(t['type'])['@type']).replaceFirst('starTransactionType', ''),
           ),
       ],
     );
@@ -484,32 +413,18 @@ class TdlibExtrasGateway implements TelegramExtrasGateway {
             stars: _i(g['star_count']),
             emoji: _s(_m(g['sticker'])['emoji']),
             limited: _i(_m(g['overall_limits'])['total_count']) > 0,
-            soldOut:
-                _i(_m(g['overall_limits'])['total_count']) > 0 &&
-                _i(_m(g['overall_limits'])['remaining_count']) == 0,
+            soldOut: _i(_m(g['overall_limits'])['total_count']) > 0 && _i(_m(g['overall_limits'])['remaining_count']) == 0,
           ),
     ];
   }
 
   @override
-  Future<void> sendGift(
-    int giftId,
-    int userId, {
-    String text = '',
-    bool private = false,
-  }) async {
+  Future<void> sendGift(int giftId, int userId, {String text = '', bool private = false}) async {
     await _call(<String, dynamic>{
       '@type': 'sendGift',
       'gift_id': giftId,
-      'owner_id': <String, dynamic>{
-        '@type': 'messageSenderUser',
-        'user_id': userId,
-      },
-      'text': <String, dynamic>{
-        '@type': 'formattedText',
-        'text': text,
-        'entities': <Object>[],
-      },
+      'owner_id': <String, dynamic>{'@type': 'messageSenderUser', 'user_id': userId},
+      'text': <String, dynamic>{'@type': 'formattedText', 'text': text, 'entities': <Object>[]},
       'is_private': private,
       'pay_for_upgrade': false,
     });
@@ -518,10 +433,7 @@ class TdlibExtrasGateway implements TelegramExtrasGateway {
   Future<String> _paymentUrl(Map<String, dynamic> purpose) async {
     final form = await _call(<String, dynamic>{
       '@type': 'getPaymentForm',
-      'input_invoice': <String, dynamic>{
-        '@type': 'inputInvoiceTelegram',
-        'purpose': purpose,
-      },
+      'input_invoice': <String, dynamic>{'@type': 'inputInvoiceTelegram', 'purpose': purpose},
       'theme': null,
     });
     final type = _m(form['type']);
@@ -538,11 +450,7 @@ class TdlibExtrasGateway implements TelegramExtrasGateway {
     final r = await _call(<String, dynamic>{'@type': 'getStarPaymentOptions'});
     return [
       for (final o in _l(r['options']))
-        StarOption(
-          stars: _i(o['star_count']),
-          currency: _s(o['currency']),
-          amount: _i(o['amount']),
-        ),
+        StarOption(stars: _i(o['star_count']), currency: _s(o['currency']), amount: _i(o['amount'])),
     ];
   }
 
@@ -561,9 +469,7 @@ class TdlibExtrasGateway implements TelegramExtrasGateway {
       '@type': 'getPremiumGiveawayPaymentOptions',
       'boosted_chat_id': chatId,
     });
-    final stars = await _call(<String, dynamic>{
-      '@type': 'getStarGiveawayPaymentOptions',
-    });
+    final stars = await _call(<String, dynamic>{'@type': 'getStarGiveawayPaymentOptions'});
     return [
       for (final o in _l(premium['options']))
         GiveawayOption(
@@ -581,9 +487,7 @@ class TdlibExtrasGateway implements TelegramExtrasGateway {
           amount: _i(o['amount']),
           months: 0,
           stars: _i(o['star_count']),
-          winnerChoices: [
-            for (final w in _l(o['winner_options'])) _i(w['winner_count']),
-          ],
+          winnerChoices: [for (final w in _l(o['winner_options'])) _i(w['winner_count'])],
         ),
     ];
   }
@@ -643,10 +547,7 @@ class TdlibExtrasGateway implements TelegramExtrasGateway {
       '@type': 'transferGift',
       'business_connection_id': '',
       'received_gift_id': gift.id,
-      'new_owner_id': <String, dynamic>{
-        '@type': 'messageSenderUser',
-        'user_id': _i(type['user_id']),
-      },
+      'new_owner_id': <String, dynamic>{'@type': 'messageSenderUser', 'user_id': _i(type['user_id'])},
       'star_count': gift.transferStars,
     });
   }
@@ -656,20 +557,12 @@ class TdlibExtrasGateway implements TelegramExtrasGateway {
     await _call(<String, dynamic>{
       '@type': 'setGiftResalePrice',
       'received_gift_id': gift.id,
-      'price': stars <= 0
-          ? null
-          : <String, dynamic>{
-              '@type': 'giftResalePriceStar',
-              'star_count': stars,
-            },
+      'price': stars <= 0 ? null : <String, dynamic>{'@type': 'giftResalePriceStar', 'star_count': stars},
     });
   }
 
   @override
-  Future<void> upgradeGift(
-    ReceivedGiftInfo gift, {
-    bool keepDetails = true,
-  }) async {
+  Future<void> upgradeGift(ReceivedGiftInfo gift, {bool keepDetails = true}) async {
     await _call(<String, dynamic>{
       '@type': 'upgradeGift',
       'business_connection_id': '',
@@ -738,22 +631,16 @@ class TdlibExtrasGateway implements TelegramExtrasGateway {
     'chat_ids': <int>[],
     'excluded_chat_ids': <int>[],
     'select_existing_chats': a == BusinessAudience.everyone,
-    'select_new_chats':
-        a == BusinessAudience.everyone || a == BusinessAudience.newChats,
-    'select_contacts':
-        a == BusinessAudience.everyone || a == BusinessAudience.contacts,
-    'select_non_contacts':
-        a == BusinessAudience.everyone || a == BusinessAudience.nonContacts,
+    'select_new_chats': a == BusinessAudience.everyone || a == BusinessAudience.newChats,
+    'select_contacts': a == BusinessAudience.everyone || a == BusinessAudience.contacts,
+    'select_non_contacts': a == BusinessAudience.everyone || a == BusinessAudience.nonContacts,
     'exclude_selected': false,
   };
 
   @override
   Future<BusinessSettings> business() async {
     await _ensureMe();
-    final full = await _call(<String, dynamic>{
-      '@type': 'getUserFullInfo',
-      'user_id': _meId,
-    });
+    final full = await _call(<String, dynamic>{'@type': 'getUserFullInfo', 'user_id': _meId});
     final info = _m(full['business_info']);
     final hours = _m(info['opening_hours']);
     final greeting = _m(info['greeting_message_settings']);
@@ -762,19 +649,13 @@ class TdlibExtrasGateway implements TelegramExtrasGateway {
     try {
       final l = await _call(<String, dynamic>{'@type': 'getBusinessChatLinks'});
       links = [
-        for (final c in _l(l['links']))
-          (
-            title: _s(c['title']),
-            link: _s(c['link']),
-            views: _i(c['view_count']),
-          ),
+        for (final c in _l(l['links'])) (title: _s(c['title']), link: _s(c['link']), views: _i(c['view_count'])),
       ];
     } on Object {
       // Not a Business account.
     }
     AwaySchedule schedule(Map<String, dynamic> s) => switch (s['@type']) {
-      'businessAwayMessageScheduleOutsideOfOpeningHours' =>
-        AwaySchedule.outsideHours,
+      'businessAwayMessageScheduleOutsideOfOpeningHours' => AwaySchedule.outsideHours,
       'businessAwayMessageScheduleCustom' => AwaySchedule.custom,
       _ => AwaySchedule.always,
     };
@@ -782,16 +663,11 @@ class TdlibExtrasGateway implements TelegramExtrasGateway {
     final start = _m(info['start_page']);
     BusinessBot? bot;
     try {
-      final r = await _call(<String, dynamic>{
-        '@type': 'getBusinessConnectedBot',
-      });
+      final r = await _call(<String, dynamic>{'@type': 'getBusinessConnectedBot'});
       final b = _m(r['bot']);
       final rights = _m(b['rights']);
       if (_i(b['bot_user_id']) != 0) {
-        final u = await _call(<String, dynamic>{
-          '@type': 'getUser',
-          'user_id': _i(b['bot_user_id']),
-        });
+        final u = await _call(<String, dynamic>{'@type': 'getUser', 'user_id': _i(b['bot_user_id'])});
         bot = BusinessBot(
           userId: _i(b['bot_user_id']),
           name: '${_s(u['first_name'])} ${_s(u['last_name'])}'.trim(),
@@ -806,15 +682,11 @@ class TdlibExtrasGateway implements TelegramExtrasGateway {
     return BusinessSettings(
       intro: start.isEmpty
           ? null
-          : BusinessIntro(
-              title: _s(start['title']),
-              message: _s(start['message']),
-            ),
+          : BusinessIntro(title: _s(start['title']), message: _s(start['message'])),
       bot: bot,
       timeZoneId: _s(hours['time_zone_id']),
       hours: [
-        for (final i in _l(hours['opening_hours']))
-          OpenInterval(_i(i['start_minute']), _i(i['end_minute'])),
+        for (final i in _l(hours['opening_hours'])) OpenInterval(_i(i['start_minute']), _i(i['end_minute'])),
       ],
       address: _s(_m(info['location'])['address']),
       greeting: greeting.isEmpty
@@ -822,9 +694,7 @@ class TdlibExtrasGateway implements TelegramExtrasGateway {
           : BusinessAutoReply(
               shortcutId: _i(greeting['shortcut_id']),
               audience: _audience(_m(greeting['recipients'])),
-              inactivityDays: _i(greeting['inactivity_days']) == 0
-                  ? 7
-                  : _i(greeting['inactivity_days']),
+              inactivityDays: _i(greeting['inactivity_days']) == 0 ? 7 : _i(greeting['inactivity_days']),
             ),
       away: away.isEmpty
           ? null
@@ -833,12 +703,8 @@ class TdlibExtrasGateway implements TelegramExtrasGateway {
               audience: _audience(_m(away['recipients'])),
               schedule: schedule(sched),
               offlineOnly: away['offline_only'] == true,
-              customStart: sched['start_date'] == null
-                  ? null
-                  : _d(sched['start_date']),
-              customEnd: sched['end_date'] == null
-                  ? null
-                  : _d(sched['end_date']),
+              customStart: sched['start_date'] == null ? null : _d(sched['start_date']),
+              customEnd: sched['end_date'] == null ? null : _d(sched['end_date']),
             ),
       chatLinks: links,
     );
@@ -848,16 +714,12 @@ class TdlibExtrasGateway implements TelegramExtrasGateway {
   Future<List<TimeZoneOption>> timeZones() async {
     final r = await _call(<String, dynamic>{'@type': 'getTimeZones'});
     return [
-      for (final z in _l(r['time_zones']))
-        TimeZoneOption(_s(z['id']), _s(z['name']), _i(z['utc_time_offset'])),
+      for (final z in _l(r['time_zones'])) TimeZoneOption(_s(z['id']), _s(z['name']), _i(z['utc_time_offset'])),
     ];
   }
 
   @override
-  Future<void> setBusinessHours(
-    String timeZoneId,
-    List<OpenInterval> hours,
-  ) async {
+  Future<void> setBusinessHours(String timeZoneId, List<OpenInterval> hours) async {
     await _call(<String, dynamic>{
       '@type': 'setBusinessOpeningHours',
       'opening_hours': hours.isEmpty
@@ -883,11 +745,7 @@ class TdlibExtrasGateway implements TelegramExtrasGateway {
       '@type': 'setBusinessLocation',
       'location': address.trim().isEmpty
           ? null
-          : <String, dynamic>{
-              '@type': 'businessLocation',
-              'location': null,
-              'address': address.trim(),
-            },
+          : <String, dynamic>{'@type': 'businessLocation', 'location': null, 'address': address.trim()},
     });
   }
 
@@ -917,23 +775,14 @@ class TdlibExtrasGateway implements TelegramExtrasGateway {
               'shortcut_id': a.shortcutId,
               'recipients': _recipients(a.audience),
               'schedule': switch (a.schedule) {
-                AwaySchedule.always => <String, dynamic>{
-                  '@type': 'businessAwayMessageScheduleAlways',
-                },
+                AwaySchedule.always => <String, dynamic>{'@type': 'businessAwayMessageScheduleAlways'},
                 AwaySchedule.outsideHours => <String, dynamic>{
                   '@type': 'businessAwayMessageScheduleOutsideOfOpeningHours',
                 },
                 AwaySchedule.custom => <String, dynamic>{
                   '@type': 'businessAwayMessageScheduleCustom',
-                  'start_date':
-                      (a.customStart ?? DateTime.now())
-                          .millisecondsSinceEpoch ~/
-                      1000,
-                  'end_date':
-                      (a.customEnd ??
-                              DateTime.now().add(const Duration(days: 1)))
-                          .millisecondsSinceEpoch ~/
-                      1000,
+                  'start_date': (a.customStart ?? DateTime.now()).millisecondsSinceEpoch ~/ 1000,
+                  'end_date': (a.customEnd ?? DateTime.now().add(const Duration(days: 1))).millisecondsSinceEpoch ~/ 1000,
                 },
               },
               'offline_only': a.offlineOnly,
@@ -953,10 +802,7 @@ class TdlibExtrasGateway implements TelegramExtrasGateway {
               'message': intro.message.trim(),
               'sticker': intro.stickerPath == null
                   ? null
-                  : <String, dynamic>{
-                      '@type': 'inputFileLocal',
-                      'path': intro.stickerPath,
-                    },
+                  : <String, dynamic>{'@type': 'inputFileLocal', 'path': intro.stickerPath},
             },
     });
   }
@@ -1005,30 +851,18 @@ class TdlibExtrasGateway implements TelegramExtrasGateway {
 
   @override
   Future<void> removeBusinessBot(int botUserId) async {
-    await _call(<String, dynamic>{
-      '@type': 'deleteBusinessConnectedBot',
-      'bot_user_id': botUserId,
-    });
+    await _call(<String, dynamic>{'@type': 'deleteBusinessConnectedBot', 'bot_user_id': botUserId});
   }
 
   // ------------------------------------------------------------------- RTMP
 
-  RtmpInfo _rtmp(Map<String, dynamic> r) =>
-      RtmpInfo(url: _s(r['url']), key: _s(r['stream_key']));
+  RtmpInfo _rtmp(Map<String, dynamic> r) => RtmpInfo(url: _s(r['url']), key: _s(r['stream_key']));
 
   @override
-  Future<RtmpInfo> rtmpInfo(int chatId) async => _rtmp(
-    await _call(<String, dynamic>{
-      '@type': 'getVideoChatRtmpUrl',
-      'chat_id': chatId,
-    }),
-  );
+  Future<RtmpInfo> rtmpInfo(int chatId) async =>
+      _rtmp(await _call(<String, dynamic>{'@type': 'getVideoChatRtmpUrl', 'chat_id': chatId}));
 
   @override
-  Future<RtmpInfo> replaceRtmpKey(int chatId) async => _rtmp(
-    await _call(<String, dynamic>{
-      '@type': 'replaceVideoChatRtmpUrl',
-      'chat_id': chatId,
-    }),
-  );
+  Future<RtmpInfo> replaceRtmpKey(int chatId) async =>
+      _rtmp(await _call(<String, dynamic>{'@type': 'replaceVideoChatRtmpUrl', 'chat_id': chatId}));
 }

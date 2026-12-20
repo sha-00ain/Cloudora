@@ -15,16 +15,19 @@ void main() {
         ..close();
     });
     final control = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
-    final visitorPort = await ServerSocket.bind(
-      InternetAddress.loopbackIPv4,
-      0,
-    );
+    final visitorPort = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
     Socket? controlSocket;
     final pending = <String, Socket>{};
     control.listen((s) {
       final buf = <int>[];
       var first = true;
+      Socket? bridge;
       s.listen((chunk) {
+        // After Accept the control socket carries the visitor's bytes.
+        if (bridge != null) {
+          bridge!.add(chunk);
+          return;
+        }
         buf.addAll(chunk);
         final i = buf.indexOf(0);
         if (i < 0) return;
@@ -37,12 +40,12 @@ void main() {
         } else if (msg.containsKey('Accept')) {
           final visitor = pending.remove(msg['Accept']);
           if (visitor != null) {
-            visitor.addStream(s).whenComplete(visitor.destroy);
-            s.addStream(visitor).whenComplete(s.destroy);
+            bridge = visitor;
+            visitor.listen(s.add, onDone: s.destroy, onError: (_) => s.destroy());
             if (rest.isNotEmpty) visitor.add(rest);
           }
         }
-      });
+      }, onDone: () => bridge?.destroy());
     });
     visitorPort.listen((v) {
       pending['abc'] = v;

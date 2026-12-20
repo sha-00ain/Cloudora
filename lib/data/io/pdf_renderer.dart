@@ -16,21 +16,14 @@ abstract interface class PdfRenderer {
 }
 
 class FlutterPdfRenderer implements PdfRenderer {
-  const FlutterPdfRenderer({
-    this.pageWidth = 1240,
-    this.pageHeight = 1754,
-    this.margin = 90,
-  });
+  const FlutterPdfRenderer({this.pageWidth = 1240, this.pageHeight = 1754, this.margin = 90});
 
   final int pageWidth;
   final int pageHeight;
   final int margin;
 
   /// Splits [blocks] into pages by measured height. Exposed for tests.
-  List<List<({TextPainter painter, double gap})>> paginate(
-    String title,
-    List<String> blocks,
-  ) {
+  List<List<({TextPainter painter, double gap})>> paginate(String title, List<String> blocks) {
     final width = (pageWidth - 2 * margin).toDouble();
     final maxY = (pageHeight - 2 * margin).toDouble();
     TextPainter make(String text, TextStyle style) => TextPainter(
@@ -38,11 +31,7 @@ class FlutterPdfRenderer implements PdfRenderer {
       textDirection: TextDirection.ltr,
     )..layout(maxWidth: width);
 
-    const body = TextStyle(
-      color: Color(0xFF111111),
-      fontSize: 26,
-      height: 1.35,
-    );
+    const body = TextStyle(color: Color(0xFF111111), fontSize: 26, height: 1.35);
     const head = TextStyle(
       color: Color(0xFF111111),
       fontSize: 40,
@@ -85,10 +74,7 @@ class FlutterPdfRenderer implements PdfRenderer {
         item.painter.paint(canvas, ui.Offset(margin.toDouble(), y));
         y += item.painter.height + item.gap;
       }
-      final image = await recorder.endRecording().toImage(
-        pageWidth,
-        pageHeight,
-      );
+      final image = await recorder.endRecording().toImage(pageWidth, pageHeight);
       final data = await image.toByteData(format: ui.ImageByteFormat.png);
       image.dispose();
       if (data == null) throw StateError('Could not draw a PDF page');
