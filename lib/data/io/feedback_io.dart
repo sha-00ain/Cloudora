@@ -22,8 +22,12 @@ class HttpFeedbackSender implements FeedbackSender {
   Future<FeedbackOutcome> send(FeedbackReport report) async {
     final client = HttpClient()..connectionTimeout = timeout;
     try {
-      final base = baseUrl.endsWith('/') ? baseUrl.substring(0, baseUrl.length - 1) : baseUrl;
-      final req = await client.postUrl(Uri.parse('$base/v1/feedback')).timeout(timeout);
+      final base = baseUrl.endsWith('/')
+          ? baseUrl.substring(0, baseUrl.length - 1)
+          : baseUrl;
+      final req = await client
+          .postUrl(Uri.parse('$base/v1/feedback'))
+          .timeout(timeout);
       req.headers.contentType = ContentType.json;
       final contact = report.contact?.trim();
       req.add(

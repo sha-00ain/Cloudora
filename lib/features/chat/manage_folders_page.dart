@@ -10,7 +10,12 @@ import 'chat_list_controller.dart';
 /// Create, rename and delete the user's Telegram chat folders. Folders belong
 /// to the Telegram account, so the official apps show the same ones.
 class ManageFoldersPage extends StatefulWidget {
-  const ManageFoldersPage({super.key, required this.gateway, required this.chats, this.controller});
+  const ManageFoldersPage({
+    super.key,
+    required this.gateway,
+    required this.chats,
+    this.controller,
+  });
 
   /// Owns the folders kept on this device only; null hides that section.
   final ChatListController? controller;
@@ -69,7 +74,10 @@ class _ManageFoldersPageState extends State<ManageFoldersPage> {
           maxLength: 12,
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l.cancel),
+          ),
           FilledButton(
             key: const Key('folder-name-save'),
             onPressed: () => Navigator.pop(context, c.text.trim()),
@@ -113,7 +121,10 @@ class _ManageFoldersPageState extends State<ManageFoldersPage> {
         title: Text(l.folderDeleteTitle(f.title)),
         content: Text(l.folderDeleteBody),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.cancel)),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l.cancel),
+          ),
           FilledButton(
             key: const Key('folder-delete-confirm'),
             onPressed: () => Navigator.pop(context, true),
@@ -147,7 +158,8 @@ class _ManageFoldersPageState extends State<ManageFoldersPage> {
         icon: const Icon(Icons.create_new_folder_outlined),
         label: Text(l.folderCreate),
       ),
-      body: _folders.isEmpty && (widget.controller?.localFolders.isEmpty ?? true)
+      body:
+          _folders.isEmpty && (widget.controller?.localFolders.isEmpty ?? true)
           ? Center(child: Text(l.foldersEmpty))
           : ListView(
               children: [
@@ -166,7 +178,9 @@ class _ManageFoldersPageState extends State<ManageFoldersPage> {
                           onPressed: () async {
                             final t = await _askTitle(f.title);
                             if (t != null) {
-                              await _run(() => widget.gateway.renameFolder(f.id, t));
+                              await _run(
+                                () => widget.gateway.renameFolder(f.id, t),
+                              );
                             }
                           },
                         ),
@@ -179,10 +193,14 @@ class _ManageFoldersPageState extends State<ManageFoldersPage> {
                       ],
                     ),
                   ),
-                if (widget.controller case final c? when c.localFolders.isNotEmpty) ...[
+                if (widget.controller case final c?
+                    when c.localFolders.isNotEmpty) ...[
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                    child: Text(l.foldersLocalHeader, style: Theme.of(context).textTheme.labelLarge),
+                    child: Text(
+                      l.foldersLocalHeader,
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
                   ),
                   for (final f in c.localFolders)
                     ListTile(
@@ -252,13 +270,18 @@ class _ChatChooserState extends State<_ChatChooser> {
                 key: Key('folder-chat-${c.id}'),
                 value: _picked.contains(c.id),
                 title: Text(c.title),
-                onChanged: (v) => setState(() => v == true ? _picked.add(c.id) : _picked.remove(c.id)),
+                onChanged: (v) => setState(
+                  () => v == true ? _picked.add(c.id) : _picked.remove(c.id),
+                ),
               ),
           ],
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.cancel),
+        ),
         FilledButton(
           key: const Key('folder-chats-done'),
           onPressed: () => Navigator.pop(context, _picked.toList()),
