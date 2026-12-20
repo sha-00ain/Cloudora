@@ -1,10 +1,6 @@
 /// A video stream of a participant: its endpoint and ssrc groups.
 final class GroupVideoInfo {
-  const GroupVideoInfo({
-    required this.endpoint,
-    required this.groups,
-    this.paused = false,
-  });
+  const GroupVideoInfo({required this.endpoint, required this.groups, this.paused = false});
   final String endpoint;
   final bool paused;
   final List<({String semantics, List<int> ssrcs})> groups;
@@ -41,22 +37,18 @@ final class GroupParticipant {
   final bool muted;
   final bool isMe;
 
-  GroupParticipant copyWith({
-    String? name,
-    int? audioSource,
-    bool? speaking,
-    bool? muted,
-  }) => GroupParticipant(
-    key: key,
-    name: name ?? this.name,
-    audioSource: audioSource ?? this.audioSource,
-    speaking: speaking ?? this.speaking,
-    muted: muted ?? this.muted,
-    isMe: isMe,
-    video: video,
-    screen: screen,
-    screenAudioSource: screenAudioSource,
-  );
+  GroupParticipant copyWith({String? name, int? audioSource, bool? speaking, bool? muted}) =>
+      GroupParticipant(
+        key: key,
+        name: name ?? this.name,
+        audioSource: audioSource ?? this.audioSource,
+        speaking: speaking ?? this.speaking,
+        muted: muted ?? this.muted,
+        isMe: isMe,
+        video: video,
+        screen: screen,
+        screenAudioSource: screenAudioSource,
+      );
 }
 
 /// What Telegram says about a voice chat.
@@ -95,11 +87,7 @@ final class GroupCallChanged extends GroupCallEvent {
 }
 
 final class GroupParticipantChanged extends GroupCallEvent {
-  const GroupParticipantChanged(
-    this.groupCallId,
-    this.participant, {
-    this.left = false,
-  });
+  const GroupParticipantChanged(this.groupCallId, this.participant, {this.left = false});
   final int groupCallId;
   final GroupParticipant participant;
 
@@ -133,11 +121,7 @@ abstract interface class GroupCallGateway {
   Future<void> setMyVideo(int groupCallId, bool enabled);
 
   /// Starts screen sharing; returns Telegram's answer for the screen instance.
-  Future<String> startScreen(
-    int groupCallId, {
-    required int audioSource,
-    required String payload,
-  });
+  Future<String> startScreen(int groupCallId, {required int audioSource, required String payload});
 
   Future<void> endScreen(int groupCallId);
 

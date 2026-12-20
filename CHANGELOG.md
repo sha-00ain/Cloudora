@@ -1,5 +1,16 @@
 # Changelog
 
+### Phase 35n - CI fixes, Windows camera, giveaways, gift upgrade, Business chatbot/intro
+
+- CI: fixed analyzer errors/warnings from the 35m log (type promotion, `_Bubble` link handling, `VideoCallSession`, imports, raw types, `RadioGroup`, brace lints).
+- Windows camera sending (1:1 and group) through native Media Foundation capture in `cloudora_calls.dll` (`camera_win.h`).
+- Windows screen share: pick the whole screen or one window.
+- Boost page: start a prepaid giveaway. Stars page: upgrade a received gift. Business: intro and chatbot.
+- Windows self-view for the native camera; system-audio share (WASAPI loopback through `FakeAudioDeviceModule`).
+- Buy Stars and create giveaways through Telegram's payment page; gift transfer and resale; Business intro sticker; giveaway/gift messages shown in chats.
+- Privacy: optional "Keep deleted messages" (in-session, marked).
+- Not possible: watching RTMP streams and passkeys (no TDLib API). Not built on purpose: protected-content bypass, spoofed Premium.
+
 ### Phase 35l - group voice chats, Windows call engine, message links, feature-parity audit
 
 - Group / voice chats (group and channel menu "Voice chat"): join a running voice chat or start one (admin), mute / unmute, speaker, participant list with speaking ring. Audio via tgcalls `GroupInstanceCustomImpl` (`native/calls/cloudora_group.cpp`, C API `cg_*`) and TDLib `joinVideoChat`. Written but not compiled or run.

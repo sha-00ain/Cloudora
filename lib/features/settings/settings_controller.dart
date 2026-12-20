@@ -20,6 +20,7 @@ class SettingsController extends ChangeNotifier {
   bool _ghostNoRead = false;
   bool _ghostNoTyping = false;
   bool _noLinkPreview = false;
+  bool _keepDeleted = false;
   bool _streamerMode = false;
   bool _unreadFirst = false;
   int _chatBackground = 0;
@@ -57,13 +58,9 @@ class SettingsController extends ChangeNotifier {
 
   /// Removes the preferences whose names start with [prefix] (a "reset").
   void resetPrefs(String prefix) {
-    final keys = [
-      for (final k in _prefs.keys)
-        if (k.startsWith(prefix)) k,
-    ];
+    final keys = [for (final k in _prefs.keys) if (k.startsWith(prefix)) k];
     _flag(() => keys.forEach(_prefs.remove), keys.isNotEmpty);
   }
-
   Set<String> _vaultGallery = <String>{};
   bool _persianCalendar = false;
   int _fontFamily = 0;
@@ -78,10 +75,8 @@ class SettingsController extends ChangeNotifier {
   void vaultHideDrive(Iterable<String> ids) =>
       _flag(() => _vaultDrive = {..._vaultDrive, ...ids}, ids.isNotEmpty);
 
-  void vaultShowDrive(Iterable<String> ids) => _flag(
-    () => _vaultDrive = _vaultDrive.difference(ids.toSet()),
-    ids.isNotEmpty,
-  );
+  void vaultShowDrive(Iterable<String> ids) =>
+      _flag(() => _vaultDrive = _vaultDrive.difference(ids.toSet()), ids.isNotEmpty);
 
   void vaultHideGallery(Iterable<String> keys) =>
       _flag(() => _vaultGallery = {..._vaultGallery, ...keys}, keys.isNotEmpty);
@@ -94,8 +89,7 @@ class SettingsController extends ChangeNotifier {
   /// Chats pinned on this device beyond Telegram's own pin limit.
   Set<int> get localPins => _localPins;
 
-  void setLocalPins(Set<int> ids) =>
-      _flag(() => _localPins = Set.of(ids), true);
+  void setLocalPins(Set<int> ids) => _flag(() => _localPins = Set.of(ids), true);
 
   /// Double-tap a message to reply to it.
   bool get doubleTapReply => _doubleTapReply;
@@ -106,26 +100,21 @@ class SettingsController extends ChangeNotifier {
   /// Switch to another saved proxy when Telegram cannot connect.
   bool get autoSwitchProxy => _autoSwitchProxy;
 
-  void setDoubleTapReply(bool v) =>
-      _flag(() => _doubleTapReply = v, _doubleTapReply != v);
+  void setDoubleTapReply(bool v) => _flag(() => _doubleTapReply = v, _doubleTapReply != v);
 
-  void setInvertSwipe(bool v) =>
-      _flag(() => _invertSwipe = v, _invertSwipe != v);
+  void setInvertSwipe(bool v) => _flag(() => _invertSwipe = v, _invertSwipe != v);
 
-  void setAutoSwitchProxy(bool v) =>
-      _flag(() => _autoSwitchProxy = v, _autoSwitchProxy != v);
+  void setAutoSwitchProxy(bool v) => _flag(() => _autoSwitchProxy = v, _autoSwitchProxy != v);
 
   /// Incoming messages are translated into the app language automatically.
   bool get autoTranslate => _autoTranslate;
 
-  void setAutoTranslate(bool v) =>
-      _flag(() => _autoTranslate = v, _autoTranslate != v);
+  void setAutoTranslate(bool v) => _flag(() => _autoTranslate = v, _autoTranslate != v);
 
   /// The look chosen in Appearance (Telegram, anime, hacker, …).
   ThemePreset get themePreset => ThemePreset.values[_themePreset];
 
-  void setThemePreset(ThemePreset p) =>
-      _flag(() => _themePreset = p.index, _themePreset != p.index);
+  void setThemePreset(ThemePreset p) => _flag(() => _themePreset = p.index, _themePreset != p.index);
 
   /// Messages shown as plain lines without a coloured bubble.
   bool get bubbleFree => _bubbleFree;
@@ -182,6 +171,9 @@ class SettingsController extends ChangeNotifier {
   /// Send messages without a link preview card.
   bool get noLinkPreview => _noLinkPreview;
 
+  /// Messages deleted by others stay visible (marked) while the chat is open.
+  bool get keepDeleted => _keepDeleted;
+
   /// Streamer mode: hide phone numbers on screen.
   bool get streamerMode => _streamerMode;
 
@@ -203,20 +195,17 @@ class SettingsController extends ChangeNotifier {
     0xFF2D1B3D,
   ];
 
-  void setGhostNoRead(bool v) =>
-      _flag(() => _ghostNoRead = v, _ghostNoRead != v);
+  void setGhostNoRead(bool v) => _flag(() => _ghostNoRead = v, _ghostNoRead != v);
 
-  void setGhostNoTyping(bool v) =>
-      _flag(() => _ghostNoTyping = v, _ghostNoTyping != v);
+  void setGhostNoTyping(bool v) => _flag(() => _ghostNoTyping = v, _ghostNoTyping != v);
 
-  void setNoLinkPreview(bool v) =>
-      _flag(() => _noLinkPreview = v, _noLinkPreview != v);
+  void setKeepDeleted(bool v) => _flag(() => _keepDeleted = v, _keepDeleted != v);
 
-  void setStreamerMode(bool v) =>
-      _flag(() => _streamerMode = v, _streamerMode != v);
+  void setNoLinkPreview(bool v) => _flag(() => _noLinkPreview = v, _noLinkPreview != v);
 
-  void setUnreadFirst(bool v) =>
-      _flag(() => _unreadFirst = v, _unreadFirst != v);
+  void setStreamerMode(bool v) => _flag(() => _streamerMode = v, _streamerMode != v);
+
+  void setUnreadFirst(bool v) => _flag(() => _unreadFirst = v, _unreadFirst != v);
 
   void setChatBackground(int i) {
     if (i < 0 || i >= chatBackgrounds.length) return;
@@ -296,25 +285,17 @@ class SettingsController extends ChangeNotifier {
     _blockScreenshots = data['blockScreenshots'] == true;
     _lowData = data['lowData'] == true;
     // Settings saved by an older version mean an existing install: no welcome.
-    _welcomeSeen =
-        data['welcomeSeen'] == true ||
-        (data.isNotEmpty && !data.containsKey('welcomeSeen'));
+    _welcomeSeen = data['welcomeSeen'] == true || (data.isNotEmpty && !data.containsKey('welcomeSeen'));
     _ghostNoRead = data['ghostNoRead'] == true;
     _ghostNoTyping = data['ghostNoTyping'] == true;
     _noLinkPreview = data['noLinkPreview'] == true;
+    _keepDeleted = data['keepDeleted'] == true;
     _streamerMode = data['streamerMode'] == true;
     _unreadFirst = data['unreadFirst'] == true;
     final bg = data['chatBackground'];
-    _chatBackground = bg is int && bg >= 0 && bg < chatBackgrounds.length
-        ? bg
-        : 0;
+    _chatBackground = bg is int && bg >= 0 && bg < chatBackgrounds.length ? bg : 0;
     final pins = data['localPins'];
-    _localPins = pins is List
-        ? {
-            for (final x in pins)
-              if (x is int) x,
-          }
-        : <int>{};
+    _localPins = pins is List ? {for (final x in pins) if (x is int) x} : <int>{};
     final prefs = data['prefs'];
     _prefs.clear();
     if (prefs is Map) {
@@ -326,39 +307,22 @@ class SettingsController extends ChangeNotifier {
       }
     }
     final vd = data['vaultDrive'];
-    _vaultDrive = vd is List
-        ? {
-            for (final x in vd)
-              if (x is String) x,
-          }
-        : <String>{};
+    _vaultDrive = vd is List ? {for (final x in vd) if (x is String) x} : <String>{};
     final vg = data['vaultGallery'];
-    _vaultGallery = vg is List
-        ? {
-            for (final x in vg)
-              if (x is String) x,
-          }
-        : <String>{};
+    _vaultGallery = vg is List ? {for (final x in vg) if (x is String) x} : <String>{};
     _autoTranslate = data['autoTranslate'] == true;
     _doubleTapReply = data['doubleTapReply'] == true;
     _invertSwipe = data['invertSwipe'] == true;
     _autoSwitchProxy = data['autoSwitchProxy'] == true;
     final tp = data['themePreset'];
-    _themePreset = tp is int && tp >= 0 && tp < ThemePreset.values.length
-        ? tp
-        : 0;
+    _themePreset = tp is int && tp >= 0 && tp < ThemePreset.values.length ? tp : 0;
     _bubbleFree = data['bubbleFree'] == true;
     _persianCalendar = data['persianCalendar'] == true;
     DateStyle.persian = _persianCalendar;
     final ff = data['fontFamily'];
     _fontFamily = ff is int && ff >= 0 && ff < fontFamilies.length ? ff : 0;
     final rep = data['replacements'];
-    _replacements = rep is List
-        ? [
-            for (final r in rep)
-              if (r is String) r,
-          ]
-        : const [];
+    _replacements = rep is List ? [for (final r in rep) if (r is String) r] : const [];
     _loaded = true;
     if (_blockScreenshots) await _protection?.setSecure(true);
     final a = data['accent'];
@@ -385,6 +349,7 @@ class SettingsController extends ChangeNotifier {
       'ghostNoRead': _ghostNoRead,
       'ghostNoTyping': _ghostNoTyping,
       'noLinkPreview': _noLinkPreview,
+      'keepDeleted': _keepDeleted,
       'streamerMode': _streamerMode,
       'unreadFirst': _unreadFirst,
       'chatBackground': _chatBackground,

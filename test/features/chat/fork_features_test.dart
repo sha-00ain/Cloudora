@@ -1,3 +1,4 @@
+import 'package:cloudora/domain/chat/chat_gateway.dart';
 import 'package:cloudora/features/chat/chat_list_controller.dart';
 import 'package:cloudora/features/chat/conversation_controller.dart';
 import 'package:cloudora/features/settings/settings_controller.dart';
@@ -40,16 +41,13 @@ void main() {
       c.dispose();
     });
 
-    test(
-      'mark all as read reads every chat that has unread messages',
-      () async {
-        final c = ChatListController(g);
-        await c.start();
-        expect(await c.markAllRead(), 0);
-        expect(g.read, [5]);
-        c.dispose();
-      },
-    );
+    test('mark all as read reads every chat that has unread messages', () async {
+      final c = ChatListController(g);
+      await c.start();
+      expect(await c.markAllRead(), 0);
+      expect(g.read, [5]);
+      c.dispose();
+    });
   });
 
   group('conversation', () {
@@ -62,11 +60,7 @@ void main() {
     });
 
     test('ghost mode does not send read receipts', () async {
-      final c = ConversationController(
-        g,
-        summary(1),
-        sendReadReceipts: () => false,
-      );
+      final c = ConversationController(g, summary(1), sendReadReceipts: () => false);
       await c.start();
       expect(g.read, isEmpty);
       c.dispose();
@@ -80,15 +74,29 @@ void main() {
     });
 
     test('links can be sent without a preview', () async {
-      final c = ConversationController(
-        g,
-        summary(1),
-        noLinkPreview: () => true,
-      );
+      final c = ConversationController(g, summary(1), noLinkPreview: () => true);
       await c.start();
       await c.sendText('https://example.org');
       expect(g.sentWithoutPreview, ['https://example.org']);
       c.dispose();
+    });
+
+    test('deleted messages stay (marked) only when asked to keep them', () async {
+      final keep = ConversationController(g, summary(1), keepDeleted: () => true);
+      await keep.start();
+      final id = keep.messages.first.id;
+      g.controller.add(MessagesDeleted(1, [id]));
+      await Future<void>.delayed(Duration.zero);
+      expect(keep.messages.any((m) => m.id == id), isTrue);
+      expect(keep.deletedIds, {id});
+      keep.dispose();
+
+      final drop = ConversationController(g, summary(1));
+      await drop.start();
+      g.controller.add(MessagesDeleted(1, [id]));
+      await Future<void>.delayed(Duration.zero);
+      expect(drop.messages.any((m) => m.id == id), isFalse);
+      drop.dispose();
     });
 
     test('forward without author sends a copy', () async {

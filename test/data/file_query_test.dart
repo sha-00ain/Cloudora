@@ -37,10 +37,10 @@ void main() {
       await h.addFile('notes.txt', folderId: d.id);
       await h.addFile('100%.txt');
       await h.addFile('reportXfinal.txt');
-      expect(await names(const FileQuery(anyFolder: true, text: 'REPORT')), [
-        'Report_2026.pdf',
-        'reportXfinal.txt',
-      ]);
+      expect(
+        await names(const FileQuery(anyFolder: true, text: 'REPORT')),
+        ['Report_2026.pdf', 'reportXfinal.txt'],
+      );
       // "_" and "%" are literal, not wildcards.
       expect(await names(const FileQuery(anyFolder: true, text: 'report_')), [
         'Report_2026.pdf',
@@ -133,9 +133,7 @@ void main() {
         ['b.bin'],
       );
       expect(
-        await names(
-          const FileQuery(anyFolder: true, trash: TrashScope.include),
-        ),
+        await names(const FileQuery(anyFolder: true, trash: TrashScope.include)),
         ['a.bin', 'b.bin'],
       );
     });
@@ -153,9 +151,7 @@ void main() {
         0,
       );
       expect(
-        await h.files.count(
-          SmartCollection.recent.toQuery(DateTime.utc(2026, 1, 15)),
-        ),
+        await h.files.count(SmartCollection.recent.toQuery(DateTime.utc(2026, 1, 15))),
         1,
       );
     });
@@ -163,9 +159,10 @@ void main() {
     test('large collection uses the 100 MiB threshold', () async {
       await h.addFile('small.bin', size: 10);
       await h.addFile('big.bin', size: SmartCollection.largeBytes);
-      expect(await names(SmartCollection.large.toQuery(DateTime.utc(2026))), [
-        'big.bin',
-      ]);
+      expect(
+        await names(SmartCollection.large.toQuery(DateTime.utc(2026))),
+        ['big.bin'],
+      );
     });
   });
 
@@ -175,8 +172,9 @@ void main() {
       await h.addFile('A.zip', size: 50);
       await h.addFile('c.apk', size: 1);
       List<String> n(List<FileRecord> l) => [for (final f in l) f.name];
-      Future<List<String>> by(FileSort s, {bool desc = false}) async =>
-          n(await h.files.query(FileQuery(sort: s, descending: desc)));
+      Future<List<String>> by(FileSort s, {bool desc = false}) async => n(
+        await h.files.query(FileQuery(sort: s, descending: desc)),
+      );
       expect(await by(FileSort.name), ['A.zip', 'b.txt', 'c.apk']);
       expect(await by(FileSort.name, desc: true), ['c.apk', 'b.txt', 'A.zip']);
       expect(await by(FileSort.size), ['c.apk', 'b.txt', 'A.zip']);

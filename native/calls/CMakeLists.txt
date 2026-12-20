@@ -134,5 +134,5 @@ else()
   target_link_libraries(cloudora_calls PRIVATE
     ${OWT_LIBS} ${DEP_LIBS}
     winmm ws2_32 secur32 dmoguids wmcodecdspuuid msdmo strmiids ole32 oleaut32 user32 gdi32
-    shlwapi iphlpapi crypt32 bcrypt dwmapi advapi32 mfuuid mf mfplat)
+    shlwapi iphlpapi crypt32 bcrypt dwmapi advapi32 mfuuid mf mfplat mfreadwrite)
 endif()

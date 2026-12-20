@@ -1,3 +1,4 @@
+// ignore_for_file: close_sinks
 import 'dart:async';
 
 import 'package:cloudora/domain/calls/group_call.dart';
@@ -44,12 +45,7 @@ void main() {
   });
 
   test('join sends the payload and returns the answer text', () async {
-    final answer = await gateway.join(
-      7,
-      audioSource: 123,
-      payload: '{"x":1}',
-      muted: true,
-    );
+    final answer = await gateway.join(7, audioSource: 123, payload: '{"x":1}', muted: true);
     expect(answer, '{"answer":1}');
     final join = sent.firstWhere((r) => r['@type'] == 'joinVideoChat');
     expect(join['group_call_id'], 7);
@@ -64,39 +60,36 @@ void main() {
     expect(await gateway.createVideoChat(1, 'Hi'), 9);
   });
 
-  test(
-    'participant updates become events with names; source 0 means left',
-    () async {
-      final events = <GroupParticipantChanged>[];
-      final sub = gateway.events
-          .where((e) => e is GroupParticipantChanged)
-          .cast<GroupParticipantChanged>()
-          .listen(events.add);
-      updates.add({
-        '@type': 'updateGroupCallParticipant',
-        'group_call_id': 7,
-        'participant': {
-          'participant_id': {'@type': 'messageSenderUser', 'user_id': 5},
-          'audio_source_id': 321,
-          'is_speaking': true,
-        },
-      });
-      updates.add({
-        '@type': 'updateGroupCallParticipant',
-        'group_call_id': 7,
-        'participant': {
-          'participant_id': {'@type': 'messageSenderUser', 'user_id': 5},
-          'audio_source_id': 0,
-        },
-      });
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-      expect(events, hasLength(2));
-      expect(events[0].participant.name, 'Amy Lee');
-      expect(events[0].participant.audioSource, 321);
-      expect(events[0].participant.speaking, isTrue);
-      expect(events[0].left, isFalse);
-      expect(events[1].left, isTrue);
-      await sub.cancel();
-    },
-  );
+  test('participant updates become events with names; source 0 means left', () async {
+    final events = <GroupParticipantChanged>[];
+    final sub = gateway.events
+        .where((e) => e is GroupParticipantChanged)
+        .cast<GroupParticipantChanged>()
+        .listen(events.add);
+    updates.add({
+      '@type': 'updateGroupCallParticipant',
+      'group_call_id': 7,
+      'participant': {
+        'participant_id': {'@type': 'messageSenderUser', 'user_id': 5},
+        'audio_source_id': 321,
+        'is_speaking': true,
+      },
+    });
+    updates.add({
+      '@type': 'updateGroupCallParticipant',
+      'group_call_id': 7,
+      'participant': {
+        'participant_id': {'@type': 'messageSenderUser', 'user_id': 5},
+        'audio_source_id': 0,
+      },
+    });
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(events, hasLength(2));
+    expect(events[0].participant.name, 'Amy Lee');
+    expect(events[0].participant.audioSource, 321);
+    expect(events[0].participant.speaking, isTrue);
+    expect(events[0].left, isFalse);
+    expect(events[1].left, isTrue);
+    await sub.cancel();
+  });
 }

@@ -41,10 +41,7 @@ class BackupPage extends StatelessWidget {
                       onChanged: (v) {
                         settings.setPref('backup.background', v);
                         unawaited(
-                          BackgroundKeeper.androidService(
-                            v && r.config.enabled,
-                            'Cloudora backup',
-                          ),
+                          BackgroundKeeper.androidService(v && r.config.enabled, 'Cloudora backup'),
                         );
                       },
                     );
@@ -60,16 +57,14 @@ class BackupPage extends StatelessWidget {
                         title: Text(l.backupTray),
                         subtitle: Text(l.backupTrayNote),
                         value: DesktopBackground.instance.tray,
-                        onChanged: (v) =>
-                            unawaited(DesktopBackground.instance.setTray(v)),
+                        onChanged: (v) => unawaited(DesktopBackground.instance.setTray(v)),
                       ),
                       SwitchListTile(
                         key: const Key('backup-startup'),
                         title: Text(l.backupStartup),
                         subtitle: Text(l.backupStartupNote),
                         value: DesktopBackground.instance.startup,
-                        onChanged: (v) =>
-                            unawaited(DesktopBackground.instance.setStartup(v)),
+                        onChanged: (v) => unawaited(DesktopBackground.instance.setStartup(v)),
                       ),
                     ],
                   ),

@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -16,10 +15,7 @@ void main() {
         ..close();
     });
     final control = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
-    final visitorPort = await ServerSocket.bind(
-      InternetAddress.loopbackIPv4,
-      0,
-    );
+    final visitorPort = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
     Socket? controlSocket;
     final pending = <String, Socket>{};
     control.listen((s) {

@@ -61,25 +61,42 @@ void main() {
       expect(group.kind, ChatKind.group);
     });
 
-    test(
-      'lists secret chats with a marker, skips chats outside the main list',
-      () {
-        final secret = mapChat(chat({'@type': 'chatTypeSecret'}), meId: 1);
-        expect(secret, isNotNull);
-        expect(secret!.secret, isTrue);
-        expect(
-          mapChat(chat({'@type': 'chatTypeBasicGroupX'}), meId: 1),
-          isNull,
-        );
-        expect(
-          mapChat(
-            chat({'@type': 'chatTypePrivate', 'user_id': 5}, order: '0'),
-            meId: 1,
-          ),
-          isNull,
-        );
-      },
-    );
+    test('lists secret chats with a marker, skips chats outside the main list', () {
+      final secret = mapChat(chat({'@type': 'chatTypeSecret'}), meId: 1);
+      expect(secret, isNotNull);
+      expect(secret!.secret, isTrue);
+      expect(mapChat(chat({'@type': 'chatTypeBasicGroupX'}), meId: 1), isNull);
+      expect(
+        mapChat(
+          chat({'@type': 'chatTypePrivate', 'user_id': 5}, order: '0'),
+          meId: 1,
+        ),
+        isNull,
+      );
+    });
+  });
+
+  group('mapContent service messages', () {
+    test('giveaway and gift messages become readable text', () {
+      final g = mapContent({
+        '@type': 'messageGiveaway',
+        'winner_count': 5,
+        'prize': {'@type': 'giveawayPrizePremium', 'month_count': 3},
+        'parameters': {'prize_description': 'Extra'},
+      });
+      expect(g.kind, MessageKind.text);
+      expect(g.text, contains('Giveaway'));
+      expect(g.text, contains('5 winners'));
+      expect(g.text, contains('Extra'));
+      final gift = mapContent({
+        '@type': 'messageGift',
+        'gift': {'star_count': 25},
+        'text': {'text': 'Enjoy'},
+      });
+      expect(gift.text, contains('25 ★'));
+      expect(gift.text, contains('Enjoy'));
+      expect(mapContent({'@type': 'messageSomethingNew'}).kind, MessageKind.other);
+    });
   });
 
   group('mapContent', () {
@@ -163,14 +180,10 @@ void main() {
     };
 
     test('reads the send time from scheduling_state', () {
-      final m = mapScheduled(
-        msg(
-          state: {
-            '@type': 'messageSchedulingStateSendAtDate',
-            'send_date': 1800000000,
-          },
-        ),
-      )!;
+      final m = mapScheduled(msg(state: {
+        '@type': 'messageSchedulingStateSendAtDate',
+        'send_date': 1800000000,
+      }))!;
       expect(m.id, 77);
       expect(m.chatId, 5);
       expect(m.text, 'later');
@@ -185,9 +198,7 @@ void main() {
 
     test('"send when online" messages are not supported', () {
       expect(
-        mapScheduled(
-          msg(state: {'@type': 'messageSchedulingStateSendWhenOnline'}),
-        ),
+        mapScheduled(msg(state: {'@type': 'messageSchedulingStateSendWhenOnline'})),
         isNull,
       );
     });
@@ -207,10 +218,7 @@ void main() {
             'is_chosen': true,
           },
           {
-            'type': {
-              '@type': 'reactionTypeCustomEmoji',
-              'custom_emoji_id': '1',
-            },
+            'type': {'@type': 'reactionTypeCustomEmoji', 'custom_emoji_id': '1'},
             'total_count': 2,
           },
           {
@@ -265,11 +273,7 @@ void main() {
         'title': 'T',
         'type': {'@type': 'chatTypePrivate', 'user_id': 5},
         'positions': [
-          {
-            'list': {'@type': 'chatListMain'},
-            'order': '10',
-            'is_pinned': false,
-          },
+          {'list': {'@type': 'chatListMain'}, 'order': '10', 'is_pinned': false},
         ],
         'draft_message': {
           'input_message_text': {
@@ -292,11 +296,7 @@ void main() {
         'title': 'T',
         'type': {'@type': 'chatTypePrivate', 'user_id': 5},
         'positions': [
-          {
-            'list': {'@type': 'chatListArchive'},
-            'order': '7',
-            'is_pinned': false,
-          },
+          {'list': {'@type': 'chatListArchive'}, 'order': '7', 'is_pinned': false},
         ],
       };
       expect(mapChat(chat, meId: 1), isNull);

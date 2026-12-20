@@ -2032,7 +2032,7 @@
   "xsTitle": "Stars and gifts",
   "xsHint": "Balance, history and received gifts",
   "xsBalance": "Telegram Stars",
-  "xsBuyNote": "Buying Stars is handled by Telegram and the app stores, so it is not available here. Stars you already have can be used for gifts.",
+  "xsBuyNote": "Payment opens on Telegram's payment page in your browser. Come back and refresh to see the new balance.",
   "xsReceivedGifts": "Gifts you received",
   "xsHistory": "History",
   "xsNoHistory": "No transactions yet.",
@@ -2144,5 +2144,107 @@
         "type": "String"
       }
     }
-  }
+  },
+  "groupCallSharePick": "Share what?",
+  "groupCallShareWhole": "Entire screen",
+  "xsUpgrade": "Upgrade",
+  "xsUpgradeTitle": "Upgrade gift",
+  "xsUpgradeAsk": "Upgrade this gift to a unique one for {count} ★?",
+  "@xsUpgradeAsk": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "xsUpgradePrepaid": "The sender already paid for this upgrade.",
+  "xsUpgraded": "Gift upgraded",
+  "xbGiveaways": "Prepaid giveaways",
+  "xbGiveawayWinners": "{count} winners",
+  "@xbGiveawayWinners": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "xbGiveawayStars": "{count} ★ shared",
+  "@xbGiveawayStars": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "xbGiveawayMonths": "Premium for {count} months",
+  "@xbGiveawayMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "xbGiveawayStart": "Start giveaway",
+  "xbGiveawayDate": "Winners are picked",
+  "xbGiveawayInDays": "In {count} days",
+  "@xbGiveawayInDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "xbGiveawayOnlyNew": "Only new members",
+  "xbGiveawayPublic": "Show winners publicly",
+  "xbGiveawayPrize": "Prize description (optional)",
+  "xbGiveawayStarted": "Giveaway started",
+  "xbGiveawayNote": "Paying for a new giveaway opens Telegram's payment page in your browser.",
+  "xbizIntro": "Intro",
+  "xbizIntroTitle": "Intro title (empty removes it)",
+  "xbizIntroHint": "Shown when someone opens an empty chat with you",
+  "xbizIntroMessage": "Intro message",
+  "xbizBot": "Chatbot",
+  "xbizBotHint": "A bot that answers your customers. It acts with the rights you allow below.",
+  "xbizBotUsername": "Bot username",
+  "xbizBotReply": "Can reply for me",
+  "xbizBotRead": "Can read messages",
+  "xbizBotRemove": "Remove chatbot",
+  "groupCallShareAudio": "Also share computer sound",
+  "keepDeleted": "Keep deleted messages",
+  "keepDeletedNote": "Messages someone deletes while a chat is open stay on screen, marked as deleted, until you leave the chat",
+  "msgDeletedMark": "Deleted by the sender",
+  "xsBuy": "Buy Stars",
+  "xsTransfer": "Give to someone",
+  "xsTransferFee": "Fee: {count} ★",
+  "@xsTransferFee": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "xsSell": "Sell this gift",
+  "xsSellHint": "Price in Stars (0 removes it from sale)",
+  "xPayOpened": "Payment page opened in your browser",
+  "xbGiveawayCreate": "Create a giveaway",
+  "xbGiveawayPremiumOpt": "Premium {months} months",
+  "xbGiveawayStarsOpt": "{count} ★ prize",
+  "@xbGiveawayStarsOpt": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@xbGiveawayPremiumOpt": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "xbizIntroSticker": "Intro sticker",
+  "xbizIntroStickerNote": "Pick a sticker image (.webp) to show with the intro, or skip.",
+  "xbizIntroNoSticker": "Skip",
+  "xbizIntroPick": "Choose file"
 }

@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <atomic>
 #include <cstdlib>
 #include <cstring>
@@ -13,6 +14,8 @@
 #include "cloudora_calls.h"
 #include "group/GroupInstanceCustomImpl.h"
 #include "group_video.h"
+#include "camera_win.h"
+#include "loopback_win.h"
 #include "screen_win.h"
 #ifdef __ANDROID__
 #include "FakeAudioDeviceModule.h"
@@ -37,6 +40,8 @@ struct Group {
   std::map<std::string, std::shared_ptr<cloudora_group::RgbaSink>> sinks;
 #ifdef _WIN32
   std::unique_ptr<cloudora_group::WinScreenGrabber> grabber;
+  std::unique_ptr<cloudora_camera::WinCamera> native_camera;
+  std::shared_ptr<cloudora_loopback::Loopback> loopback;
 #endif
 #ifdef __ANDROID__
   cloudora::AudioPair audio;
@@ -97,17 +102,19 @@ void* cg_start(cg_state_cb on_state, cg_level_cb on_level, int64_t user, int32_t
         return std::static_pointer_cast<tgcalls::RequestMediaChannelDescriptionTask>(
             std::make_shared<NoopTask>());
       };
-  descriptor.initialEnableNoiseSuppression = mode != CG_MODE_SCREEN;
+  const bool screen = mode == CG_MODE_SCREEN || mode == CG_MODE_SCREEN_AUDIO;
+  const bool system_audio = mode == CG_MODE_SCREEN_AUDIO;
+  descriptor.initialEnableNoiseSuppression = !screen;
   descriptor.outgoingAudioBitrateKbit = 32;
   if (mode == CG_MODE_VIDEO) {
     descriptor.videoContentType = tgcalls::VideoContentType::Generic;
     descriptor.videoCodecPreferences = {tgcalls::VideoCodecName::VP8};
-  } else if (mode == CG_MODE_SCREEN) {
+  } else if (screen) {
     // A second, send-only instance that carries the screen as its own source.
     descriptor.videoContentType = tgcalls::VideoContentType::Screencast;
     descriptor.videoCodecPreferences = {tgcalls::VideoCodecName::VP8};
     descriptor.disableIncomingChannels = true;
-    descriptor.disableAudioInput = true;
+    descriptor.disableAudioInput = !system_audio;
     descriptor.disableOutgoingAudioProcessing = true;
   }
 #ifdef __ANDROID__
@@ -117,6 +124,19 @@ void* cg_start(cg_state_cb on_state, cg_level_cb on_level, int64_t user, int32_t
   descriptor.createAudioDeviceModule =
       tgcalls::FakeAudioDeviceModule::Creator(group->audio.renderer, group->audio.recorder, options);
 #else
+#ifdef _WIN32
+  if (system_audio) {
+    // Computer sound (WASAPI loopback) is this instance's "microphone".
+    group->loopback = std::make_shared<cloudora_loopback::Loopback>();
+    group->loopback->Start();
+    tgcalls::FakeAudioDeviceModule::Options options;
+    options.samples_per_sec = cloudora_loopback::kRate;
+    options.num_channels = 1;
+    descriptor.createAudioDeviceModule = tgcalls::FakeAudioDeviceModule::Creator(
+        std::make_shared<cloudora_loopback::NullRenderer>(),
+        std::make_shared<cloudora_loopback::Recorder>(group->loopback), options);
+  } else
+#endif
   // Windows: WebRTC's own device module (WASAPI).
   descriptor.createAudioDeviceModule = [](webrtc::TaskQueueFactory* factory) {
     return webrtc::AudioDeviceModule::Create(webrtc::AudioDeviceModule::kPlatformDefaultAudio,
@@ -131,8 +151,8 @@ void* cg_start(cg_state_cb on_state, cg_level_cb on_level, int64_t user, int32_t
   }
   group->instance->setConnectionMode(tgcalls::GroupConnectionMode::GroupConnectionModeRtc, true,
                                      false);
-  group->instance->setIsMuted(true);
-  if (mode == CG_MODE_VIDEO || mode == CG_MODE_SCREEN) {
+  group->instance->setIsMuted(!system_audio);
+  if (mode == CG_MODE_VIDEO || screen) {
     group->instance->setVideoCapture(group->capturer);
   }
   return group.release();
@@ -169,17 +189,102 @@ void cg_screen_push(void* handle, const uint8_t* data, int32_t stride, int32_t w
   group->capturer->PushRgba(data, stride, width, height, format);
 }
 
-// Windows only: grab the primary monitor ourselves. Returns 1 when started.
-int32_t cg_screen_grab_start(void* handle) {
+// Windows only: grab the primary monitor (window == 0) or one window ourselves.
+// Returns 1 when started.
+int32_t cg_screen_grab_start(void* handle, int64_t window) {
 #ifdef _WIN32
   auto* group = static_cast<Group*>(handle);
   if (group == nullptr) return 0;
+  if (group->grabber) group->grabber->Stop();
+  if (group->native_camera) group->native_camera->Stop();
   group->capturer->setState(tgcalls::VideoState::Active);
-  group->grabber = std::make_unique<cloudora_group::WinScreenGrabber>(group->capturer);
+  group->grabber = std::make_unique<cloudora_group::WinScreenGrabber>(
+      group->capturer, static_cast<intptr_t>(window));
   group->grabber->Start();
   return 1;
 #else
   (void)handle;
+  (void)window;
+  return 0;
+#endif
+}
+
+// Windows only: capture the camera with Media Foundation. Returns 1 when a
+// camera was opened.
+int32_t cg_camera_grab_start(void* handle) {
+#ifdef _WIN32
+  auto* group = static_cast<Group*>(handle);
+  if (group == nullptr) return 0;
+  if (group->native_camera) group->native_camera->Stop();
+  if (group->grabber) group->grabber->Stop();
+  group->capturer->setState(tgcalls::VideoState::Active);
+  auto capturer = group->capturer;
+  group->native_camera = std::make_unique<cloudora_camera::WinCamera>(
+      [capturer](const uint8_t* data, int stride, int w, int h) {
+        capturer->PushRgba(data, stride, w & ~1, h & ~1, 0);
+      });
+  if (!group->native_camera->Start()) {
+    group->native_camera.reset();
+    return 0;
+  }
+  return 1;
+#else
+  (void)handle;
+  return 0;
+#endif
+}
+
+// Windows only: newest self-view picture (BGRA). 1 when [out] was filled.
+int32_t cg_camera_preview(void* handle, uint8_t* out, int32_t capacity, int32_t* width,
+                          int32_t* height) {
+#ifdef _WIN32
+  auto* group = static_cast<Group*>(handle);
+  if (group == nullptr || !group->native_camera || out == nullptr) return 0;
+  int w = 0, h = 0;
+  if (!group->native_camera->Preview(out, capacity, &w, &h)) return 0;
+  *width = w;
+  *height = h;
+  return 1;
+#else
+  (void)handle; (void)out; (void)capacity; (void)width; (void)height;
+  return 0;
+#endif
+}
+
+void cg_camera_grab_stop(void* handle) {
+#ifdef _WIN32
+  auto* group = static_cast<Group*>(handle);
+  if (group == nullptr) return;
+  if (group->native_camera) group->native_camera->Stop();
+  group->native_camera.reset();
+#else
+  (void)handle;
+#endif
+}
+
+void cg_screen_grab_stop(void* handle) {
+#ifdef _WIN32
+  auto* group = static_cast<Group*>(handle);
+  if (group == nullptr) return;
+  if (group->grabber) group->grabber->Stop();
+  group->grabber.reset();
+#else
+  (void)handle;
+#endif
+}
+
+// Windows only: JSON list of shareable windows, written into out.
+int32_t cg_window_list(char* out, int32_t capacity) {
+#ifdef _WIN32
+  if (out == nullptr || capacity <= 2) return 0;
+  const std::string json = cloudora_group::ListWindows();
+  const size_t n = std::min(json.size(), static_cast<size_t>(capacity) - 1);
+  std::memcpy(out, json.data(), n);
+  out[n] = '\0';
+  return static_cast<int32_t>(n);
+#else
+  (void)out;
+  (void)capacity;
   return 0;
 #endif
 }
@@ -284,6 +389,8 @@ void cg_stop(void* handle) {
   group->on_frame.store(nullptr);
 #ifdef _WIN32
   if (group->grabber) group->grabber->Stop();
+  if (group->native_camera) group->native_camera->Stop();
+  if (group->loopback) group->loopback->Stop();
 #endif
   group->capturer->setState(tgcalls::VideoState::Inactive);
   if (group->instance) {

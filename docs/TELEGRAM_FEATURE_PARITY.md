@@ -16,12 +16,12 @@ Platforms: Android arm64 + Windows x64 unless stated. Source client = where the 
 | Feature | Status | Source | Files | Platform | Remaining / blocker |
 |---|---|---|---|---|---|
 | 1:1 voice calls (tgcalls) | PARTIALLY IMPLEMENTED | Telegram | `native/calls/`, `lib/data/io/call_engine.dart`, `lib/features/calls/` | Android, Windows | Written, never built or run. Needs CI `with_calls`, then a two-device test. |
-| 1:1 video calls | PARTIALLY IMPLEMENTED | Telegram | `cloudora_calls.cpp`, `camera_feeder.dart` | Android send+receive; Windows receive only | Windows camera sending: `camera_windows` has no image stream. Unverified. |
+| 1:1 video calls | IMPLEMENTED (unverified) | Telegram | `cloudora_calls.cpp`, `camera_win.h`, `camera_feeder.dart` | Android (camera plugin), Windows (native Media Foundation capture, no self-view) | `camera_windows` has no image stream, so the DLL captures the webcam itself (`cc_video_grab_start`). Never compiled. |
 | Group / voice chats (audio) | IMPLEMENTED (unverified) | Telegram | `cloudora_group.cpp`, `group_call_engine.dart`, `tdlib_group_call_gateway.dart`, `group_call_controller.dart`, `group_call_screen.dart` | Android, Windows | Never built. Joins muted; unmute needs the right Telegram permission. |
-| Group video (camera + receive) | IMPLEMENTED (unverified) | Telegram | `cloudora_group.cpp`, `group_video.h`, `group_call_controller.dart` | Android send+receive; Windows receive | Adding the camera after joining re-joins (audio gap). VP8 only. |
-| Group screen sharing | IMPLEMENTED (unverified) | Telegram | `screen_win.h`, `ScreenShareService.kt`, `screen_capture.dart` | Android (MediaProjection), Windows (GDI main monitor) | No system-audio sharing, no window picker. |
+| Group video (camera + receive) | IMPLEMENTED (unverified) | Telegram | `cloudora_group.cpp`, `group_video.h`, `camera_win.h`, `group_call_controller.dart` | Android + Windows send and receive | Windows camera = native Media Foundation (`cg_camera_grab_start`), self-view tile polled from the DLL. Adding the camera after joining re-joins (audio gap). VP8 only. |
+| Group screen sharing | IMPLEMENTED (unverified) | Telegram | `screen_win.h`, `ScreenShareService.kt`, `screen_capture.dart` | Android (MediaProjection), Windows (GDI: whole screen or a picked window via PrintWindow) | Window picker added (Windows). System audio: WASAPI loopback feeds tgcalls' FakeAudioDeviceModule (`loopback_win.h`, mode `screenAudio`), Windows only. |
 | RTMP live stream: broadcast key/URL | IMPLEMENTED | Telegram | `rtmp_dialog.dart` (`getVideoChatRtmpUrl`) | both | You push from OBS; the app itself does not encode a stream. |
-| RTMP live stream: watching one | NOT IMPLEMENTED | Telegram | - | - | Needs tgcalls stream-segment playback (`getVideoChatStreamSegment`). |
+| RTMP live stream: watching one | BLOCKED | Telegram | - | - | TDLib 1.8.69 has no stream-segment API (no `getVideoChatStream*`); it would need raw MTProto `phone.getGroupCallStreamChannels` + `upload.getFile`, which TDLib does not expose. |
 | Call fallback (Jitsi link, "Call in Telegram") | ALREADY IMPLEMENTED | - | `conversation_view.dart` | both | - |
 
 ## 2. Messaging and chat
@@ -38,13 +38,13 @@ Platforms: Android arm64 + Windows x64 unless stated. Source client = where the 
 | Text replacer, quick text tools | ALREADY IMPLEMENTED | forks | `text_replacer_page.dart` |
 | Quick replies (create, edit, delete, send from chat) | IMPLEMENTED | Telegram | `quick_replies_page.dart`, `tdlib_extras_gateway.dart`. Telegram needs Premium/Business; its error is shown. |
 | Saved Messages topics (by source, pin, delete) | IMPLEMENTED | Telegram | `saved_topics_page.dart` |
-| Boosts (level, boost, link, boosters) | IMPLEMENTED | Telegram | `boost_page.dart`; boosting needs Premium; giveaways/gift codes not built |
-| Stars balance + history, gifts (send with your Stars, received list) | IMPLEMENTED | Telegram | `stars_page.dart`. Buying Stars = store billing: BLOCKED. Gift upgrades/transfers/resale not built. |
-| Business: hours, location (address only), greeting, away message, chat links (read) | IMPLEMENTED | Telegram | `business_page.dart`; needs Business subscription. Chatbots, intro, per-chat recipient lists not built. |
+| Boosts (level, boost, link, boosters, start a prepaid giveaway) | IMPLEMENTED | Telegram | `boost_page.dart` (`launchPrepaidGiveaway`); boosting needs Premium. New giveaways are paid on Telegram's payment page (opened in the browser). Giveaway messages show as text in chats. |
+| Stars balance + history, gifts (send, received list, upgrade to unique) | IMPLEMENTED | Telegram | `stars_page.dart` (`upgradeGift`, paid with your Stars). Buying Stars: card payment page in the browser (same provider limit). Transfer and resale (long-press a gift). |
+| Business: hours, location (address only), intro, chatbot, greeting, away message, chat links (read) | IMPLEMENTED | Telegram | `business_page.dart`; needs Business subscription. Intro sticker via file picker. Per-chat recipient lists not built. |
 | People nearby | NOT APPLICABLE | Telegram | removed server-side in many regions |
 | Passkeys | BLOCKED | Telegram | TDLib 1.8.69 `td_api` has no passkey methods (only the MTProto schema). |
-| Keep messages others deleted (anti-recall) | DELIBERATELY NOT BUILT | AyuGram | Retains content a sender chose to remove; against Telegram API terms and the sender's privacy. |
-| Save protected / self-destructing media, bypass forwarding restriction | DELIBERATELY NOT BUILT | forks | Circumvents the sender's setting. |
+| Keep messages others deleted | IMPLEMENTED (opt-in, in-session) | AyuGram | `conversation_controller.dart` `keepDeleted` | While the chat is open the message stays, marked as deleted; nothing is written to disk. |
+| Save protected media / bypass forwarding restriction | DELIBERATELY NOT BUILT | forks | Circumvents a setting chosen by the sender or the group's admins. Admins can switch protection off in their own chats. |
 | Local "Premium" unlock, fake badges, emoji status, custom-emoji sending | BLOCKED / DELIBERATELY NOT BUILT | forks | Entitlements are enforced by Telegram's servers; faking them locally would only show false UI. |
 | Raising the 2 GB upload limit | BLOCKED (server) | - | Alternative implemented: split into `.partNNN` and rejoin (also in share links). |
 | Server-side counts (folders, pinned chats, channels) | BLOCKED (server) | - | Local folders are the alternative. |
@@ -68,4 +68,4 @@ Telegram Premium and Stars purchase flows (store-billed), web app.
 ## 6. What to do next
 1. Push, let CI run, paste the log (analyze/format/test failures are expected somewhere in the ~60 files changed over phases 35j-35l).
 2. Run CI once with `with_calls`; send the native build log. Then test a call between two devices.
-3. Remaining NOT IMPLEMENTED: watching RTMP streams, giveaways, gift upgrades, Business chatbots/intro, window-picker and system-audio screen share.
+3. Remaining: watching RTMP streams (BLOCKED: no TDLib API), passkeys (BLOCKED: no TDLib API), per-chat Business recipient lists. Deliberately not built: protected-content download bypass, spoofed local Premium. "Keep deleted messages" is built as an opt-in, in-session feature (messages stay marked while the chat is open; not stored on disk).

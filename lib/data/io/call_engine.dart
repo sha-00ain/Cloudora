@@ -68,7 +68,7 @@ final class CameraFrame {
 }
 
 /// Extra abilities of a call session that carries video.
-abstract interface class VideoCallSession {
+abstract interface class VideoCallSession implements CallSession {
   Stream<RemoteFrame> get remoteFrames;
 
   /// The other side's camera: 0 off, 1 paused, 2 on.
@@ -76,6 +76,13 @@ abstract interface class VideoCallSession {
 
   void setVideoEnabled(bool on);
   void pushFrame(CameraFrame frame);
+
+  /// Windows: the engine captures the camera itself. False when no camera.
+  bool grabCamera();
+  void stopGrabCamera();
+
+  /// Windows: newest self-view picture, BGRA; null when there is no new one.
+  RemoteFrame? previewFrame();
 }
 
 /// The audio engine (tgcalls, a separate native library). Absent in builds
@@ -145,9 +152,8 @@ class NativeCallEngine implements CallEngine {
     if (!Platform.isAndroid && !Platform.isWindows) return null;
     try {
       final lib = DynamicLibrary.open(_libraryName);
-      final maxLayer = lib.lookupFunction<Int32 Function(), int Function()>(
-        'cc_max_layer',
-      )();
+      final maxLayer = lib
+          .lookupFunction<Int32 Function(), int Function()>('cc_max_layer')();
       final versions = lib
           .lookupFunction<
             Int32 Function(Pointer<Utf8>, Int32),
@@ -239,7 +245,7 @@ class NativeCallEngine implements CallEngine {
   }
 }
 
-class _NativeSession implements CallSession, VideoCallSession {
+class _NativeSession implements VideoCallSession {
   _NativeSession(
     this._lib,
     this._handle,
@@ -271,34 +277,16 @@ class _NativeSession implements CallSession, VideoCallSession {
   /// calls then stay audio only.
   void _initVideo(void Function(Pointer<Void>) free) {
     try {
-      final set = _lib
-          .lookupFunction<
-            Void Function(
-              Pointer<Void>,
-              Pointer<NativeFunction<_VideoCbC>>,
-              Pointer<NativeFunction<_MediaCbC>>,
-            ),
-            void Function(
-              Pointer<Void>,
-              Pointer<NativeFunction<_VideoCbC>>,
-              Pointer<NativeFunction<_MediaCbC>>,
-            )
-          >('cc_set_video_callbacks');
-      final video = NativeCallable<_VideoCbC>.listener((
-        int user,
-        int w,
-        int h,
-        Pointer<Uint8> rgba,
-      ) {
+      final set = _lib.lookupFunction<
+        Void Function(Pointer<Void>, Pointer<NativeFunction<_VideoCbC>>, Pointer<NativeFunction<_MediaCbC>>),
+        void Function(Pointer<Void>, Pointer<NativeFunction<_VideoCbC>>, Pointer<NativeFunction<_MediaCbC>>)
+      >('cc_set_video_callbacks');
+      final video = NativeCallable<_VideoCbC>.listener((int user, int w, int h, Pointer<Uint8> rgba) {
         final bytes = Uint8List.fromList(rgba.asTypedList(w * h * 4));
         free(rgba.cast<Void>());
         if (!_frames.isClosed) _frames.add(RemoteFrame(w, h, bytes));
       });
-      final media = NativeCallable<_MediaCbC>.listener((
-        int user,
-        int audio,
-        int videoState,
-      ) {
+      final media = NativeCallable<_MediaCbC>.listener((int user, int audio, int videoState) {
         if (!_remoteState.isClosed) _remoteState.add(videoState);
       });
       _videoCb = video;
@@ -313,12 +301,59 @@ class _NativeSession implements CallSession, VideoCallSession {
   void setVideoEnabled(bool on) {
     if (_stopped) return;
     try {
-      _lib.lookupFunction<
-        Void Function(Pointer<Void>, Int32),
-        void Function(Pointer<Void>, int)
-      >('cc_video_enable')(_handle, on ? 1 : 0);
+      _lib.lookupFunction<Void Function(Pointer<Void>, Int32), void Function(Pointer<Void>, int)>(
+        'cc_video_enable',
+      )(_handle, on ? 1 : 0);
     } on Object {
       // No video in this engine build.
+    }
+  }
+
+  @override
+  bool grabCamera() {
+    if (_stopped || !Platform.isWindows) return false;
+    try {
+      return _lib.lookupFunction<Int32 Function(Pointer<Void>), int Function(Pointer<Void>)>(
+            'cc_video_grab_start',
+          )(_handle) !=
+          0;
+    } on Object {
+      return false;
+    }
+  }
+
+  @override
+  RemoteFrame? previewFrame() {
+    if (_stopped || !Platform.isWindows) return null;
+    const capacity = 320 * 240 * 4 * 2;
+    final buffer = calloc<Uint8>(capacity);
+    final w = calloc<Int32>();
+    final h = calloc<Int32>();
+    try {
+      final ok = _lib.lookupFunction<
+        Int32 Function(Pointer<Void>, Pointer<Uint8>, Int32, Pointer<Int32>, Pointer<Int32>),
+        int Function(Pointer<Void>, Pointer<Uint8>, int, Pointer<Int32>, Pointer<Int32>)
+      >('cc_video_preview')(_handle, buffer, capacity, w, h);
+      if (ok == 0 || w.value <= 0 || h.value <= 0) return null;
+      return RemoteFrame(w.value, h.value, Uint8List.fromList(buffer.asTypedList(w.value * h.value * 4)));
+    } on Object {
+      return null;
+    } finally {
+      calloc.free(buffer);
+      calloc.free(w);
+      calloc.free(h);
+    }
+  }
+
+  @override
+  void stopGrabCamera() {
+    if (_stopped || !Platform.isWindows) return;
+    try {
+      _lib.lookupFunction<Void Function(Pointer<Void>), void Function(Pointer<Void>)>(
+        'cc_video_grab_stop',
+      )(_handle);
+    } on Object {
+      // Not in this build.
     }
   }
 
@@ -333,45 +368,9 @@ class _NativeSession implements CallSession, VideoCallSession {
       u.asTypedList(f.u.length).setAll(0, f.u);
       v.asTypedList(f.v.length).setAll(0, f.v);
       _lib.lookupFunction<
-        Void Function(
-          Pointer<Void>,
-          Pointer<Uint8>,
-          Int32,
-          Pointer<Uint8>,
-          Int32,
-          Pointer<Uint8>,
-          Int32,
-          Int32,
-          Int32,
-          Int32,
-          Int32,
-        ),
-        void Function(
-          Pointer<Void>,
-          Pointer<Uint8>,
-          int,
-          Pointer<Uint8>,
-          int,
-          Pointer<Uint8>,
-          int,
-          int,
-          int,
-          int,
-          int,
-        )
-      >('cc_video_push')(
-        _handle,
-        y,
-        f.yStride,
-        u,
-        f.uStride,
-        v,
-        f.vStride,
-        f.uvPixelStride,
-        f.width,
-        f.height,
-        f.rotation,
-      );
+        Void Function(Pointer<Void>, Pointer<Uint8>, Int32, Pointer<Uint8>, Int32, Pointer<Uint8>, Int32, Int32, Int32, Int32, Int32),
+        void Function(Pointer<Void>, Pointer<Uint8>, int, Pointer<Uint8>, int, Pointer<Uint8>, int, int, int, int, int)
+      >('cc_video_push')(_handle, y, f.yStride, u, f.uStride, v, f.vStride, f.uvPixelStride, f.width, f.height, f.rotation);
     } on Object {
       // A dropped frame is harmless.
     } finally {
@@ -390,11 +389,10 @@ class _NativeSession implements CallSession, VideoCallSession {
   @override
   void receiveSignaling(Uint8List data) {
     if (_stopped || data.isEmpty) return;
-    final fn = _lib
-        .lookupFunction<
-          Void Function(Pointer<Void>, Pointer<Uint8>, Int32),
-          void Function(Pointer<Void>, Pointer<Uint8>, int)
-        >('cc_signal_in');
+    final fn = _lib.lookupFunction<
+      Void Function(Pointer<Void>, Pointer<Uint8>, Int32),
+      void Function(Pointer<Void>, Pointer<Uint8>, int)
+    >('cc_signal_in');
     final buffer = calloc<Uint8>(data.length);
     try {
       buffer.asTypedList(data.length).setAll(0, data);
@@ -407,10 +405,11 @@ class _NativeSession implements CallSession, VideoCallSession {
   @override
   void setMuted(bool muted) {
     if (_stopped) return;
-    _lib.lookupFunction<
-      Void Function(Pointer<Void>, Int32),
-      void Function(Pointer<Void>, int)
-    >('cc_set_mute')(_handle, muted ? 1 : 0);
+    _lib
+        .lookupFunction<
+          Void Function(Pointer<Void>, Int32),
+          void Function(Pointer<Void>, int)
+        >('cc_set_mute')(_handle, muted ? 1 : 0);
   }
 
   @override
@@ -421,10 +420,11 @@ class _NativeSession implements CallSession, VideoCallSession {
     // Stopping waits for the engine's threads: keep it off the UI isolate.
     await Isolate.run(() {
       final lib = DynamicLibrary.open(_libraryName);
-      lib.lookupFunction<
-        Void Function(Pointer<Void>),
-        void Function(Pointer<Void>)
-      >('cc_stop')(Pointer<Void>.fromAddress(address));
+      lib
+          .lookupFunction<
+            Void Function(Pointer<Void>),
+            void Function(Pointer<Void>)
+          >('cc_stop')(Pointer<Void>.fromAddress(address));
     });
     _stateCb.close();
     _signalCb.close();

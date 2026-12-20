@@ -1,5 +1,9 @@
 #include "cloudora_calls.h"
 
+#ifdef _WIN32
+#include "camera_win.h"
+#endif
+
 #ifdef __ANDROID__
 #include <android/log.h>
 #endif
@@ -144,6 +148,30 @@ class PushCapturer : public tgcalls::VideoCaptureInterface {
     sink->OnFrame(frame);
   }
 
+  // Bytes B,G,R,A (Windows Media Foundation camera).
+  void PushBgra(const uint8_t* data, int stride, int w, int h) {
+    if (state_ != tgcalls::VideoState::Active || data == nullptr || w <= 0 || h <= 0) return;
+    std::shared_ptr<rtc::VideoSinkInterface<webrtc::VideoFrame>> sink;
+    {
+      std::lock_guard<std::mutex> lock(mutex_);
+      sink = sink_;
+    }
+    if (!sink) return;
+    auto buffer = webrtc::I420Buffer::Create(w, h);
+    libyuv::ARGBToI420(data, stride, buffer->MutableDataY(), buffer->StrideY(),
+                       buffer->MutableDataU(), buffer->StrideU(), buffer->MutableDataV(),
+                       buffer->StrideV(), w, h);
+    const auto stamp = std::chrono::duration_cast<std::chrono::microseconds>(
+                           std::chrono::steady_clock::now().time_since_epoch())
+                           .count();
+    auto frame = webrtc::VideoFrame::Builder()
+                     .set_video_frame_buffer(buffer)
+                     .set_rotation(webrtc::kVideoRotation_0)
+                     .set_timestamp_us(stamp)
+                     .build();
+    sink->OnFrame(frame);
+  }
+
  private:
   std::mutex mutex_;
   std::shared_ptr<rtc::VideoSinkInterface<webrtc::VideoFrame>> sink_;
@@ -158,6 +186,9 @@ struct Call {
   std::shared_ptr<Shared> shared = std::make_shared<Shared>();
   std::shared_ptr<PushCapturer> capturer = std::make_shared<PushCapturer>();
   std::shared_ptr<RemoteSink> remote;
+#ifdef _WIN32
+  std::unique_ptr<cloudora_camera::WinCamera> native_camera;
+#endif
 };
 
 void CopyError(char* out, int32_t capacity, const std::string& text) {
@@ -374,9 +405,67 @@ void cc_video_push(void* handle, const uint8_t* y, int32_t y_stride, const uint8
                        rotation);
 }
 
+// Windows: capture the camera natively (Media Foundation). 1 when opened.
+int32_t cc_video_grab_start(void* handle) {
+#ifdef _WIN32
+  auto* call = static_cast<Call*>(handle);
+  if (call == nullptr || !call->instance || !call->instance->supportsVideo()) return 0;
+  if (call->native_camera) call->native_camera->Stop();
+  auto capturer = call->capturer;
+  call->native_camera = std::make_unique<cloudora_camera::WinCamera>(
+      [capturer](const uint8_t* data, int stride, int w, int h) {
+        capturer->PushBgra(data, stride, w & ~1, h & ~1);
+      });
+  if (!call->native_camera->Start()) {
+    call->native_camera.reset();
+    return 0;
+  }
+  call->capturer->setState(tgcalls::VideoState::Active);
+  call->instance->setVideoCapture(call->capturer);
+  return 1;
+#else
+  (void)handle;
+  return 0;
+#endif
+}
+
+int32_t cc_video_preview(void* handle, uint8_t* out, int32_t capacity, int32_t* width,
+                         int32_t* height) {
+#ifdef _WIN32
+  auto* call = static_cast<Call*>(handle);
+  if (call == nullptr || !call->native_camera || out == nullptr) return 0;
+  int w = 0, h = 0;
+  if (!call->native_camera->Preview(out, capacity, &w, &h)) return 0;
+  *width = w;
+  *height = h;
+  return 1;
+#else
+  (void)handle; (void)out; (void)capacity; (void)width; (void)height;
+  return 0;
+#endif
+}
+
+void cc_video_grab_stop(void* handle) {
+#ifdef _WIN32
+  auto* call = static_cast<Call*>(handle);
+  if (call == nullptr) return;
+  if (call->native_camera) call->native_camera->Stop();
+  call->native_camera.reset();
+  if (call->instance && call->instance->supportsVideo()) {
+    call->capturer->setState(tgcalls::VideoState::Inactive);
+    call->instance->setVideoCapture(nullptr);
+  }
+#else
+  (void)handle;
+#endif
+}
+
 void cc_stop(void* handle) {
   auto* call = static_cast<Call*>(handle);
   if (call == nullptr) return;
+#ifdef _WIN32
+  if (call->native_camera) call->native_camera->Stop();
+#endif
   call->shared->alive.store(false);
   if (call->instance) {
     std::promise<void> done;

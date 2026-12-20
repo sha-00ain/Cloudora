@@ -9,6 +9,7 @@ import '../../data/io/camera_feeder.dart';
 import '../../data/io/group_call_engine.dart';
 import '../../data/io/screen_capture.dart';
 import '../../domain/calls/group_call.dart';
+import 'self_view.dart';
 
 enum GroupCallPhase { idle, connecting, connected }
 
@@ -88,8 +89,20 @@ class GroupCallController extends ChangeNotifier {
   bool get canCamera => _camera != null && _camera.supported && _canVideo;
   bool get cameraOn => _cameraOn;
   bool get canShareScreen => _screen.supported && _canVideo;
+
+  /// Windows can add the computer's sound to a screen share.
+  bool get canShareSystemAudio => _screen.native;
+
+  /// Windows that can be shared instead of the whole screen.
+  List<ShareWindow> get shareWindows => _screen.native ? _engine.shareWindows() : const [];
   bool get sharingScreen => _screenSession != null;
-  Widget? get cameraPreview => _camera?.preview();
+  Widget? get cameraPreview {
+    final camera = _camera;
+    if (camera == null) return null;
+    if (!camera.native) return camera.preview();
+    final session = _session;
+    return session == null ? null : NativeSelfView(fetch: session.previewFrame);
+  }
 
   /// Live picture of [endpoint] (a participant's camera or screen).
   ValueListenable<RemoteFrame?> frameOf(String endpoint) =>
@@ -144,11 +157,7 @@ class GroupCallController extends ChangeNotifier {
     }
   }
 
-  Future<GroupOpenResult> _join(
-    int chatId,
-    int callId, {
-    bool video = false,
-  }) async {
+  Future<GroupOpenResult> _join(int chatId, int callId, {bool video = false}) async {
     if (!await _platform.ensureMicrophone()) {
       _notice = GroupCallNotice.microphoneDenied;
       _notify();
@@ -214,7 +223,7 @@ class GroupCallController extends ChangeNotifier {
   Future<bool> _startCamera(GroupSession session) async {
     final camera = _camera;
     if (camera == null || !camera.supported) return false;
-    final ok = await camera.start(session.pushCamera);
+    final ok = camera.native ? session.grabCamera() : await camera.start(session.pushCamera);
     if (!ok) _notice = GroupCallNotice.cameraDenied;
     return ok;
   }
@@ -243,23 +252,12 @@ class GroupCallController extends ChangeNotifier {
       if (p.isMe) continue;
       final v = p.video;
       if (v != null && !v.paused) {
-        channels.add(
-          GroupVideoChannel(
-            endpoint: v.endpoint,
-            audioSsrc: p.audioSource,
-            groups: v.groups,
-          ),
-        );
+        channels.add(GroupVideoChannel(endpoint: v.endpoint, audioSsrc: p.audioSource, groups: v.groups));
       }
       final sc = p.screen;
       if (sc != null && !sc.paused) {
         channels.add(
-          GroupVideoChannel(
-            endpoint: sc.endpoint,
-            audioSsrc: p.screenAudioSource,
-            groups: sc.groups,
-            quality: 2,
-          ),
+          GroupVideoChannel(endpoint: sc.endpoint, audioSsrc: p.screenAudioSource, groups: sc.groups, quality: 2),
         );
       }
     }
@@ -270,14 +268,11 @@ class GroupCallController extends ChangeNotifier {
   }
 
   /// People with a camera or screen on, for the video grid.
-  List<({GroupParticipant person, String endpoint, bool screen})>
-  get videoTiles => [
+  List<({GroupParticipant person, String endpoint, bool screen})> get videoTiles => [
     for (final p in participants)
       if (!p.isMe) ...[
-        if (p.screen case final sc? when !sc.paused)
-          (person: p, endpoint: sc.endpoint, screen: true),
-        if (p.video case final v? when !v.paused)
-          (person: p, endpoint: v.endpoint, screen: false),
+        if (p.screen case final sc? when !sc.paused) (person: p, endpoint: sc.endpoint, screen: true),
+        if (p.video case final v? when !v.paused) (person: p, endpoint: v.endpoint, screen: false),
       ],
   ];
 
@@ -290,6 +285,7 @@ class GroupCallController extends ChangeNotifier {
       if (_cameraOn) {
         _cameraOn = false;
         session.setCameraEnabled(false);
+        session.stopGrabCamera();
         await _camera?.stop();
         await _gateway.setMyVideo(id, false);
       } else if (_videoAnnounced) {
@@ -378,7 +374,7 @@ class GroupCallController extends ChangeNotifier {
     }
   }
 
-  Future<void> toggleScreen() async {
+  Future<void> toggleScreen({int window = 0, bool audio = false}) async {
     final id = _callId;
     if (id == null || !canShareScreen || _busy) return;
     _busy = true;
@@ -391,7 +387,7 @@ class GroupCallController extends ChangeNotifier {
           // Ended on our side already.
         }
       } else {
-        await _startScreen(id);
+        await _startScreen(id, window, audio);
       }
     } finally {
       _busy = false;
@@ -399,23 +395,17 @@ class GroupCallController extends ChangeNotifier {
     }
   }
 
-  Future<void> _startScreen(int callId) async {
+  Future<void> _startScreen(int callId, int window, bool audio) async {
     GroupSession? session;
     try {
-      session = await _engine.start(mode: GroupMode.screen);
+      session = await _engine.start(mode: audio && _screen.native ? GroupMode.screenAudio : GroupMode.screen);
       _screenSession = session;
       final ok = _screen.native
-          ? session.grabScreen()
-          : await _screen.start(
-              (f) => session?.pushScreen(f.rgba, f.stride, f.width, f.height),
-            );
+          ? session.grabScreen(window: window)
+          : await _screen.start((f) => session?.pushScreen(f.rgba, f.stride, f.width, f.height));
       if (!ok) throw StateError('screen capture refused');
       final payload = await session.emitJoin();
-      final answer = await _gateway.startScreen(
-        callId,
-        audioSource: payload.audioSsrc,
-        payload: payload.json,
-      );
+      final answer = await _gateway.startScreen(callId, audioSource: payload.audioSsrc, payload: payload.json);
       session.setJoinResponse(answer);
     } on Object {
       _notice = GroupCallNotice.screenFailed;
@@ -467,9 +457,7 @@ class GroupCallController extends ChangeNotifier {
       // Keep the engine's live "speaking" when Telegram repeats a state.
       _people[e.participant.key] = old == null
           ? e.participant
-          : e.participant.copyWith(
-              speaking: e.participant.speaking || old.speaking,
-            );
+          : e.participant.copyWith(speaking: e.participant.speaking || old.speaking);
       if (e.participant.isMe) {
         // Telegram is the authority on whether we may speak.
         if (e.participant.muted != _muted && e.participant.muted) {

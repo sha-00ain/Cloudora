@@ -7,14 +7,15 @@ import 'call_engine.dart';
 
 /// Gives a video call its camera pictures.
 abstract interface class CameraFeeder {
-  /// Whether this platform can send camera video (Android).
+  /// Whether this platform can send camera video (Android, Windows).
   bool get supported;
 
+  /// True when the media engine captures the camera itself (Windows, through
+  /// Media Foundation); [start] is then not used and there is no self-view.
+  bool get native;
+
   /// Opens the camera; every picture goes to [onFrame]. False when refused.
-  Future<bool> start(
-    void Function(CameraFrame frame) onFrame, {
-    bool front = true,
-  });
+  Future<bool> start(void Function(CameraFrame frame) onFrame, {bool front = true});
 
   /// Switches between the front and the back camera.
   Future<bool> flip();
@@ -33,14 +34,14 @@ class PluginCameraFeeder implements CameraFeeder {
   var _last = DateTime.fromMillisecondsSinceEpoch(0);
 
   @override
-  bool get supported => Platform.isAndroid;
+  bool get supported => Platform.isAndroid || Platform.isWindows;
 
   @override
-  Future<bool> start(
-    void Function(CameraFrame frame) onFrame, {
-    bool front = true,
-  }) async {
-    if (!supported) return false;
+  bool get native => Platform.isWindows;
+
+  @override
+  Future<bool> start(void Function(CameraFrame frame) onFrame, {bool front = true}) async {
+    if (!supported || native) return false;
     await stop();
     _onFrame = onFrame;
     _front = front;
@@ -48,10 +49,7 @@ class PluginCameraFeeder implements CameraFeeder {
       final all = await availableCameras();
       if (all.isEmpty) return false;
       final want = front ? CameraLensDirection.front : CameraLensDirection.back;
-      final desc = all.firstWhere(
-        (c) => c.lensDirection == want,
-        orElse: () => all.first,
-      );
+      final desc = all.firstWhere((c) => c.lensDirection == want, orElse: () => all.first);
       final ctl = CameraController(
         desc,
         ResolutionPreset.medium,

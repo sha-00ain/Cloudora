@@ -7,17 +7,21 @@ MSVC or device, so none of the native or Dart call code below has been built, an
 | Call type | Android arm64 | Windows x64 |
 |---|---|---|
 | 1:1 voice (tgcalls) | written (`libcloudora_calls.so`) | written (`cloudora_calls.dll`) |
-| 1:1 video | written; camera via the `camera` plugin | receive only (no camera stream plugin on Windows) |
+| 1:1 video | written; camera via the `camera` plugin | written; Windows webcam captured natively (Media Foundation) |
 | Group / voice chat (tgcalls `GroupInstanceCustomImpl` + TDLib `joinVideoChat`) | written (audio only) | written (audio only) |
-| Group video (camera send + receive; VP8) | written | receive only (no camera stream plugin) |
-| Group screen sharing (separate tgcalls instance, `startGroupCallScreenSharing`) | written (MediaProjection service, <= 720 px, ~8 fps) | written (GDI grab of the main monitor, <= 1280 px, ~8 fps) |
+| Group video (camera send + receive; VP8) | written | written (Windows webcam via Media Foundation) |
+| Group screen sharing (separate tgcalls instance, `startGroupCallScreenSharing`) | written (MediaProjection service, <= 720 px, ~8 fps) | written (GDI grab of the main monitor or one chosen window via PrintWindow, <= 1280 px, ~8 fps) |
 | Live stream (RTMP) | server address + key for OBS (`getVideoChatRtmpUrl`) | same |
-| Watching someone else's RTMP live stream | not built (needs tgcalls stream mode) | not built |
+| Watching someone else's RTMP live stream | not possible: TDLib has no stream-segment API | same |
 
 How to build: CI -> Run workflow -> tick `with_calls` (full edition only). Android: `scripts/native/build_calls_android.sh`.
 Windows: `scripts/native/build_calls_windows.ps1` (vcpkg `x64-windows-static-md` for OpenSSL/Opus/FFmpeg/libvpx/OpenH264,
 tg_owt via CMake, then tgcalls + `native/calls` wrapper). The Windows DLL is copied next to `cloudora.exe` only when it was built.
 Without the library the app falls back to "Call in Telegram" and no voice-chat entry is shown.
+
+Windows camera: `camera_windows` has no image stream, so `native/calls/camera_win.h` opens the first webcam with Media Foundation
+(RGB32 via the source reader's video processing) and pushes BGRA frames into the same capturers; the self-view is polled from the DLL (`cc_video_preview` / `cg_camera_preview`, BGRA, <= 320 px, ~10 fps).
+System audio: `native/calls/loopback_win.h` captures the default output device (WASAPI loopback, resampled to 48 kHz mono) and serves it as the microphone of the screen-share instance through tgcalls' `FakeAudioDeviceModule` (engine mode `screenAudio`, tick "Also share computer sound" in the picker).
 
 Group video: adding the camera to a voice chat you already joined means leaving and joining again with a new payload (Telegram announces
 video in the join payload), so the audio drops for a moment; once joined with video, camera on/off only toggles `toggleGroupCallIsMyVideoEnabled`.

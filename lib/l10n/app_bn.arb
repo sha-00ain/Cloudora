@@ -1733,7 +1733,13 @@
   "folderCreateLocal": "এই ডিভাইসে নতুন ফোল্ডার",
   "foldersLocalHeader": "শুধু এই ডিভাইসে",
   "foldersLocalCount": "{count}টি চ্যাট",
-  "@foldersLocalCount": {"placeholders": {"count": {"type": "int"}}},
+  "@foldersLocalCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "msgDetails": "মেসেজের বিবরণ",
   "msgDetailsId": "মেসেজ আইডি",
   "msgDetailsChat": "চ্যাট আইডি",
@@ -1744,7 +1750,13 @@
   "msgDetailsFile": "ফাইল",
   "groupCallTitle": "ভয়েস চ্যাট",
   "groupCallMembers": "{count} জন আছেন",
-  "@groupCallMembers": {"placeholders": {"count": {"type": "int"}}},
+  "@groupCallMembers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "groupCallAlone": "এখনও আর কেউ নেই",
   "groupCallLeave": "বের হোন",
   "groupCallJoin": "ভয়েস চ্যাটে যোগ দিন",
@@ -1767,7 +1779,13 @@
   "xqrAdd": "মেসেজ যোগ করুন",
   "xqrDelete": "কুইক রিপ্লাই মুছুন",
   "xqrCount": "{count}টি মেসেজ",
-  "@xqrCount": {"placeholders": {"count": {"type": "int"}}},
+  "@xqrCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "xqrSend": "কুইক রিপ্লাই পাঠান",
   "xqrSent": "কুইক রিপ্লাই পাঠানো হয়েছে",
   "xstTitle": "সেভড মেসেজ টপিক",
@@ -1791,7 +1809,7 @@
   "xsTitle": "স্টার ও গিফট",
   "xsHint": "ব্যালেন্স, ইতিহাস ও পাওয়া গিফট",
   "xsBalance": "টেলিগ্রাম স্টার",
-  "xsBuyNote": "স্টার কেনা টেলিগ্রাম ও অ্যাপ স্টোরের মাধ্যমে হয়, তাই এখানে নেই। আপনার থাকা স্টার দিয়ে গিফট পাঠানো যাবে।",
+  "xsBuyNote": "পেমেন্ট ব্রাউজারে টেলিগ্রামের পেমেন্ট পেজে হবে। শেষ করে ফিরে এসে রিফ্রেশ করলে নতুন ব্যালেন্স দেখবেন।",
   "xsReceivedGifts": "আপনার পাওয়া গিফট",
   "xsHistory": "ইতিহাস",
   "xsNoHistory": "এখনও কোনো লেনদেন নেই।",
@@ -1814,7 +1832,13 @@
   "xbizAddressHint": "ঠিকানা (ফাঁকা রাখলে মুছে যাবে)",
   "xbizHours": "খোলার সময়",
   "xbizHoursSet": "{count}টি দিন ঠিক করা",
-  "@xbizHoursSet": {"placeholders": {"count": {"type": "int"}}},
+  "@xbizHoursSet": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "xbizNone": "ঠিক করা নেই",
   "xbizOff": "বন্ধ",
   "xbizGreeting": "গ্রিটিং মেসেজ",
@@ -1842,5 +1866,88 @@
   "groupCallShareStop": "শেয়ার বন্ধ",
   "groupCallScreenFailed": "স্ক্রিন শেয়ার শুরু করা যায়নি।",
   "groupCallVideoNotAllowed": "টেলিগ্রাম এই ভয়েস চ্যাটে ভিডিও অনুমোদন করে না।",
-  "groupCallSharing": "{name} স্ক্রিন শেয়ার করছেন"
+  "groupCallSharing": "{name} স্ক্রিন শেয়ার করছেন",
+  "groupCallSharePick": "কী শেয়ার করবেন?",
+  "groupCallShareWhole": "পুরো স্ক্রিন",
+  "xsUpgrade": "আপগ্রেড",
+  "xsUpgradeTitle": "গিফট আপগ্রেড",
+  "xsUpgradeAsk": "{count} ★ দিয়ে এই গিফটটি ইউনিক গিফটে আপগ্রেড করবেন?",
+  "@xsUpgradeAsk": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "xsUpgradePrepaid": "প্রেরক এই আপগ্রেডের দাম আগেই দিয়ে দিয়েছেন।",
+  "xsUpgraded": "গিফট আপগ্রেড হয়েছে",
+  "xbGiveaways": "আগে পরিশোধ করা গিভঅ্যাওয়ে",
+  "xbGiveawayWinners": "{count} জন বিজয়ী",
+  "@xbGiveawayWinners": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "xbGiveawayStars": "{count} ★ ভাগ হবে",
+  "@xbGiveawayStars": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "xbGiveawayMonths": "{count} মাসের প্রিমিয়াম",
+  "@xbGiveawayMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "xbGiveawayStart": "গিভঅ্যাওয়ে শুরু করুন",
+  "xbGiveawayDate": "বিজয়ী বাছাই হবে",
+  "xbGiveawayInDays": "{count} দিন পরে",
+  "@xbGiveawayInDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "xbGiveawayOnlyNew": "শুধু নতুন সদস্য",
+  "xbGiveawayPublic": "বিজয়ীদের প্রকাশ্যে দেখান",
+  "xbGiveawayPrize": "পুরস্কারের বিবরণ (ঐচ্ছিক)",
+  "xbGiveawayStarted": "গিভঅ্যাওয়ে শুরু হয়েছে",
+  "xbGiveawayNote": "নতুন গিভঅ্যাওয়ের পেমেন্ট ব্রাউজারে টেলিগ্রামের পেমেন্ট পেজে খুলবে।",
+  "xbizIntro": "ইন্ট্রো",
+  "xbizIntroTitle": "ইন্ট্রোর শিরোনাম (খালি রাখলে মুছে যাবে)",
+  "xbizIntroHint": "কেউ আপনার সঙ্গে ফাঁকা চ্যাট খুললে এটি দেখা যায়",
+  "xbizIntroMessage": "ইন্ট্রোর বার্তা",
+  "xbizBot": "চ্যাটবট",
+  "xbizBotHint": "যে বট আপনার গ্রাহকদের উত্তর দেয়। নিচে যে অনুমতি দেবেন শুধু সেটুকুই করতে পারবে।",
+  "xbizBotUsername": "বটের ইউজারনেম",
+  "xbizBotReply": "আমার হয়ে উত্তর দিতে পারবে",
+  "xbizBotRead": "বার্তা পড়তে পারবে",
+  "xbizBotRemove": "চ্যাটবট সরান",
+  "groupCallShareAudio": "কম্পিউটারের শব্দও শেয়ার করুন",
+  "keepDeleted": "মুছে ফেলা বার্তা রেখে দিন",
+  "keepDeletedNote": "চ্যাট খোলা থাকাকালে কেউ বার্তা মুছলে সেটি “মুছে ফেলা” চিহ্নসহ চ্যাট ছাড়ার আগ পর্যন্ত থাকবে",
+  "msgDeletedMark": "প্রেরক মুছে ফেলেছেন",
+  "xsBuy": "স্টার কিনুন",
+  "xsTransfer": "অন্যকে দিন",
+  "xsTransferFee": "ফি: {count} ★",
+  "@xsTransferFee": {"placeholders": {"count": {"type": "int"}}},
+  "xsSell": "এই গিফট বিক্রি করুন",
+  "xsSellHint": "স্টারে দাম (০ দিলে বিক্রি বন্ধ)",
+  "xPayOpened": "পেমেন্ট পেজ ব্রাউজারে খুলেছে",
+  "xbGiveawayCreate": "গিভঅ্যাওয়ে তৈরি করুন",
+  "xbGiveawayPremiumOpt": "প্রিমিয়াম {months} মাস",
+  "xbGiveawayStarsOpt": "{count} ★ পুরস্কার",
+  "@xbGiveawayStarsOpt": {"placeholders": {"count": {"type": "int"}}},
+  "xbizIntroSticker": "ইন্ট্রো স্টিকার",
+  "xbizIntroStickerNote": "ইন্ট্রোর সাথে দেখানোর জন্য একটি স্টিকার (.webp) বেছে নিন, অথবা বাদ দিন।",
+  "xbizIntroNoSticker": "বাদ দিন",
+  "xbizIntroPick": "ফাইল বাছুন"
 }

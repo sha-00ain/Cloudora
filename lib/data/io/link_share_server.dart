@@ -4,8 +4,7 @@ import 'dart:io';
 import 'dart:math';
 
 import '../../domain/preview/share_source.dart';
-import '../../integrations/telegram/tdlib_media_streamer.dart'
-    show parseByteRange;
+import '../../integrations/telegram/tdlib_media_streamer.dart' show parseByteRange;
 import 'public_tunnel.dart';
 
 /// One file offered for download through a link.
@@ -38,12 +37,10 @@ final class SharedLink {
   String? publicUrl;
 
   bool get expired =>
-      DateTime.now().isAfter(expiresAt) ||
-      (maxDownloads > 0 && downloads >= maxDownloads);
+      DateTime.now().isAfter(expiresAt) || (maxDownloads > 0 && downloads >= maxDownloads);
 
   /// One source per link, shared by every download of this file.
-  Future<ShareSource?> _ensureSource() =>
-      _source ??= _open().catchError((Object _) => null);
+  Future<ShareSource?> _ensureSource() => _source ??= _open().catchError((Object _) => null);
 
   Future<void> _close() async {
     final f = _source;
@@ -76,13 +73,12 @@ class LinkShareServer {
 
   Future<String?> _publicBase() {
     final c = config;
-    if (c.customBase.isNotEmpty)
+    if (c.customBase.isNotEmpty) {
       return Future.value(c.customBase.replaceAll(RegExp(r'/+$'), ''));
+    }
     if (!c.internet) return Future.value(null);
     if (_tunnelBase != null) return Future.value(_tunnelBase);
-    return _tunnelStarting ??= _startTunnel().whenComplete(
-      () => _tunnelStarting = null,
-    );
+    return _tunnelStarting ??= _startTunnel().whenComplete(() => _tunnelStarting = null);
   }
 
   Future<String?> _startTunnel() async {
@@ -97,18 +93,16 @@ class LinkShareServer {
       if (url != null) {
         _tunnel = t;
         _tunnelBase = url;
-        unawaited(
-          t.dropped.first.then((_) {
-            if (identical(_tunnel, t)) {
-              _tunnel = null;
-              _tunnelBase = null;
-              for (final l in _links.values) {
-                l.publicUrl = null;
-              }
-              _changes.add(null);
+        unawaited(t.dropped.first.then((_) {
+          if (identical(_tunnel, t)) {
+            _tunnel = null;
+            _tunnelBase = null;
+            for (final l in _links.values) {
+              l.publicUrl = null;
             }
-          }),
-        );
+            _changes.add(null);
+          }
+        }));
         return url;
       }
     }
@@ -130,9 +124,7 @@ class LinkShareServer {
 
   static String newToken([Random? random]) {
     final r = random ?? Random.secure();
-    return base64Url
-        .encode([for (var i = 0; i < 18; i++) r.nextInt(256)])
-        .replaceAll('=', '');
+    return base64Url.encode([for (var i = 0; i < 18; i++) r.nextInt(256)]).replaceAll('=', '');
   }
 
   /// Creates a link for [name]; [open] is called when someone downloads.
@@ -201,10 +193,7 @@ class LinkShareServer {
     final s = await HttpServer.bind(InternetAddress.anyIPv4, config.port);
     _server = s;
     unawaited(s.forEach(_handle));
-    _sweeper = Timer.periodic(
-      const Duration(minutes: 1),
-      (_) => unawaited(_sweep()),
-    );
+    _sweeper = Timer.periodic(const Duration(minutes: 1), (_) => unawaited(_sweep()));
   }
 
   Future<void> _sweep() async {
@@ -330,8 +319,9 @@ a{display:inline-block;margin-top:12px;background:#38bdf8;color:#0f172a;text-dec
       )
       ..headers.set('cache-control', 'no-store')
       ..contentLength = end - start + 1;
-    if (range != null)
+    if (range != null) {
       out.headers.set('content-range', 'bytes $start-$end/$size');
+    }
     if (req.method == 'HEAD') {
       await out.close();
       return;

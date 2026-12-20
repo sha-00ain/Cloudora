@@ -14,12 +14,7 @@ class ExtrasException implements Exception {
 }
 
 final class QuickReply {
-  const QuickReply({
-    required this.id,
-    required this.name,
-    required this.count,
-    this.firstText = '',
-  });
+  const QuickReply({required this.id, required this.name, required this.count, this.firstText = ''});
   final int id;
   final String name;
   final int count;
@@ -57,12 +52,7 @@ final class SavedTopic {
 }
 
 final class SavedTopicMessage {
-  const SavedTopicMessage({
-    required this.id,
-    required this.text,
-    required this.date,
-    this.from = '',
-  });
+  const SavedTopicMessage({required this.id, required this.text, required this.date, this.from = ''});
   final int id;
   final String text;
   final DateTime date;
@@ -70,12 +60,7 @@ final class SavedTopicMessage {
 }
 
 final class BoostSlot {
-  const BoostSlot({
-    required this.id,
-    required this.boostedChatId,
-    this.expires,
-    this.cooldownUntil,
-  });
+  const BoostSlot({required this.id, required this.boostedChatId, this.expires, this.cooldownUntil});
   final int id;
 
   /// 0 when the slot is free.
@@ -84,8 +69,61 @@ final class BoostSlot {
   final DateTime? cooldownUntil;
 }
 
+/// A pack of Stars that can be bought with a card.
+final class StarOption {
+  const StarOption({required this.stars, required this.currency, required this.amount});
+  final int stars;
+  final String currency;
+
+  /// Smallest currency unit (cents).
+  final int amount;
+}
+
+/// A way to pay for a new giveaway.
+final class GiveawayOption {
+  const GiveawayOption({
+    required this.premium,
+    required this.currency,
+    required this.amount,
+    required this.months,
+    required this.stars,
+    required this.winnerChoices,
+  });
+
+  /// True: Telegram Premium for each winner; false: Stars shared by winners.
+  final bool premium;
+  final String currency;
+  final int amount;
+  final int months;
+  final int stars;
+
+  /// Allowed winner counts (one value for a Premium option).
+  final List<int> winnerChoices;
+}
+
+/// A giveaway that was already paid for and can be started.
+final class PrepaidGiveaway {
+  const PrepaidGiveaway({
+    required this.id,
+    required this.winners,
+    required this.months,
+    required this.stars,
+    required this.boosts,
+  });
+  final int id;
+  final int winners;
+
+  /// Premium months per winner (0 for a Stars giveaway).
+  final int months;
+
+  /// Stars shared by the winners (0 for a Premium giveaway).
+  final int stars;
+  final int boosts;
+}
+
 final class BoostStatus {
   const BoostStatus({
+    this.prepaid = const [],
     required this.level,
     required this.boosts,
     required this.currentLevelBoosts,
@@ -95,6 +133,7 @@ final class BoostStatus {
     required this.premiumPercent,
     required this.myBoostSlots,
   });
+  final List<PrepaidGiveaway> prepaid;
   final int level;
   final int boosts;
   final int currentLevelBoosts;
@@ -117,13 +156,7 @@ final class Booster {
 }
 
 final class StarTransactionInfo {
-  const StarTransactionInfo({
-    required this.id,
-    required this.stars,
-    required this.date,
-    required this.refund,
-    this.kind = '',
-  });
+  const StarTransactionInfo({required this.id, required this.stars, required this.date, required this.refund, this.kind = ''});
   final String id;
 
   /// Negative when Stars were spent.
@@ -134,24 +167,14 @@ final class StarTransactionInfo {
 }
 
 final class StarsOverview {
-  const StarsOverview({
-    required this.balance,
-    required this.transactions,
-    this.nextOffset = '',
-  });
+  const StarsOverview({required this.balance, required this.transactions, this.nextOffset = ''});
   final int balance;
   final List<StarTransactionInfo> transactions;
   final String nextOffset;
 }
 
 final class GiftOption {
-  const GiftOption({
-    required this.id,
-    required this.stars,
-    required this.emoji,
-    required this.limited,
-    required this.soldOut,
-  });
+  const GiftOption({required this.id, required this.stars, required this.emoji, required this.limited, required this.soldOut});
   final int id;
   final int stars;
   final String emoji;
@@ -167,7 +190,25 @@ final class ReceivedGiftInfo {
     required this.stars,
     required this.date,
     required this.upgraded,
+    this.canUpgrade = false,
+    this.upgradeStars = 0,
+    this.upgradePrepaid = false,
+    this.canTransfer = false,
+    this.transferStars = 0,
+    this.forSale = 0,
   });
+
+  /// May be given to someone else; [transferStars] is the fee (0 = free).
+  final bool canTransfer;
+  final int transferStars;
+
+  /// Current resale price in Stars (0: not for sale).
+  final int forSale;
+  final bool canUpgrade;
+
+  /// Stars an upgrade costs (0 when the sender prepaid it).
+  final int upgradeStars;
+  final bool upgradePrepaid;
   final String id;
   final String from;
   final String text;
@@ -211,8 +252,36 @@ final class BusinessAutoReply {
   final DateTime? customEnd;
 }
 
+/// The "intro" shown when someone opens an empty chat with the business.
+final class BusinessIntro {
+  const BusinessIntro({required this.title, required this.message, this.stickerPath});
+
+  /// A local .webp/.tgs sticker file to send with the intro; null keeps none.
+  final String? stickerPath;
+  final String title;
+  final String message;
+}
+
+/// A chatbot that answers customers for the business.
+final class BusinessBot {
+  const BusinessBot({
+    required this.userId,
+    required this.name,
+    required this.audience,
+    required this.canReply,
+    required this.canRead,
+  });
+  final int userId;
+  final String name;
+  final BusinessAudience audience;
+  final bool canReply;
+  final bool canRead;
+}
+
 final class BusinessSettings {
   const BusinessSettings({
+    this.intro,
+    this.bot,
     this.timeZoneId = '',
     this.hours = const [],
     this.address = '',
@@ -220,6 +289,8 @@ final class BusinessSettings {
     this.away,
     this.chatLinks = const [],
   });
+  final BusinessIntro? intro;
+  final BusinessBot? bot;
   final String timeZoneId;
   final List<OpenInterval> hours;
   final String address;
@@ -254,10 +325,7 @@ abstract interface class TelegramExtrasGateway {
 
   // ---- Saved Messages topics
   Future<List<SavedTopic>> savedTopics();
-  Future<List<SavedTopicMessage>> savedTopicHistory(
-    int topicId, {
-    int fromMessageId = 0,
-  });
+  Future<List<SavedTopicMessage>> savedTopicHistory(int topicId, {int fromMessageId = 0});
   Future<void> pinSavedTopic(int topicId, bool pinned);
   Future<void> deleteSavedTopic(int topicId);
 
@@ -265,17 +333,50 @@ abstract interface class TelegramExtrasGateway {
   Future<BoostStatus> boostStatus(int chatId);
   Future<List<BoostSlot>> boostSlots();
   Future<void> boostChat(int chatId, List<int> slotIds);
+
+  /// Starts a giveaway that was already paid for (admins only).
+  Future<void> launchGiveaway(
+    int chatId,
+    PrepaidGiveaway giveaway, {
+    required DateTime winnersDate,
+    bool onlyNewMembers = false,
+    bool publicWinners = true,
+    String prize = '',
+  });
   Future<List<Booster>> boosters(int chatId);
 
   // ---- Stars and gifts
   Future<StarsOverview> stars({String offset = ''});
   Future<List<GiftOption>> gifts();
-  Future<void> sendGift(
-    int giftId,
-    int userId, {
-    String text = '',
-    bool private = false,
+  Future<void> sendGift(int giftId, int userId, {String text = '', bool private = false});
+
+  /// Card-payable Star packs. Payment happens on Telegram's payment page.
+  Future<List<StarOption>> starOptions();
+
+  /// A web payment page for the pack (opened outside the app).
+  Future<String> buyStarsUrl(StarOption option);
+
+  Future<List<GiveawayOption>> giveawayOptions(int chatId);
+
+  /// A web payment page that creates the giveaway once paid.
+  Future<String> createGiveawayUrl(
+    int chatId,
+    GiveawayOption option,
+    int winners, {
+    required DateTime winnersDate,
+    bool onlyNewMembers = false,
+    bool publicWinners = true,
+    String prize = '',
   });
+
+  /// Gives a received gift to the user with this public username (may cost Stars).
+  Future<void> transferGift(ReceivedGiftInfo gift, String username);
+
+  /// Puts a unique gift up for sale; 0 takes it off sale.
+  Future<void> setGiftPrice(ReceivedGiftInfo gift, int stars);
+
+  /// Upgrades a received gift to a unique one (costs [ReceivedGiftInfo.upgradeStars]).
+  Future<void> upgradeGift(ReceivedGiftInfo gift, {bool keepDetails = true});
   Future<List<ReceivedGiftInfo>> receivedGifts();
 
   // ---- Business
@@ -285,6 +386,16 @@ abstract interface class TelegramExtrasGateway {
   Future<void> setBusinessAddress(String address);
   Future<void> setBusinessGreeting(BusinessAutoReply? greeting);
   Future<void> setBusinessAway(BusinessAutoReply? away);
+  Future<void> setBusinessIntro(BusinessIntro? intro);
+
+  /// Connects the chatbot with this public username (null removes it).
+  Future<void> setBusinessBot({
+    required String username,
+    required BusinessAudience audience,
+    required bool canReply,
+    required bool canRead,
+  });
+  Future<void> removeBusinessBot(int botUserId);
 
   // ---- live streams
   Future<RtmpInfo> rtmpInfo(int chatId);

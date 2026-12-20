@@ -9,15 +9,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _Fake implements TelegramExtrasGateway {
-  final replies = <QuickReply>[
-    const QuickReply(id: 1, name: 'hello', count: 1, firstText: 'Hi there'),
-  ];
+  final replies = <QuickReply>[const QuickReply(id: 1, name: 'hello', count: 1, firstText: 'Hi there')];
   final log = <String>[];
   bool fail = false;
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      throw UnimplementedError('${invocation.memberName}');
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('${invocation.memberName}');
 
   @override
   Future<List<QuickReply>> quickReplies() async {
@@ -33,22 +30,8 @@ class _Fake implements TelegramExtrasGateway {
 
   @override
   Future<List<SavedTopic>> savedTopics() async => [
-    SavedTopic(
-      id: 1,
-      kind: SavedTopicKind.myNotes,
-      title: '',
-      pinned: true,
-      lastText: 'note',
-      date: DateTime(2026),
-    ),
-    SavedTopic(
-      id: 2,
-      kind: SavedTopicKind.fromChat,
-      title: 'Ann',
-      pinned: false,
-      lastText: 'x',
-      date: DateTime(2026),
-    ),
+    SavedTopic(id: 1, kind: SavedTopicKind.myNotes, title: '', pinned: true, lastText: 'note', date: DateTime(2026)),
+    SavedTopic(id: 2, kind: SavedTopicKind.fromChat, title: 'Ann', pinned: false, lastText: 'x', date: DateTime(2026)),
   ];
 
   @override
@@ -61,28 +44,47 @@ class _Fake implements TelegramExtrasGateway {
     premiumMembers: 3,
     premiumPercent: 10,
     myBoostSlots: [],
+    prepaid: [PrepaidGiveaway(id: 9, winners: 5, months: 3, stars: 0, boosts: 10)],
   );
 
   @override
-  Future<List<BoostSlot>> boostSlots() async => const [
-    BoostSlot(id: 1, boostedChatId: 0),
+  Future<void> launchGiveaway(
+    int chatId,
+    PrepaidGiveaway giveaway, {
+    required DateTime winnersDate,
+    bool onlyNewMembers = false,
+    bool publicWinners = true,
+    String prize = '',
+  }) async => log.add('giveaway:${giveaway.id}:$onlyNewMembers');
+
+  @override
+  Future<List<BoostSlot>> boostSlots() async => const [BoostSlot(id: 1, boostedChatId: 0)];
+
+  @override
+  Future<List<Booster>> boosters(int chatId) async => const [Booster(name: 'Zed', count: 1)];
+
+  @override
+  Future<void> boostChat(int chatId, List<int> slotIds) async => log.add('boost:$chatId:$slotIds');
+
+  @override
+  Future<StarsOverview> stars({String offset = ''}) async => const StarsOverview(balance: 150, transactions: []);
+
+  @override
+  Future<List<ReceivedGiftInfo>> receivedGifts() async => [
+    ReceivedGiftInfo(
+      id: 'r1',
+      from: 'Ann',
+      text: '',
+      stars: 10,
+      date: DateTime(2026),
+      upgraded: false,
+      canUpgrade: true,
+      upgradeStars: 30,
+    ),
   ];
 
   @override
-  Future<List<Booster>> boosters(int chatId) async => const [
-    Booster(name: 'Zed', count: 1),
-  ];
-
-  @override
-  Future<void> boostChat(int chatId, List<int> slotIds) async =>
-      log.add('boost:$chatId:$slotIds');
-
-  @override
-  Future<StarsOverview> stars({String offset = ''}) async =>
-      const StarsOverview(balance: 150, transactions: []);
-
-  @override
-  Future<List<ReceivedGiftInfo>> receivedGifts() async => const [];
+  Future<void> upgradeGift(ReceivedGiftInfo gift, {bool keepDetails = true}) async => log.add('upgrade:${gift.id}');
 
   @override
   Future<List<GiftOption>> gifts() async => const [
@@ -90,16 +92,11 @@ class _Fake implements TelegramExtrasGateway {
   ];
 
   @override
-  Future<void> sendGift(
-    int giftId,
-    int userId, {
-    String text = '',
-    bool private = false,
-  }) async => log.add('gift:$giftId:$userId');
+  Future<void> sendGift(int giftId, int userId, {String text = '', bool private = false}) async =>
+      log.add('gift:$giftId:$userId');
 
   @override
-  Future<RtmpInfo> rtmpInfo(int chatId) async =>
-      const RtmpInfo(url: 'rtmps://x/s/', key: 'secret-key');
+  Future<RtmpInfo> rtmpInfo(int chatId) async => const RtmpInfo(url: 'rtmps://x/s/', key: 'secret-key');
 }
 
 Widget _app(Widget home) => MaterialApp(
@@ -109,9 +106,7 @@ Widget _app(Widget home) => MaterialApp(
 );
 
 void main() {
-  testWidgets('quick replies are listed and a new one is created', (
-    tester,
-  ) async {
+  testWidgets('quick replies are listed and a new one is created', (tester) async {
     final g = _Fake();
     await tester.pumpWidget(_app(QuickRepliesPage(gateway: g)));
     await tester.pumpAndSettle();
@@ -146,16 +141,12 @@ void main() {
     expect(find.text('Ann'), findsOneWidget);
   });
 
-  testWidgets('boost page shows the level and boosts with a free slot', (
-    tester,
-  ) async {
+  testWidgets('boost page shows the level and boosts with a free slot', (tester) async {
     final g = _Fake();
     tester.view.physicalSize = const Size(900, 1800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      _app(BoostPage(gateway: g, chatId: 4, title: 'Chan')),
-    );
+    await tester.pumpWidget(_app(BoostPage(gateway: g, chatId: 4, title: 'Chan')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('boost-level')), findsOneWidget);
     await tester.tap(find.byKey(const Key('boost-now')));
@@ -171,9 +162,7 @@ void main() {
 
   testWidgets('a gift is sent to the chosen user', (tester) async {
     final g = _Fake();
-    await tester.pumpWidget(
-      _app(GiftShopPage(gateway: g, userId: 5, userName: 'Ann')),
-    );
+    await tester.pumpWidget(_app(GiftShopPage(gateway: g, userId: 5, userName: 'Ann')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('gift-option-9')));
     await tester.pumpAndSettle();
@@ -187,10 +176,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         Builder(
-          builder: (context) => TextButton(
-            onPressed: () => showRtmpInfo(context, g, 1),
-            child: const Text('go'),
-          ),
+          builder: (context) => TextButton(onPressed: () => showRtmpInfo(context, g, 1), child: const Text('go')),
         ),
       ),
     );
@@ -201,5 +187,33 @@ void main() {
     await tester.tap(find.byIcon(Icons.visibility));
     await tester.pump();
     expect(find.text('secret-key'), findsOneWidget);
+  });
+
+  testWidgets('a prepaid giveaway can be started', (tester) async {
+    final g = _Fake();
+    tester.view.physicalSize = const Size(900, 2200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_app(BoostPage(gateway: g, chatId: 4, title: 'Chan')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('giveaway-start-9')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('giveaway-ok')));
+    await tester.pumpAndSettle();
+    expect(g.log, ['giveaway:9:false']);
+  });
+
+  testWidgets('a received gift can be upgraded after confirming', (tester) async {
+    final g = _Fake();
+    tester.view.physicalSize = const Size(900, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_app(StarsPage(gateway: g)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('gift-upgrade-r1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('gift-upgrade-ok')));
+    await tester.pumpAndSettle();
+    expect(g.log, ['upgrade:r1']);
   });
 }

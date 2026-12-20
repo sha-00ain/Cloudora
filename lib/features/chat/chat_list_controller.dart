@@ -13,22 +13,14 @@ enum ChatListStatus { loading, ready, error }
 /// folders per account; these have no limit and are not synced. Ids are
 /// negative so they never clash with Telegram's folder ids.
 final class LocalChatFolder {
-  const LocalChatFolder({
-    required this.id,
-    required this.title,
-    required this.chatIds,
-  });
+  const LocalChatFolder({required this.id, required this.title, required this.chatIds});
 
   final int id;
   final String title;
   final List<int> chatIds;
 
   LocalChatFolder copyWith({String? title, List<int>? chatIds}) =>
-      LocalChatFolder(
-        id: id,
-        title: title ?? this.title,
-        chatIds: chatIds ?? this.chatIds,
-      );
+      LocalChatFolder(id: id, title: title ?? this.title, chatIds: chatIds ?? this.chatIds);
 
   Map<String, Object?> toJson() => {'id': id, 'title': title, 'chats': chatIds};
 
@@ -39,10 +31,7 @@ final class LocalChatFolder {
       if (j is! List) return const [];
       return [
         for (final e in j)
-          if (e is Map &&
-              e['id'] is int &&
-              (e['id'] as int) < 0 &&
-              e['title'] is String)
+          if (e is Map && e['id'] is int && (e['id'] as int) < 0 && e['title'] is String)
             LocalChatFolder(
               id: e['id'] as int,
               title: e['title'] as String,
@@ -105,8 +94,9 @@ class ChatListController extends ChangeNotifier {
 
   void _saveLocalFolders() {
     onLocalFoldersChanged?.call(LocalChatFolder.encode(localFolders));
-    if (selectedFolderId != null && selectedFolderId! < 0)
+    if (selectedFolderId != null && selectedFolderId! < 0) {
       _folderChats = _localChats(selectedFolderId!);
+    }
     _changed();
   }
 
@@ -123,26 +113,18 @@ class ChatListController extends ChangeNotifier {
   int createLocalFolder(String title, List<int> chatIds) {
     final lowest = localFolders.fold<int>(0, (m, f) => f.id < m ? f.id : m);
     final id = lowest - 1;
-    localFolders = [
-      ...localFolders,
-      LocalChatFolder(id: id, title: title, chatIds: chatIds),
-    ];
+    localFolders = [...localFolders, LocalChatFolder(id: id, title: title, chatIds: chatIds)];
     _saveLocalFolders();
     return id;
   }
 
   void renameLocalFolder(int id, String title) {
-    localFolders = [
-      for (final f in localFolders) f.id == id ? f.copyWith(title: title) : f,
-    ];
+    localFolders = [for (final f in localFolders) f.id == id ? f.copyWith(title: title) : f];
     _saveLocalFolders();
   }
 
   void deleteLocalFolder(int id) {
-    localFolders = [
-      for (final f in localFolders)
-        if (f.id != id) f,
-    ];
+    localFolders = [for (final f in localFolders) if (f.id != id) f];
     if (selectedFolderId == id) {
       selectedFolderId = null;
       _folderChats = const [];
@@ -157,17 +139,13 @@ class ChatListController extends ChangeNotifier {
           f.copyWith(
             chatIds: included
                 ? {...f.chatIds, chatId}.toList()
-                : [
-                    for (final c in f.chatIds)
-                      if (c != chatId) c,
-                  ],
+                : [for (final c in f.chatIds) if (c != chatId) c],
           )
         else
           f,
     ];
     _saveLocalFolders();
   }
-
   ChatListStatus folderStatus = ChatListStatus.ready;
   List<ChatSummary> _folderChats = const [];
 
@@ -180,8 +158,7 @@ class ChatListController extends ChangeNotifier {
     final q = query.trim().toLowerCase();
     final list = [
       for (final c in _byId.values)
-        if (!_concealed(c.id) &&
-            (q.isEmpty || c.title.toLowerCase().contains(q)))
+        if (!_concealed(c.id) && (q.isEmpty || c.title.toLowerCase().contains(q)))
           c,
     ];
     if (selectedFolderId != null) {
@@ -380,10 +357,7 @@ class ChatListController extends ChangeNotifier {
     }
   }
 
-  Future<bool> clearHistory(
-    ChatSummary chat, {
-    bool forEveryone = false,
-  }) async {
+  Future<bool> clearHistory(ChatSummary chat, {bool forEveryone = false}) async {
     try {
       await gateway.clearHistory(chat.id, forEveryone: forEveryone);
       return true;

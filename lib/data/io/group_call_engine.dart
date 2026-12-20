@@ -26,7 +26,8 @@ final class GroupJoinPayload {
 }
 
 /// What a session is for: voice only, voice + camera, or screen sharing.
-enum GroupMode { audio, video, screen }
+/// [screenAudio]: a screen share that also carries the computer's sound (Windows).
+enum GroupMode { audio, video, screen, screenAudio }
 
 /// A decoded picture of one participant's video ([endpoint] from Telegram).
 final class GroupFrame {
@@ -61,6 +62,13 @@ final class GroupVideoChannel {
   };
 }
 
+/// A top-level window that can be shared (Windows).
+class ShareWindow {
+  const ShareWindow(this.id, this.title);
+  final int id;
+  final String title;
+}
+
 /// One running voice chat inside the media engine.
 abstract interface class GroupSession {
   Stream<bool> get connected;
@@ -74,16 +82,17 @@ abstract interface class GroupSession {
   void pushCamera(CameraFrame frame);
 
   /// Screen sharing session: one 32-bit frame (bgra: bytes B,G,R,A).
-  void pushScreen(
-    Uint8List data,
-    int stride,
-    int width,
-    int height, {
-    bool bgra = false,
-  });
+  void pushScreen(Uint8List data, int stride, int width, int height, {bool bgra = false});
 
   /// Windows: let the engine grab the main monitor itself. False elsewhere.
-  bool grabScreen();
+  bool grabScreen({int window = 0});
+
+  /// Windows: the engine captures the camera itself. False when no camera.
+  bool grabCamera();
+  void stopGrabCamera();
+
+  /// Windows: newest self-view picture, BGRA; null when there is no new one.
+  RemoteFrame? previewFrame();
 
   /// The remote video streams to receive (replaces the previous list).
   void setVideoChannels(List<GroupVideoChannel> channels);
@@ -105,6 +114,9 @@ abstract interface class GroupSession {
 abstract interface class GroupCallEngine {
   bool get available;
   Future<GroupSession> start({GroupMode mode = GroupMode.video});
+
+  /// Windows: windows that can be shared instead of the whole screen.
+  List<ShareWindow> shareWindows();
 }
 
 class NoGroupCallEngine implements GroupCallEngine {
@@ -114,34 +126,32 @@ class NoGroupCallEngine implements GroupCallEngine {
   @override
   Future<GroupSession> start({GroupMode mode = GroupMode.video}) =>
       Future.error(StateError('no group call engine'));
+  @override
+  List<ShareWindow> shareWindows() => const [];
 }
 
 typedef _StateCbC = Void Function(Int64, Int32);
 typedef _LevelCbC = Void Function(Int64, Uint32, Float, Int32);
 typedef _JoinCbC = Void Function(Int64, Uint32, Pointer<Uint8>, Int32);
-typedef _FrameCbC =
-    Void Function(Int64, Pointer<Utf8>, Int32, Int32, Pointer<Uint8>);
-typedef _StartC =
-    Pointer<Void> Function(
-      Pointer<NativeFunction<_StateCbC>>,
-      Pointer<NativeFunction<_LevelCbC>>,
-      Int64,
-      Int32,
-      Pointer<Utf8>,
-      Int32,
-    );
-typedef _StartD =
-    Pointer<Void> Function(
-      Pointer<NativeFunction<_StateCbC>>,
-      Pointer<NativeFunction<_LevelCbC>>,
-      int,
-      int,
-      Pointer<Utf8>,
-      int,
-    );
+typedef _FrameCbC = Void Function(Int64, Pointer<Utf8>, Int32, Int32, Pointer<Uint8>);
+typedef _StartC = Pointer<Void> Function(
+  Pointer<NativeFunction<_StateCbC>>,
+  Pointer<NativeFunction<_LevelCbC>>,
+  Int64,
+  Int32,
+  Pointer<Utf8>,
+  Int32,
+);
+typedef _StartD = Pointer<Void> Function(
+  Pointer<NativeFunction<_StateCbC>>,
+  Pointer<NativeFunction<_LevelCbC>>,
+  int,
+  int,
+  Pointer<Utf8>,
+  int,
+);
 
-String get _libraryName =>
-    Platform.isWindows ? 'cloudora_calls.dll' : 'libcloudora_calls.so';
+String get _libraryName => Platform.isWindows ? 'cloudora_calls.dll' : 'libcloudora_calls.so';
 
 /// `cloudora_calls` over FFI (same library as the one-to-one calls).
 class NativeGroupCallEngine implements GroupCallEngine {
@@ -165,6 +175,30 @@ class NativeGroupCallEngine implements GroupCallEngine {
   }
 
   @override
+  List<ShareWindow> shareWindows() {
+    if (!Platform.isWindows) return const [];
+    const capacity = 64 * 1024;
+    final buffer = calloc<Uint8>(capacity);
+    try {
+      final n = _lib.lookupFunction<Int32 Function(Pointer<Uint8>, Int32), int Function(Pointer<Uint8>, int)>(
+        'cg_window_list',
+      )(buffer, capacity);
+      if (n <= 0) return const [];
+      final list = jsonDecode(utf8.decode(buffer.asTypedList(n), allowMalformed: true));
+      return [
+        if (list is List)
+          for (final w in list)
+            if (w is Map && w['id'] is int && w['title'] is String)
+              ShareWindow(w['id'] as int, w['title'] as String),
+      ];
+    } on Object {
+      return const [];
+    } finally {
+      calloc.free(buffer);
+    }
+  }
+
+  @override
   Future<GroupSession> start({GroupMode mode = GroupMode.video}) async {
     final start = _lib.lookupFunction<_StartC, _StartD>('cg_start');
     final connected = StreamController<bool>.broadcast();
@@ -172,33 +206,23 @@ class NativeGroupCallEngine implements GroupCallEngine {
     final stateCb = NativeCallable<_StateCbC>.listener((int user, int state) {
       if (!connected.isClosed) connected.add(state != 0);
     });
-    final levelCb = NativeCallable<_LevelCbC>.listener((
-      int user,
-      int ssrc,
-      double level,
-      int speaking,
-    ) {
+    final levelCb = NativeCallable<_LevelCbC>.listener((int user, int ssrc, double level, int speaking) {
       if (!levels.isClosed) levels.add(GroupLevel(ssrc, level, speaking != 0));
     });
     final frames = StreamController<GroupFrame>.broadcast();
     final free = _lib
         .lookup<NativeFunction<Void Function(Pointer<Void>)>>('cc_free')
         .asFunction<void Function(Pointer<Void>)>();
-    final frameCb = NativeCallable<_FrameCbC>.listener((
-      int user,
-      Pointer<Utf8> endpoint,
-      int w,
-      int h,
-      Pointer<Uint8> rgba,
-    ) {
+    final frameCb = NativeCallable<_FrameCbC>.listener((int user, Pointer<Utf8> endpoint, int w, int h, Pointer<Uint8> rgba) {
       // `endpoint` is only valid during the native call, but listener
       // callables run later: the engine therefore copies it (see cg_frame).
       final name = endpoint.toDartString();
       final bytes = Uint8List.fromList(rgba.asTypedList(w * h * 4));
       free(rgba.cast<Void>());
       free(endpoint.cast<Void>());
-      if (!frames.isClosed)
+      if (!frames.isClosed) {
         frames.add(GroupFrame(name, RemoteFrame(w, h, bytes)));
+      }
     });
     final error = calloc<Uint8>(256).cast<Utf8>();
     try {
@@ -206,7 +230,12 @@ class NativeGroupCallEngine implements GroupCallEngine {
         stateCb.nativeFunction,
         levelCb.nativeFunction,
         0,
-        mode == GroupMode.audio ? 0 : (mode == GroupMode.video ? 1 : 2),
+        switch (mode) {
+          GroupMode.audio => 0,
+          GroupMode.video => 1,
+          GroupMode.screen => 2,
+          GroupMode.screenAudio => 3,
+        },
         error,
         256,
       );
@@ -224,16 +253,7 @@ class NativeGroupCallEngine implements GroupCallEngine {
         Void Function(Pointer<Void>, Pointer<NativeFunction<_FrameCbC>>),
         void Function(Pointer<Void>, Pointer<NativeFunction<_FrameCbC>>)
       >('cg_set_frame_callback')(handle, frameCb.nativeFunction);
-      return _NativeGroupSession(
-        _lib,
-        handle,
-        connected,
-        levels,
-        frames,
-        stateCb,
-        levelCb,
-        frameCb,
-      );
+      return _NativeGroupSession(_lib, handle, connected, levels, frames, stateCb, levelCb, frameCb);
     } finally {
       calloc.free(error);
     }
@@ -268,10 +288,9 @@ class _NativeGroupSession implements GroupSession {
   @override
   void setCameraEnabled(bool on) {
     if (_stopped) return;
-    _lib.lookupFunction<
-      Void Function(Pointer<Void>, Int32),
-      void Function(Pointer<Void>, int)
-    >('cg_camera_enable')(_handle, on ? 1 : 0);
+    _lib.lookupFunction<Void Function(Pointer<Void>, Int32), void Function(Pointer<Void>, int)>(
+      'cg_camera_enable',
+    )(_handle, on ? 1 : 0);
   }
 
   @override
@@ -285,45 +304,9 @@ class _NativeGroupSession implements GroupSession {
       u.asTypedList(f.u.length).setAll(0, f.u);
       v.asTypedList(f.v.length).setAll(0, f.v);
       _lib.lookupFunction<
-        Void Function(
-          Pointer<Void>,
-          Pointer<Uint8>,
-          Int32,
-          Pointer<Uint8>,
-          Int32,
-          Pointer<Uint8>,
-          Int32,
-          Int32,
-          Int32,
-          Int32,
-          Int32,
-        ),
-        void Function(
-          Pointer<Void>,
-          Pointer<Uint8>,
-          int,
-          Pointer<Uint8>,
-          int,
-          Pointer<Uint8>,
-          int,
-          int,
-          int,
-          int,
-          int,
-        )
-      >('cg_camera_push')(
-        _handle,
-        y,
-        f.yStride,
-        u,
-        f.uStride,
-        v,
-        f.vStride,
-        f.uvPixelStride,
-        f.width,
-        f.height,
-        f.rotation,
-      );
+        Void Function(Pointer<Void>, Pointer<Uint8>, Int32, Pointer<Uint8>, Int32, Pointer<Uint8>, Int32, Int32, Int32, Int32, Int32),
+        void Function(Pointer<Void>, Pointer<Uint8>, int, Pointer<Uint8>, int, Pointer<Uint8>, int, int, int, int, int)
+      >('cg_camera_push')(_handle, y, f.yStride, u, f.uStride, v, f.vStride, f.uvPixelStride, f.width, f.height, f.rotation);
     } on Object {
       // A dropped frame is harmless.
     } finally {
@@ -334,26 +317,13 @@ class _NativeGroupSession implements GroupSession {
   }
 
   @override
-  void pushScreen(
-    Uint8List data,
-    int stride,
-    int width,
-    int height, {
-    bool bgra = false,
-  }) {
+  void pushScreen(Uint8List data, int stride, int width, int height, {bool bgra = false}) {
     if (_stopped) return;
     final buffer = calloc<Uint8>(data.length);
     try {
       buffer.asTypedList(data.length).setAll(0, data);
       _lib.lookupFunction<
-        Void Function(
-          Pointer<Void>,
-          Pointer<Uint8>,
-          Int32,
-          Int32,
-          Int32,
-          Int32,
-        ),
+        Void Function(Pointer<Void>, Pointer<Uint8>, Int32, Int32, Int32, Int32),
         void Function(Pointer<Void>, Pointer<Uint8>, int, int, int, int)
       >('cg_screen_push')(_handle, buffer, stride, width, height, bgra ? 0 : 1);
     } on Object {
@@ -364,21 +334,58 @@ class _NativeGroupSession implements GroupSession {
   }
 
   @override
-  bool grabScreen() {
+  bool grabScreen({int window = 0}) {
     if (_stopped || !Platform.isWindows) return false;
-    return _lib.lookupFunction<
-          Int32 Function(Pointer<Void>),
-          int Function(Pointer<Void>)
-        >('cg_screen_grab_start')(_handle) !=
+    return _lib.lookupFunction<Int32 Function(Pointer<Void>, Int64), int Function(Pointer<Void>, int)>(
+          'cg_screen_grab_start',
+        )(_handle, window) !=
         0;
+  }
+
+  @override
+  bool grabCamera() {
+    if (_stopped || !Platform.isWindows) return false;
+    return _lib.lookupFunction<Int32 Function(Pointer<Void>), int Function(Pointer<Void>)>(
+          'cg_camera_grab_start',
+        )(_handle) !=
+        0;
+  }
+
+  @override
+  RemoteFrame? previewFrame() {
+    if (_stopped || !Platform.isWindows) return null;
+    const capacity = 320 * 240 * 4 * 2;
+    final buffer = calloc<Uint8>(capacity);
+    final w = calloc<Int32>();
+    final h = calloc<Int32>();
+    try {
+      final ok = _lib.lookupFunction<
+        Int32 Function(Pointer<Void>, Pointer<Uint8>, Int32, Pointer<Int32>, Pointer<Int32>),
+        int Function(Pointer<Void>, Pointer<Uint8>, int, Pointer<Int32>, Pointer<Int32>)
+      >('cg_camera_preview')(_handle, buffer, capacity, w, h);
+      if (ok == 0 || w.value <= 0 || h.value <= 0) return null;
+      return RemoteFrame(w.value, h.value, Uint8List.fromList(buffer.asTypedList(w.value * h.value * 4)));
+    } on Object {
+      return null;
+    } finally {
+      calloc.free(buffer);
+      calloc.free(w);
+      calloc.free(h);
+    }
+  }
+
+  @override
+  void stopGrabCamera() {
+    if (_stopped || !Platform.isWindows) return;
+    _lib.lookupFunction<Void Function(Pointer<Void>), void Function(Pointer<Void>)>(
+      'cg_camera_grab_stop',
+    )(_handle);
   }
 
   @override
   void setVideoChannels(List<GroupVideoChannel> channels) {
     if (_stopped) return;
-    final text = jsonEncode([
-      for (final c in channels) c.toJson(),
-    ]).toNativeUtf8();
+    final text = jsonEncode([for (final c in channels) c.toJson()]).toNativeUtf8();
     try {
       _lib.lookupFunction<
         Void Function(Pointer<Void>, Pointer<Utf8>),
@@ -402,12 +409,7 @@ class _NativeGroupSession implements GroupSession {
         .lookup<NativeFunction<Void Function(Pointer<Void>)>>('cc_free')
         .asFunction<void Function(Pointer<Void>)>();
     late NativeCallable<_JoinCbC> joinCb;
-    joinCb = NativeCallable<_JoinCbC>.listener((
-      int user,
-      int ssrc,
-      Pointer<Uint8> json,
-      int length,
-    ) {
+    joinCb = NativeCallable<_JoinCbC>.listener((int user, int ssrc, Pointer<Uint8> json, int length) {
       final text = utf8.decode(json.asTypedList(length), allowMalformed: true);
       free(json.cast<Void>());
       if (!done.isCompleted) done.complete(GroupJoinPayload(ssrc, text));
@@ -437,28 +439,25 @@ class _NativeGroupSession implements GroupSession {
   @override
   void setMuted(bool muted) {
     if (_stopped) return;
-    _lib.lookupFunction<
-      Void Function(Pointer<Void>, Int32),
-      void Function(Pointer<Void>, int)
-    >('cg_set_muted')(_handle, muted ? 1 : 0);
+    _lib.lookupFunction<Void Function(Pointer<Void>, Int32), void Function(Pointer<Void>, int)>(
+      'cg_set_muted',
+    )(_handle, muted ? 1 : 0);
   }
 
   @override
   void removeSsrc(int ssrc) {
     if (_stopped) return;
-    _lib.lookupFunction<
-      Void Function(Pointer<Void>, Uint32),
-      void Function(Pointer<Void>, int)
-    >('cg_remove_ssrc')(_handle, ssrc);
+    _lib.lookupFunction<Void Function(Pointer<Void>, Uint32), void Function(Pointer<Void>, int)>(
+      'cg_remove_ssrc',
+    )(_handle, ssrc);
   }
 
   @override
   void setVolume(int ssrc, double volume) {
     if (_stopped) return;
-    _lib.lookupFunction<
-      Void Function(Pointer<Void>, Uint32, Double),
-      void Function(Pointer<Void>, int, double)
-    >('cg_set_volume')(_handle, ssrc, volume);
+    _lib.lookupFunction<Void Function(Pointer<Void>, Uint32, Double), void Function(Pointer<Void>, int, double)>(
+      'cg_set_volume',
+    )(_handle, ssrc, volume);
   }
 
   @override
@@ -469,10 +468,9 @@ class _NativeGroupSession implements GroupSession {
     final name = _libraryName;
     await Isolate.run(() {
       final lib = DynamicLibrary.open(name);
-      lib.lookupFunction<
-        Void Function(Pointer<Void>),
-        void Function(Pointer<Void>)
-      >('cg_stop')(Pointer<Void>.fromAddress(address));
+      lib.lookupFunction<Void Function(Pointer<Void>), void Function(Pointer<Void>)>('cg_stop')(
+        Pointer<Void>.fromAddress(address),
+      );
     });
     _stateCb.close();
     _levelCb.close();
