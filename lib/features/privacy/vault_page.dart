@@ -72,15 +72,8 @@ class _PinCheckState extends State<_PinCheck> {
         onSubmitted: (_) => _submit(),
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: Text(l.cancel),
-        ),
-        FilledButton(
-          key: const Key('vault-pin-ok'),
-          onPressed: _submit,
-          child: Text(l.vaultOpen),
-        ),
+        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.cancel)),
+        FilledButton(key: const Key('vault-pin-ok'), onPressed: _submit, child: Text(l.vaultOpen)),
       ],
     );
   }
@@ -102,10 +95,7 @@ class VaultPage extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(bottom: Gaps.md),
-            child: Text(
-              l.vaultIntro,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
+            child: Text(l.vaultIntro, style: Theme.of(context).textTheme.bodyMedium),
           ),
           SettingsGroup(
             title: l.vaultTitle,
@@ -117,9 +107,7 @@ class VaultPage extends StatelessWidget {
                 title: l.vaultDriveTitle,
                 subtitle: l.vaultCount(scope.settings.vaultDrive.length),
                 onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const _DriveVaultPage(),
-                  ),
+                  MaterialPageRoute<void>(builder: (_) => const _DriveVaultPage()),
                 ),
               ),
               if (scope.mediaScanner != null)
@@ -130,9 +118,7 @@ class VaultPage extends StatelessWidget {
                   title: l.vaultGalleryTitle,
                   subtitle: l.vaultCount(scope.settings.vaultGallery.length),
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const _GalleryVaultPage(),
-                    ),
+                    MaterialPageRoute<void>(builder: (_) => const _GalleryVaultPage()),
                   ),
                 ),
             ],
@@ -199,11 +185,7 @@ class _DriveVaultPageState extends State<_DriveVaultPage> {
                   ListTile(
                     key: Key('vault-file-${f.id}'),
                     leading: const Icon(Icons.insert_drive_file_outlined),
-                    title: Text(
-                      f.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    title: Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                     trailing: TextButton(
                       key: Key('vault-unhide-${f.id}'),
                       onPressed: () {
@@ -243,12 +225,7 @@ class _GalleryVaultPageState extends State<_GalleryVaultPage> {
     final keys = scope.settings.vaultGallery;
     final all = await scope.mediaScanner!.scan();
     if (!mounted) return;
-    setState(
-      () => _items = [
-        for (final m in all)
-          if (keys.contains(m.backupKey)) m,
-      ],
-    );
+    setState(() => _items = [for (final m in all) if (keys.contains(m.backupKey)) m]);
   }
 
   @override
@@ -293,11 +270,7 @@ class _GalleryVaultPageState extends State<_GalleryVaultPage> {
                       const Positioned(
                         right: 4,
                         bottom: 4,
-                        child: Icon(
-                          Icons.lock_open,
-                          size: 18,
-                          color: Colors.white,
-                        ),
+                        child: Icon(Icons.lock_open, size: 18, color: Colors.white),
                       ),
                     ],
                   ),

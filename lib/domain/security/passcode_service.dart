@@ -178,7 +178,8 @@ class PasscodeService extends ChangeNotifier {
     return left.isNegative || left == Duration.zero ? null : left;
   }
 
-  static bool isValidFormat(String pin) => RegExp(r'^\d{4,8}$').hasMatch(pin);
+  static bool isValidFormat(String pin) =>
+      RegExp(r'^\d{4,8}$').hasMatch(pin);
 
   /// Reads the saved passcode; the app starts locked when there is one.
   Future<void> load() async {
@@ -222,18 +223,12 @@ class PasscodeService extends ChangeNotifier {
     if (!isValidFormat(pin)) throw ArgumentError('passcode must be 4-8 digits');
     final salt = List<int>.generate(16, (_) => _random.nextInt(256));
     final old = _record;
-    var rec =
-        (old ??
-                const PasscodeRecord(
-                  salt: '',
-                  hash: '',
-                  autoLock: AutoLock.oneMinute,
-                ))
-            .copyWith(
-              salt: base64Encode(salt),
-              hash: base64Encode(_derive(pin, salt)),
-              autoLock: autoLock,
-            );
+    var rec = (old ?? const PasscodeRecord(salt: '', hash: '', autoLock: AutoLock.oneMinute))
+        .copyWith(
+          salt: base64Encode(salt),
+          hash: base64Encode(_derive(pin, salt)),
+          autoLock: autoLock,
+        );
     if (rec.hasDecoy && _matchesDecoy(rec, pin)) {
       // Both passcodes must differ, so the old decoy goes.
       rec = rec.copyWith(clearDecoy: true);
@@ -322,10 +317,7 @@ class PasscodeService extends ChangeNotifier {
     final rec = _record;
     if (rec == null) throw StateError('set a passcode first');
     if (!isValidFormat(pin)) throw ArgumentError('passcode must be 4-8 digits');
-    if (_sameBytes(
-      base64Decode(rec.hash),
-      _derive(pin, base64Decode(rec.salt)),
-    )) {
+    if (_sameBytes(base64Decode(rec.hash), _derive(pin, base64Decode(rec.salt)))) {
       throw ArgumentError('the decoy passcode must differ from the passcode');
     }
     final salt = List<int>.generate(16, (_) => _random.nextInt(256));
@@ -371,12 +363,10 @@ class PasscodeService extends ChangeNotifier {
     final rec = _record;
     if (rec == null || !rec.hiddenChats.contains(chatId)) return;
     await _save(
-      rec.copyWith(
-        hiddenChats: [
-          for (final id in rec.hiddenChats)
-            if (id != chatId) id,
-        ],
-      ),
+      rec.copyWith(hiddenChats: [
+        for (final id in rec.hiddenChats)
+          if (id != chatId) id,
+      ]),
     );
   }
 

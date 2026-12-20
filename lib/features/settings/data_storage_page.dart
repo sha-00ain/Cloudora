@@ -64,9 +64,7 @@ class _DataStoragePageState extends State<DataStoragePage> {
           children: [
             ListTile(
               title: Text(
-                s == null
-                    ? '…'
-                    : l.dataCacheSize(formatBytes(s.bytes), s.fileCount),
+                s == null ? '…' : l.dataCacheSize(formatBytes(s.bytes), s.fileCount),
               ),
               subtitle: Text(l.dataCacheHint),
             ),
