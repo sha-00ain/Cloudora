@@ -11,7 +11,16 @@ void main() {
     });
 
     test('rejects empty, dot names, separators and control characters', () {
-      for (final bad in ['', '   ', '.', '..', 'a/b', r'a\b', 'a\nb', 'a\x00b']) {
+      for (final bad in [
+        '',
+        '   ',
+        '.',
+        '..',
+        'a/b',
+        r'a\b',
+        'a\nb',
+        'a\x00b',
+      ]) {
         expect(
           () => validateEntryName(bad),
           throwsA(isA<InvalidNameException>()),
