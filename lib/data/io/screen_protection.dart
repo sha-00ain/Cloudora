@@ -5,17 +5,19 @@ import 'package:flutter/services.dart';
 /// affected; it cannot hide anything in other apps. On platforms without the
 /// native side (Windows, tests) every call quietly does nothing.
 class ScreenProtection {
-  const ScreenProtection({MethodChannel channel = const MethodChannel('cloudora/window')})
-    : _channel = channel;
+  const ScreenProtection({
+    MethodChannel channel = const MethodChannel('cloudora/window'),
+  }) : _channel = channel;
 
   final MethodChannel _channel;
 
   /// Returns true when the native side accepted the request.
   Future<bool> setSecure(bool secure) async {
     try {
-      final ok = await _channel.invokeMethod<bool>('setSecure', <String, Object?>{
-        'secure': secure,
-      });
+      final ok = await _channel.invokeMethod<bool>(
+        'setSecure',
+        <String, Object?>{'secure': secure},
+      );
       return ok ?? false;
     } on MissingPluginException {
       return false;

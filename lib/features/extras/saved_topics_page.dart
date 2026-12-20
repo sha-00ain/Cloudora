@@ -32,19 +32,32 @@ class SavedTopicsPage extends StatelessWidget {
                   for (final t in topics)
                     ListTile(
                       key: Key('saved-topic-${t.id}'),
-                      leading: Icon(t.pinned ? Icons.push_pin : Icons.bookmark_border),
+                      leading: Icon(
+                        t.pinned ? Icons.push_pin : Icons.bookmark_border,
+                      ),
                       title: Text(_title(l, t)),
-                      subtitle: Text(t.lastText, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      subtitle: Text(
+                        t.lastText,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                       onTap: () async {
                         await Navigator.of(context).push(
                           MaterialPageRoute<void>(
-                            builder: (_) => SavedTopicPage(gateway: gateway, topic: t, title: _title(l, t)),
+                            builder: (_) => SavedTopicPage(
+                              gateway: gateway,
+                              topic: t,
+                              title: _title(l, t),
+                            ),
                           ),
                         );
                         await reload();
                       },
                       onLongPress: () async {
-                        if (await runExtras(context, () => gateway.pinSavedTopic(t.id, !t.pinned))) {
+                        if (await runExtras(
+                          context,
+                          () => gateway.pinSavedTopic(t.id, !t.pinned),
+                        )) {
                           await reload();
                         }
                       },
@@ -57,7 +70,12 @@ class SavedTopicsPage extends StatelessWidget {
 }
 
 class SavedTopicPage extends StatelessWidget {
-  const SavedTopicPage({required this.gateway, required this.topic, required this.title, super.key});
+  const SavedTopicPage({
+    required this.gateway,
+    required this.topic,
+    required this.title,
+    super.key,
+  });
 
   final TelegramExtrasGateway gateway;
   final SavedTopic topic;
@@ -81,13 +99,23 @@ class SavedTopicPage extends StatelessWidget {
                 builder: (context) => AlertDialog(
                   content: Text(l.xstDeleteConfirm),
                   actions: [
-                    TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.cancel)),
-                    FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l.xstDelete)),
+                    TextButton(
+                      onPressed: () => Navigator.pop(context, false),
+                      child: Text(l.cancel),
+                    ),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(context, true),
+                      child: Text(l.xstDelete),
+                    ),
                   ],
                 ),
               );
               if (ok != true || !context.mounted) return;
-              if (await runExtras(context, () => gateway.deleteSavedTopic(topic.id)) && context.mounted) {
+              if (await runExtras(
+                    context,
+                    () => gateway.deleteSavedTopic(topic.id),
+                  ) &&
+                  context.mounted) {
                 Navigator.pop(context);
               }
             },
@@ -103,7 +131,9 @@ class SavedTopicPage extends StatelessWidget {
               ListTile(
                 key: Key('saved-msg-${msg.id}'),
                 title: Text(msg.text),
-                subtitle: Text('${m.formatShortDate(msg.date)} ${m.formatTimeOfDay(TimeOfDay.fromDateTime(msg.date))}'),
+                subtitle: Text(
+                  '${m.formatShortDate(msg.date)} ${m.formatTimeOfDay(TimeOfDay.fromDateTime(msg.date))}',
+                ),
               ),
           ],
         ),
