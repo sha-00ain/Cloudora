@@ -10,7 +10,8 @@ void main() {
     String? saved;
 
     setUp(() async {
-      final g = FakeChatGateway()..chats = [summary(1, title: 'Ann'), summary(2, title: 'Bob')];
+      final g = FakeChatGateway()
+        ..chats = [summary(1, title: 'Ann'), summary(2, title: 'Bob')];
       c = ChatListController(g)..onLocalFoldersChanged = (json) => saved = json;
       await c.start();
     });

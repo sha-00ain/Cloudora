@@ -57,7 +57,10 @@ class _ImportPageState extends State<ImportPage> {
     if (!mounted) return;
     setState(() => _busy = false);
     final added = reports.fold<int>(0, (a, r) => a + r.added);
-    final failed = [for (final r in reports) if (r.failed) r.source.title];
+    final failed = [
+      for (final r in reports)
+        if (r.failed) r.source.title,
+    ];
     _say(
       failed.isEmpty
           ? l.importResult(added)
@@ -128,7 +131,10 @@ class _ImportPageState extends State<ImportPage> {
           : ListView(
               padding: const EdgeInsets.fromLTRB(Gaps.md, Gaps.md, Gaps.md, 96),
               children: [
-                Text(l.importNote, style: Theme.of(context).textTheme.bodySmall),
+                Text(
+                  l.importNote,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
                 if (_busy) ...[
                   const SizedBox(height: Gaps.sm),
                   const LinearProgressIndicator(),
@@ -136,13 +142,19 @@ class _ImportPageState extends State<ImportPage> {
                 ],
                 const SizedBox(height: Gaps.md),
                 if (sources.isEmpty)
-                  Center(child: Text(l.importEmpty, key: const Key('import-empty'))),
+                  Center(
+                    child: Text(l.importEmpty, key: const Key('import-empty')),
+                  ),
                 for (final s in sources)
                   ListTile(
                     key: Key('import-source-${s.chatId}'),
                     contentPadding: EdgeInsets.zero,
                     leading: Icon(importKindIcon(s.kind)),
-                    title: Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    title: Text(
+                      s.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     subtitle: Text(importKindLabel(l, s.kind)),
                     trailing: IconButton(
                       key: Key('import-remove-${s.chatId}'),
@@ -226,7 +238,11 @@ class _PickSheetState extends State<_PickSheet> {
                             ListTile(
                               key: Key('import-pick-${c.chatId}'),
                               leading: Icon(importKindIcon(c.kind)),
-                              title: Text(c.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                              title: Text(
+                                c.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                               subtitle: Text(importKindLabel(l, c.kind)),
                               onTap: () => Navigator.pop(context, c),
                             ),

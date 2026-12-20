@@ -3,7 +3,8 @@ import 'dart:async';
 
 import 'dart:typed_data';
 
-import 'package:cloudora/data/io/call_engine.dart' show CameraFrame, RemoteFrame;
+import 'package:cloudora/data/io/call_engine.dart'
+    show CameraFrame, RemoteFrame;
 import 'package:cloudora/data/io/call_platform.dart';
 import 'package:cloudora/data/io/camera_feeder.dart';
 import 'package:cloudora/data/io/screen_capture.dart';
@@ -51,7 +52,13 @@ class _Session implements GroupSession {
   @override
   void pushCamera(CameraFrame frame) {}
   @override
-  void pushScreen(Uint8List data, int stride, int width, int height, {bool bgra = false}) {}
+  void pushScreen(
+    Uint8List data,
+    int stride,
+    int width,
+    int height, {
+    bool bgra = false,
+  }) {}
   @override
   bool grabScreen({int window = 0}) => true;
   @override
@@ -63,7 +70,8 @@ class _Session implements GroupSession {
   @override
   void setVideoChannels(List<GroupVideoChannel> c) => channels = c;
   @override
-  Future<GroupJoinPayload> emitJoin() async => const GroupJoinPayload(77, '{"a":1}');
+  Future<GroupJoinPayload> emitJoin() async =>
+      const GroupJoinPayload(77, '{"a":1}');
   @override
   void setJoinResponse(String json) => response = json;
   @override
@@ -88,8 +96,12 @@ class _Engine implements GroupCallEngine {
   @override
   Future<GroupSession> start({GroupMode mode = GroupMode.video}) async {
     started.add(mode);
-    if (mode == GroupMode.screen || mode == GroupMode.screenAudio) return screenSession = _Session();
-    return mode == GroupMode.video && started.where((m) => m == GroupMode.video).length > 1 ? (nextVideo = _Session()) : session;
+    if (mode == GroupMode.screen || mode == GroupMode.screenAudio)
+      return screenSession = _Session();
+    return mode == GroupMode.video &&
+            started.where((m) => m == GroupMode.video).length > 1
+        ? (nextVideo = _Session())
+        : session;
   }
 
   _Session? nextVideo;
@@ -102,7 +114,10 @@ class _Camera implements CameraFeeder {
   @override
   bool get native => false;
   @override
-  Future<bool> start(void Function(CameraFrame frame) onFrame, {bool front = true}) async => on = true;
+  Future<bool> start(
+    void Function(CameraFrame frame) onFrame, {
+    bool front = true,
+  }) async => on = true;
   @override
   Future<bool> flip() async => true;
   @override
@@ -143,18 +158,30 @@ class _Gateway implements GroupCallGateway {
   }
 
   @override
-  Future<GroupCallInfo?> info(int id) async => GroupCallInfo(id: id, canEnableVideo: canVideo);
+  Future<GroupCallInfo?> info(int id) async =>
+      GroupCallInfo(id: id, canEnableVideo: canVideo);
   @override
-  Future<String> join(int id, {required int audioSource, required String payload, required bool muted, bool video = false}) async {
+  Future<String> join(
+    int id, {
+    required int audioSource,
+    required String payload,
+    required bool muted,
+    bool video = false,
+  }) async {
     calls.add('join:$id:$audioSource:$muted');
     if (failJoin) throw StateError('nope');
     return '{"answer":true}';
   }
 
   @override
-  Future<void> setMyVideo(int id, bool enabled) async => calls.add('video:$enabled');
+  Future<void> setMyVideo(int id, bool enabled) async =>
+      calls.add('video:$enabled');
   @override
-  Future<String> startScreen(int id, {required int audioSource, required String payload}) async {
+  Future<String> startScreen(
+    int id, {
+    required int audioSource,
+    required String payload,
+  }) async {
     calls.add('screen:$audioSource');
     return '{"screen":true}';
   }
@@ -165,7 +192,8 @@ class _Gateway implements GroupCallGateway {
   @override
   Future<void> leave(int id) async => calls.add('leave:$id');
   @override
-  Future<void> loadParticipants(int id, {int limit = 100}) async => calls.add('load');
+  Future<void> loadParticipants(int id, {int limit = 100}) async =>
+      calls.add('load');
   @override
   Future<void> setMyMuted(int id, bool muted) async {
     if (failMute) throw StateError('forbidden');
@@ -176,8 +204,19 @@ class _Gateway implements GroupCallGateway {
   Future<String> chatTitle(int chatId) async => 'Team';
 }
 
-GroupParticipant _p(String key, String name, int ssrc, {bool me = false, bool muted = false}) =>
-    GroupParticipant(key: key, name: name, audioSource: ssrc, isMe: me, muted: muted);
+GroupParticipant _p(
+  String key,
+  String name,
+  int ssrc, {
+  bool me = false,
+  bool muted = false,
+}) => GroupParticipant(
+  key: key,
+  name: name,
+  audioSource: ssrc,
+  isMe: me,
+  muted: muted,
+);
 
 void main() {
   late _Gateway gateway;
@@ -193,7 +232,13 @@ void main() {
     platform = _Platform();
     engine = _Engine(session);
     camera = _Camera();
-    c = GroupCallController(gateway: gateway, engine: engine, platform: platform, camera: camera, screen: _Screen());
+    c = GroupCallController(
+      gateway: gateway,
+      engine: engine,
+      platform: platform,
+      camera: camera,
+      screen: _Screen(),
+    );
   });
 
   tearDown(() async {
@@ -269,23 +314,28 @@ void main() {
     expect(c.participants.first.isMe, isTrue);
   });
 
-  test('unmute goes to the engine and Telegram; a refusal rolls back', () async {
-    await c.open(1);
-    await c.toggleMute();
-    expect(c.muted, isFalse);
-    expect(session.muted, isFalse);
-    expect(gateway.calls, contains('mute:false'));
+  test(
+    'unmute goes to the engine and Telegram; a refusal rolls back',
+    () async {
+      await c.open(1);
+      await c.toggleMute();
+      expect(c.muted, isFalse);
+      expect(session.muted, isFalse);
+      expect(gateway.calls, contains('mute:false'));
 
-    gateway.failMute = true;
-    await c.toggleMute();
-    expect(c.muted, isFalse, reason: 'rolled back to the previous state');
-    expect(c.notice, GroupCallNotice.cannotUnmute);
-  });
+      gateway.failMute = true;
+      await c.toggleMute();
+      expect(c.muted, isFalse, reason: 'rolled back to the previous state');
+      expect(c.notice, GroupCallNotice.cannotUnmute);
+    },
+  );
 
   test('Telegram muting us mutes the engine', () async {
     await c.open(1);
     await c.toggleMute();
-    gateway.ctl.add(GroupParticipantChanged(5, _p('u9', 'Me', 12, me: true, muted: true)));
+    gateway.ctl.add(
+      GroupParticipantChanged(5, _p('u9', 'Me', 12, me: true, muted: true)),
+    );
     await Future<void>.delayed(Duration.zero);
     expect(c.muted, isTrue);
     expect(session.muted, isTrue);
@@ -299,29 +349,56 @@ void main() {
     expect(c.visible, isFalse);
   });
 
-  test('remote video streams are handed to the engine, own and paused ones are not', () async {
-    await c.open(1);
-    const info = GroupVideoInfo(endpoint: 'ep1', groups: [(semantics: 'SIM', ssrcs: [1, 2, 3])]);
-    gateway.ctl.add(GroupParticipantChanged(5, const GroupParticipant(key: 'u1', name: 'Amy', audioSource: 11, video: info)));
-    gateway.ctl.add(
-      GroupParticipantChanged(
-        5,
-        const GroupParticipant(
-          key: 'u2',
-          name: 'Bob',
-          audioSource: 12,
-          video: GroupVideoInfo(endpoint: 'ep2', groups: [], paused: true),
+  test(
+    'remote video streams are handed to the engine, own and paused ones are not',
+    () async {
+      await c.open(1);
+      const info = GroupVideoInfo(
+        endpoint: 'ep1',
+        groups: [
+          (semantics: 'SIM', ssrcs: [1, 2, 3]),
+        ],
+      );
+      gateway.ctl.add(
+        GroupParticipantChanged(
+          5,
+          const GroupParticipant(
+            key: 'u1',
+            name: 'Amy',
+            audioSource: 11,
+            video: info,
+          ),
         ),
-      ),
-    );
-    gateway.ctl.add(
-      GroupParticipantChanged(5, const GroupParticipant(key: 'u9', name: 'Me', audioSource: 13, isMe: true, video: info)),
-    );
-    await Future<void>.delayed(Duration.zero);
-    expect(session.channels.map((e) => e.endpoint), ['ep1']);
-    expect(session.channels.single.groups.single.ssrcs, [1, 2, 3]);
-    expect(c.videoTiles.map((t) => t.endpoint), ['ep1']);
-  });
+      );
+      gateway.ctl.add(
+        GroupParticipantChanged(
+          5,
+          const GroupParticipant(
+            key: 'u2',
+            name: 'Bob',
+            audioSource: 12,
+            video: GroupVideoInfo(endpoint: 'ep2', groups: [], paused: true),
+          ),
+        ),
+      );
+      gateway.ctl.add(
+        GroupParticipantChanged(
+          5,
+          const GroupParticipant(
+            key: 'u9',
+            name: 'Me',
+            audioSource: 13,
+            isMe: true,
+            video: info,
+          ),
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(session.channels.map((e) => e.endpoint), ['ep1']);
+      expect(session.channels.single.groups.single.ssrcs, [1, 2, 3]);
+      expect(c.videoTiles.map((t) => t.endpoint), ['ep1']);
+    },
+  );
 
   test('frames land on the listenable of their endpoint', () async {
     await c.open(1);
@@ -331,29 +408,35 @@ void main() {
     expect(listenable.value?.width, 2);
   });
 
-  test('screen sharing runs in its own instance and is announced to Telegram', () async {
-    await c.open(1);
-    await Future<void>.delayed(Duration.zero);
-    expect(c.canShareScreen, isTrue);
-    await c.toggleScreen();
-    expect(engine.started, contains(GroupMode.screen));
-    expect(gateway.calls, contains('screen:77'));
-    expect(engine.screenSession!.response, '{"screen":true}');
-    expect(c.sharingScreen, isTrue);
-    await c.toggleScreen();
-    expect(gateway.calls, contains('endScreen'));
-    expect(engine.screenSession!.stopped, isTrue);
-    expect(c.sharingScreen, isFalse);
-  });
+  test(
+    'screen sharing runs in its own instance and is announced to Telegram',
+    () async {
+      await c.open(1);
+      await Future<void>.delayed(Duration.zero);
+      expect(c.canShareScreen, isTrue);
+      await c.toggleScreen();
+      expect(engine.started, contains(GroupMode.screen));
+      expect(gateway.calls, contains('screen:77'));
+      expect(engine.screenSession!.response, '{"screen":true}');
+      expect(c.sharingScreen, isTrue);
+      await c.toggleScreen();
+      expect(gateway.calls, contains('endScreen'));
+      expect(engine.screenSession!.stopped, isTrue);
+      expect(c.sharingScreen, isFalse);
+    },
+  );
 
-  test('sharing with computer sound starts the screen-audio engine mode', () async {
-    await c.open(1);
-    await Future<void>.delayed(Duration.zero);
-    expect(c.canShareSystemAudio, isTrue);
-    await c.toggleScreen(window: 7, audio: true);
-    expect(engine.started, contains(GroupMode.screenAudio));
-    expect(c.shareWindows.single.id, 7);
-  });
+  test(
+    'sharing with computer sound starts the screen-audio engine mode',
+    () async {
+      await c.open(1);
+      await Future<void>.delayed(Duration.zero);
+      expect(c.canShareSystemAudio, isTrue);
+      await c.toggleScreen(window: 7, audio: true);
+      expect(engine.started, contains(GroupMode.screenAudio));
+      expect(c.shareWindows.single.id, 7);
+    },
+  );
 
   test('no screen sharing or camera when Telegram disallows video', () async {
     gateway.canVideo = false;
