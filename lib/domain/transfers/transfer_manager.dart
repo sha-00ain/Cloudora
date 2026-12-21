@@ -265,7 +265,9 @@ class TransferManager {
         _emit(
           await _transfers.setState(
             id,
-            run.cancelRequested ? TransferState.cancelled : TransferState.failed,
+            run.cancelRequested
+                ? TransferState.cancelled
+                : TransferState.failed,
             failureKind: run.cancelRequested
                 ? null
                 : TransferFailureKind.unknown,
@@ -282,7 +284,11 @@ class TransferManager {
     }
   }
 
-  Future<void> _retryLater(Transfer t, TransferFailure f, _ActiveRun run) async {
+  Future<void> _retryLater(
+    Transfer t,
+    TransferFailure f,
+    _ActiveRun run,
+  ) async {
     final wait = f.retryAfter ?? Duration(seconds: 2 << t.attempt);
     // Keep the slot honestly "running" while we wait, so the UI shows activity.
     await _delay(wait);
@@ -368,10 +374,7 @@ class TransferManager {
         'File record no longer exists.',
       );
     }
-    final handle = _backend.startDownload(
-      file.remote,
-      expectedSize: file.size,
-    );
+    final handle = _backend.startDownload(file.remote, expectedSize: file.size);
     run.handle = handle;
     final cachePath = await _await(t, run, handle, file.size);
 
@@ -384,7 +387,10 @@ class TransferManager {
     } on Object catch (e) {
       await _safeDelete(part);
       if (e is TransferFailure) rethrow;
-      throw TransferFailure(TransferFailureKind.storage, e.runtimeType.toString());
+      throw TransferFailure(
+        TransferFailureKind.storage,
+        e.runtimeType.toString(),
+      );
     }
     try {
       await _backend.releaseDownload(file.remote);

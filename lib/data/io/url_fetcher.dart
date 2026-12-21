@@ -34,7 +34,9 @@ class UrlFetcher {
     String? name;
     final cd = contentDisposition;
     if (cd != null) {
-      final star = RegExp(r"filename\*\s*=\s*[^']*'[^']*'([^;]+)").firstMatch(cd);
+      final star = RegExp(
+        r"filename\*\s*=\s*[^']*'[^']*'([^;]+)",
+      ).firstMatch(cd);
       final plain = RegExp(r'filename\s*=\s*"?([^";]+)"?').firstMatch(cd);
       final raw = star?.group(1) ?? plain?.group(1);
       if (raw != null) {
@@ -49,7 +51,9 @@ class UrlFetcher {
       final segs = uri.pathSegments.where((s) => s.isNotEmpty).toList();
       name = segs.isEmpty ? null : segs.last;
     }
-    name = (name ?? '').replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]'), '_').trim();
+    name = (name ?? '')
+        .replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]'), '_')
+        .trim();
     if (name.isEmpty || name == '.' || name == '..') return 'download';
     return name.length > 150 ? name.substring(name.length - 150) : name;
   }

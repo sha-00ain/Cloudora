@@ -6,7 +6,11 @@ import '../../l10n/app_localizations.dart';
 
 /// Server address and stream key for broadcasting a channel / group live
 /// stream from OBS or any RTMP encoder (how Telegram's own apps do it).
-Future<void> showRtmpInfo(BuildContext context, TelegramExtrasGateway gateway, int chatId) {
+Future<void> showRtmpInfo(
+  BuildContext context,
+  TelegramExtrasGateway gateway,
+  int chatId,
+) {
   return showDialog<void>(
     context: context,
     builder: (context) => _RtmpDialog(gateway: gateway, chatId: chatId),
@@ -70,24 +74,46 @@ class _RtmpDialogState extends State<_RtmpDialog> {
                 children: [
                   Text(l.xrtmpHelp),
                   const SizedBox(height: 12),
-                  Text(l.xrtmpServer, style: Theme.of(context).textTheme.labelLarge),
-                  Row(
-                    children: [
-                      Expanded(child: SelectableText(i.url, key: const Key('rtmp-url'))),
-                      IconButton(icon: const Icon(Icons.copy), onPressed: () => _copy(i.url)),
-                    ],
+                  Text(
+                    l.xrtmpServer,
+                    style: Theme.of(context).textTheme.labelLarge,
                   ),
-                  Text(l.xrtmpKey, style: Theme.of(context).textTheme.labelLarge),
                   Row(
                     children: [
                       Expanded(
-                        child: Text(_showKey ? i.key : '•' * 16, key: const Key('rtmp-key')),
+                        child: SelectableText(
+                          i.url,
+                          key: const Key('rtmp-url'),
+                        ),
                       ),
                       IconButton(
-                        icon: Icon(_showKey ? Icons.visibility_off : Icons.visibility),
+                        icon: const Icon(Icons.copy),
+                        onPressed: () => _copy(i.url),
+                      ),
+                    ],
+                  ),
+                  Text(
+                    l.xrtmpKey,
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _showKey ? i.key : '•' * 16,
+                          key: const Key('rtmp-key'),
+                        ),
+                      ),
+                      IconButton(
+                        icon: Icon(
+                          _showKey ? Icons.visibility_off : Icons.visibility,
+                        ),
                         onPressed: () => setState(() => _showKey = !_showKey),
                       ),
-                      IconButton(icon: const Icon(Icons.copy), onPressed: () => _copy(i.key)),
+                      IconButton(
+                        icon: const Icon(Icons.copy),
+                        onPressed: () => _copy(i.key),
+                      ),
                     ],
                   ),
                   TextButton(
@@ -98,7 +124,12 @@ class _RtmpDialogState extends State<_RtmpDialog> {
                 ],
               ),
       ),
-      actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(l.closeLabel))],
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.closeLabel),
+        ),
+      ],
     );
   }
 }
