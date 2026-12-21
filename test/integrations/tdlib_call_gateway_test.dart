@@ -11,13 +11,7 @@ void main() {
 
   Map<String, dynamic> call(Map<String, dynamic> state, {bool out = true}) => {
     '@type': 'updateCall',
-    'call': {
-      'id': 3,
-      'user_id': 9,
-      'is_outgoing': out,
-      'is_video': false,
-      'state': state,
-    },
+    'call': {'id': 3, 'user_id': 9, 'is_outgoing': out, 'is_video': false, 'state': state},
   };
 
   test('maps call states', () {
@@ -30,10 +24,7 @@ void main() {
       )!.phase,
       CallPhase.ringingIn,
     );
-    expect(
-      m({'@type': 'callStateExchangingKeys'})!.phase,
-      CallPhase.connecting,
-    );
+    expect(m({'@type': 'callStateExchangingKeys'})!.phase, CallPhase.connecting);
     final ended = m({
       '@type': 'callStateDiscarded',
       'reason': {'@type': 'callDiscardReasonMissed'},
@@ -64,10 +55,7 @@ void main() {
             'ip_address': '1.1.1.1',
             'ipv6_address': '',
             'port': 598,
-            'type': {
-              '@type': 'callServerTypeTelegramReflector',
-              'peer_tag': 'AAAAAAAAAAAAAAAAAAAAAA==',
-            },
+            'type': {'@type': 'callServerTypeTelegramReflector', 'peer_tag': 'AAAAAAAAAAAAAAAAAAAAAA=='},
           },
           {
             'id': 2,

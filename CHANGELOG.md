@@ -1,5 +1,9 @@
 # Changelog
 
+### Phase 35t - native build fixes (rnnoise M_PI on Windows)
+
+- `native/rnnoise/CMakeLists.txt`: define `_USE_MATH_DEFINES` for clang-cl/MSVC (tg_owt itself now builds on Windows).
+
 ### Phase 35s - native build fixes
 
 - Android: tgcalls needs `rnnoise.h`; rnnoise (xiph, pinned `RNNOISE_TAG`) is now fetched and compiled into the library. Screen-share service Kotlin null-safety fixed.

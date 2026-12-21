@@ -17,4 +17,8 @@ endif()
 
 add_library(rnnoise STATIC ${RNNOISE_SOURCES})
 target_include_directories(rnnoise PUBLIC ${RNNOISE_DIR}/include PRIVATE ${RNNOISE_DIR}/src)
+if(MSVC OR CMAKE_C_SIMULATE_ID STREQUAL "MSVC")
+  # MSVC's math.h hides M_PI unless this is defined.
+  target_compile_definitions(rnnoise PRIVATE _USE_MATH_DEFINES)
+endif()
 set_target_properties(rnnoise PROPERTIES POSITION_INDEPENDENT_CODE ON)
