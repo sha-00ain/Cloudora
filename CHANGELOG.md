@@ -1,5 +1,10 @@
 # Changelog
 
+### Phase 35u - native build fixes
+
+- Android: symbol check captured `nm` output first (`nm | grep -q` under pipefail failed with SIGPIPE, falsely reporting `cc_max_layer` missing).
+- Windows: `_USE_MATH_DEFINES` for the wrapper (tgcalls `FakeVideoTrackSource.cpp` uses `M_PI`).
+
 ### Phase 35t - native build fixes (rnnoise M_PI on Windows)
 
 - `native/rnnoise/CMakeLists.txt`: define `_USE_MATH_DEFINES` for clang-cl/MSVC (tg_owt itself now builds on Windows).

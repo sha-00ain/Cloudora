@@ -185,8 +185,10 @@ LIB="$BUILD/libcloudora_calls.so"
 
 # ---- verify ----------------------------------------------------------------
 echo "Checking exported symbols..."
+# Capture nm first: `nm | grep -q` under pipefail dies with SIGPIPE once grep matches.
+EXPORTED="$("$NM" -D --defined-only "$LIB")"
 for sym in cc_max_layer cc_versions cc_start cc_signal_in cc_set_mute cc_free cc_stop; do
-  "$NM" -D --defined-only "$LIB" | grep -qE " T $sym\$" || fail "libcloudora_calls.so does not export $sym."
+  grep -qE " T $sym\$" <<<"$EXPORTED" || fail "libcloudora_calls.so does not export $sym."
 done
 echo "Checking for unresolved symbols that should have been linked in..."
 if "$NM" -D -u "$LIB" | grep -E ' (Wels|av_|avcodec_|sws_|swr_|vpx_|opus_|SSL_|EVP_|OPENSSL_|_ZN(4absl|6webrtc|3rtc|8tgcalls))'; then
