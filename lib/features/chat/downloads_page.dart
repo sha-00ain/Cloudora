@@ -39,12 +39,16 @@ class DownloadsPage extends StatelessWidget {
           ),
           body: items.isEmpty
               ? Center(
-                  child: Text(l.downloadsEmpty, key: const Key('downloads-empty')),
+                  child: Text(
+                    l.downloadsEmpty,
+                    key: const Key('downloads-empty'),
+                  ),
                 )
               : ListView.separated(
                   itemCount: items.length,
                   separatorBuilder: (_, _) => const Divider(height: 1),
-                  itemBuilder: (context, i) => _Row(manager: manager, item: items[i]),
+                  itemBuilder: (context, i) =>
+                      _Row(manager: manager, item: items[i]),
                 ),
         );
       },
@@ -67,7 +71,10 @@ class _Row extends StatelessWidget {
     switch (item.state) {
       case DownloadState.downloading:
         sub = item.size > 0
-            ? l.downloadProgress(formatBytes(item.downloaded), formatBytes(item.size))
+            ? l.downloadProgress(
+                formatBytes(item.downloaded),
+                formatBytes(item.size),
+              )
             : formatBytes(item.downloaded);
         trailing = IconButton(
           key: Key('download-cancel-${item.fileId}'),
@@ -76,7 +83,9 @@ class _Row extends StatelessWidget {
           onPressed: () => manager.cancel(item.fileId),
         );
       case DownloadState.done:
-        sub = item.savedTo != null ? l.downloadSavedTo(item.savedTo!) : formatBytes(item.size);
+        sub = item.savedTo != null
+            ? l.downloadSavedTo(item.savedTo!)
+            : formatBytes(item.size);
         trailing = Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -87,7 +96,13 @@ class _Row extends StatelessWidget {
               onPressed: () async {
                 final done = await manager.saveCopy(item.fileId);
                 messenger.showSnackBar(
-                  SnackBar(content: Text(done == null ? l.downloadSaveFailed : l.downloadSavedTo(done))),
+                  SnackBar(
+                    content: Text(
+                      done == null
+                          ? l.downloadSaveFailed
+                          : l.downloadSavedTo(done),
+                    ),
+                  ),
                 );
               },
             ),
@@ -98,7 +113,9 @@ class _Row extends StatelessWidget {
               onPressed: () async {
                 final path = item.path;
                 if (path == null || !await openWithSystem(path)) {
-                  messenger.showSnackBar(SnackBar(content: Text(l.previewNoApp)));
+                  messenger.showSnackBar(
+                    SnackBar(content: Text(l.previewNoApp)),
+                  );
                 }
               },
             ),
