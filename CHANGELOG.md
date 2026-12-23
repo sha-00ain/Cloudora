@@ -1,5 +1,15 @@
 # Changelog
 
+### Phase 35v - Windows window, thumbnails, Vault lock, Drive menu, selection
+
+- **Windows**: first-open window size now fits the screen (80 %, centred, minimum 360x520), so it no longer opens under the taskbar.
+- **Gallery**: video thumbnails (one frame per video via libmpv, cached on disk, one at a time, player disposed each time); new "Backed up" filter next to "Not backed up".
+- **Profile**: the Support button sits at the top-right like in Settings.
+- **Vault**: items open and play (photos zoom, videos play) with thumbnails; tapping no longer unhides. Select mode (Select button, long-press) with Select all / Unselect all / Unhide. New Vault lock: PIN, pattern (3x3 pad) and fingerprint, stored as a salted hash.
+- **Drive**: the category side panel is behind a ☰ button (tap to open, tap to close). Files have a visible Select button; with a selection, Select all and Unselect all buttons appear.
+- **Groups/channels**: owner switch "Restrict saving content". Bypassing someone else's protection is still deliberately not built.
+- **Native**: Windows wrapper forces `<mutex>` into tgcalls files that forget it.
+
 ### Phase 35u - native build fixes
 
 - Android: symbol check captured `nm` output first (`nm | grep -q` under pipefail failed with SIGPIPE, falsely reporting `cc_max_layer` missing).

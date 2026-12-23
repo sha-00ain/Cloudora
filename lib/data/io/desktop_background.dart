@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show PlatformDispatcher, Size;
 
 import 'package:flutter/foundation.dart';
 import 'package:launch_at_startup/launch_at_startup.dart';
@@ -11,8 +12,7 @@ import 'package:window_manager/window_manager.dart';
 
 /// Windows: keeps Cloudora (and so automatic backup) running after the window
 /// is closed, with a tray icon to open or quit it, and can start with Windows.
-class DesktopBackground extends ChangeNotifier
-    with TrayListener, WindowListener {
+class DesktopBackground extends ChangeNotifier with TrayListener, WindowListener {
   DesktopBackground._();
 
   static final DesktopBackground instance = DesktopBackground._();
@@ -30,17 +30,11 @@ class DesktopBackground extends ChangeNotifier
   /// Start Cloudora (hidden in the tray) when Windows starts.
   bool get startup => _startup;
 
-  Future<void> init({
-    bool background = false,
-    String openLabel = 'Open Cloudora',
-    String quitLabel = 'Quit',
-  }) async {
+  Future<void> init({bool background = false, String openLabel = 'Open Cloudora', String quitLabel = 'Quit'}) async {
     if (!supported || _ready) return;
     _ready = true;
     try {
-      _file = File(
-        p.join((await getApplicationSupportDirectory()).path, 'desktop.json'),
-      );
+      _file = File(p.join((await getApplicationSupportDirectory()).path, 'desktop.json'));
       if (await _file!.exists()) {
         final j = jsonDecode(await _file!.readAsString());
         if (j is Map) {
@@ -49,6 +43,7 @@ class DesktopBackground extends ChangeNotifier
         }
       }
       await windowManager.ensureInitialized();
+      await _fitWindow();
       windowManager.addListener(this);
       trayManager.addListener(this);
       await trayManager.setIcon('assets/icon/tray.ico');
@@ -78,11 +73,27 @@ class DesktopBackground extends ChangeNotifier
     }
   }
 
+  /// First open: a comfortable size that always fits the screen (never under
+  /// the taskbar), centred, with a sensible minimum so the layout never breaks.
+  Future<void> _fitWindow() async {
+    try {
+      final display = PlatformDispatcher.instance.displays.first;
+      final ratio = display.devicePixelRatio;
+      final screenW = display.size.width / ratio;
+      final screenH = display.size.height / ratio;
+      final width = (screenW * 0.8).clamp(420.0, 1100.0);
+      final height = (screenH * 0.8).clamp(560.0, 780.0);
+      await windowManager.setMinimumSize(const Size(360, 520));
+      await windowManager.setSize(Size(width, height));
+      await windowManager.center();
+    } on Object {
+      // Keep the system default size.
+    }
+  }
+
   Future<void> _save() async {
     try {
-      await _file?.writeAsString(
-        jsonEncode({'tray': _tray, 'startup': _startup}),
-      );
+      await _file?.writeAsString(jsonEncode({'tray': _tray, 'startup': _startup}));
     } on Object {
       // The choice lasts until the app is closed.
     }

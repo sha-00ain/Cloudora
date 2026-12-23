@@ -20,6 +20,10 @@ on:
         description: 'Tick to allow embedding credentials when the repository is PUBLIC.'
         type: boolean
         default: false
+      with_calls:
+        description: 'Also build the voice/video-call engine into the full edition (slow, experimental).'
+        type: boolean
+        default: false
       create_draft_release:
         description: 'Create a DRAFT GitHub Release with the artifacts (you publish it by hand).'
         type: boolean
@@ -88,6 +92,7 @@ jobs:
     with:
       embed_credentials: ${{ inputs.embed_credentials }}
       edition: full
+      with_calls: ${{ inputs.with_calls }}
     secrets: inherit
 
   windows:
@@ -106,6 +111,7 @@ jobs:
     with:
       embed_credentials: ${{ inputs.embed_credentials }}
       edition: full
+      with_calls: ${{ inputs.with_calls }}
     secrets: inherit
 
   package:

@@ -1,3 +1,4 @@
+
 import 'package:flutter/foundation.dart';
 
 import '../../domain/backup/backup_models.dart';
@@ -6,7 +7,7 @@ import '../../domain/gallery/gallery_models.dart';
 import '../../domain/gallery/media_scanner.dart';
 import '../../domain/index/index_models.dart';
 
-enum GalleryFilter { all, photos, videos, favorites, notBackedUp }
+enum GalleryFilter { all, photos, videos, favorites, notBackedUp, backedUp }
 
 /// State of the Gallery tab: the device's photos and videos, which of them
 /// are already in the cloud, selection, search and favourites.
@@ -49,7 +50,6 @@ class GalleryController extends ChangeNotifier {
     ];
     _selected.removeWhere(_hidden.contains);
   }
-
   List<FileRecord> cloud = const [];
   Set<String> _done = {};
   Set<String> _favorites = {};
@@ -103,6 +103,7 @@ class GalleryController extends ChangeNotifier {
     GalleryFilter.videos => m.kind == MediaKind.video,
     GalleryFilter.favorites => isFavorite(m),
     GalleryFilter.notBackedUp => !isBackedUp(m),
+    GalleryFilter.backedUp => isBackedUp(m),
   };
 
   List<GallerySection> get sections => GalleryLogic.groupByDay(visible);
@@ -112,8 +113,7 @@ class GalleryController extends ChangeNotifier {
   /// Cloud photos/videos that have no matching file on this device (same
   /// name and size). Shown only without a filter or search.
   List<FileRecord> get cloudOnly {
-    if (filter != GalleryFilter.all &&
-        filter != GalleryFilter.photos &&
+    if (filter != GalleryFilter.all && filter != GalleryFilter.photos &&
         filter != GalleryFilter.videos) {
       return const [];
     }
@@ -169,19 +169,14 @@ class GalleryController extends ChangeNotifier {
   /// Backs up the selected items (or [only], e.g. from the viewer). Returns
   /// how many were queued.
   Future<int> backUp({List<DeviceMedia>? only}) async {
-    final targets =
-        only ??
+    final targets = only ??
         [
           for (final m in items)
             if (_selected.contains(m.backupKey)) m,
         ];
     final queued = await service.backUpFiles([
       for (final m in targets)
-        (
-          path: m.path,
-          folder: m.folder.isEmpty ? 'Gallery' : m.folder,
-          key: m.backupKey,
-        ),
+        (path: m.path, folder: m.folder.isEmpty ? 'Gallery' : m.folder, key: m.backupKey),
     ]);
     _done = await store.loadDone();
     _selected.clear();

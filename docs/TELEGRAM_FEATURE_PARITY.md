@@ -44,7 +44,8 @@ Platforms: Android arm64 + Windows x64 unless stated. Source client = where the 
 | People nearby | NOT APPLICABLE | Telegram | removed server-side in many regions |
 | Passkeys | BLOCKED | Telegram | TDLib 1.8.69 `td_api` has no passkey methods (only the MTProto schema). |
 | Keep messages others deleted | IMPLEMENTED (opt-in, in-session) | AyuGram | `conversation_controller.dart` `keepDeleted` | While the chat is open the message stays, marked as deleted; nothing is written to disk. |
-| Save protected media / bypass forwarding restriction | DELIBERATELY NOT BUILT | forks | Circumvents a setting chosen by the sender or the group's admins. Admins can switch protection off in their own chats. |
+| Save protected media / bypass forwarding restriction | DELIBERATELY NOT BUILT | forks | Circumvents a setting chosen by the sender or the group's admins. |
+| Owner switch "Restrict saving content" (group/channel info) | BUILT (Phase 35v) | Telegram | `toggleChatHasProtectedContent`; shown to the chat owner only. Owners can also switch protection OFF here. |
 | Local "Premium" unlock, fake badges, emoji status, custom-emoji sending | BLOCKED / DELIBERATELY NOT BUILT | forks | Entitlements are enforced by Telegram's servers; faking them locally would only show false UI. |
 | Raising the 2 GB upload limit | BLOCKED (server) | - | Alternative implemented: split into `.partNNN` and rejoin (also in share links). |
 | Server-side counts (folders, pinned chats, channels) | BLOCKED (server) | - | Local folders are the alternative. |

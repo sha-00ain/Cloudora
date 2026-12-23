@@ -14,8 +14,7 @@ List<String> defaultMediaRoots() {
       '/storage/emulated/0/Movies',
     ];
   }
-  final home =
-      Platform.environment['USERPROFILE'] ?? Platform.environment['HOME'];
+  final home = Platform.environment['USERPROFILE'] ?? Platform.environment['HOME'];
   if (home == null || home.isEmpty) return const [];
   final sep = Platform.pathSeparator;
   return ['$home${sep}Pictures', '$home${sep}Videos'];

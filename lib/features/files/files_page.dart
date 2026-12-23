@@ -57,6 +57,7 @@ class _FilesPageState extends State<FilesPage> {
   final _searchField = TextEditingController();
   final _searchFocus = FocusNode();
   var _dragging = false;
+  var _panelOpen = false;
 
   @override
   void initState() {
@@ -272,8 +273,7 @@ class _FilesPageState extends State<FilesPage> {
         title: Text(l.moveToTitle),
         children: [
           SimpleDialogOption(
-            onPressed: () =>
-                Navigator.of(context).pop(const _FolderChoice(null)),
+            onPressed: () => Navigator.of(context).pop(const _FolderChoice(null)),
             child: Text(l.filesRoot),
           ),
           for (final f in all)
@@ -519,15 +519,53 @@ class _FilesPageState extends State<FilesPage> {
     final wide = MediaQuery.sizeOf(context).width >= 840;
     final main = _main(context, wide);
     final l = AppLocalizations.of(context);
-    Widget body = wide
-        ? Row(
-            children: [
-              CollectionsPanel(controller: c, onTagMenu: _tagMenu),
-              const VerticalDivider(width: 1),
-              Expanded(child: main),
-            ],
-          )
-        : main;
+    // The side panel (Home, All files, Starred, ...) lives behind the ☰
+    // button: one tap opens it, another closes it. Wide windows push the
+    // content aside; phones slide it over the content.
+    final panel = CollectionsPanel(controller: c, onTagMenu: _tagMenu);
+    Widget body;
+    if (wide) {
+      body = Row(
+        children: [
+          if (_panelOpen) ...[panel, const VerticalDivider(width: 1)],
+          Expanded(child: main),
+        ],
+      );
+    } else {
+      body = Stack(
+        fit: StackFit.expand,
+        children: [
+          main,
+          if (_panelOpen) ...[
+            GestureDetector(
+              key: const Key('collections-scrim'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => setState(() => _panelOpen = false),
+              child: const ColoredBox(color: Colors.black38),
+            ),
+            Positioned(
+              top: 0,
+              bottom: 0,
+              left: 0,
+              child: Listener(
+                // Picking something closes the panel again.
+                onPointerUp: (_) => Future<void>.delayed(
+                  const Duration(milliseconds: 120),
+                  () {
+                    if (mounted) setState(() => _panelOpen = false);
+                  },
+                ),
+                child: Material(
+                  elevation: 6,
+                  color: Theme.of(context).colorScheme.surfaceContainer,
+                  child: panel,
+                ),
+              ),
+            ),
+          ],
+        ],
+      );
+    }
     if (Platform.isWindows) {
       body = DropTarget(
         onDragEntered: (_) => setState(() => _dragging = true),
@@ -543,9 +581,9 @@ class _FilesPageState extends State<FilesPage> {
             if (_dragging)
               IgnorePointer(
                 child: ColoredBox(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.primary.withValues(alpha: 0.12),
+                  color: Theme.of(context).colorScheme.primary.withValues(
+                    alpha: 0.12,
+                  ),
                   child: Center(
                     child: Chip(
                       avatar: const Icon(Icons.upload_file),
@@ -654,30 +692,30 @@ class _FilesPageState extends State<FilesPage> {
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: box.maxHeight),
           child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(Gaps.lg),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.folder_open_outlined,
-                    size: 56,
-                    color: theme.colorScheme.outline,
-                  ),
-                  const SizedBox(height: Gaps.sm),
-                  Text(
-                    folderView ? l.filesEmptyTitle : l.noResultsTitle,
-                    style: theme.textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: Gaps.xs),
-                  Text(
-                    folderView ? l.filesEmptyHint : l.noResultsHint,
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
+      child: Padding(
+        padding: const EdgeInsets.all(Gaps.lg),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.folder_open_outlined,
+              size: 56,
+              color: theme.colorScheme.outline,
             ),
-          ),
+            const SizedBox(height: Gaps.sm),
+            Text(
+              folderView ? l.filesEmptyTitle : l.noResultsTitle,
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: Gaps.xs),
+            Text(
+              folderView ? l.filesEmptyHint : l.noResultsHint,
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    ),
         ),
       ),
     );
@@ -689,6 +727,12 @@ class _FilesPageState extends State<FilesPage> {
       padding: const EdgeInsets.fromLTRB(Gaps.sm, Gaps.sm, Gaps.xs, Gaps.xs),
       child: Row(
         children: [
+          IconButton(
+            key: const Key('collections-toggle'),
+            tooltip: l.collectionsMenu,
+            icon: const Icon(Icons.menu),
+            onPressed: () => setState(() => _panelOpen = !_panelOpen),
+          ),
           if (canGoUp)
             IconButton(
               tooltip: l.filesUp,
@@ -754,6 +798,13 @@ class _FilesPageState extends State<FilesPage> {
               ),
             ],
           ),
+          if (!c.showingHome)
+            IconButton(
+              key: const Key('select-mode'),
+              tooltip: l.selectLabel,
+              icon: const Icon(Icons.checklist),
+              onPressed: c.startSelecting,
+            ),
           IconButton(
             tooltip: l.filesRefresh,
             icon: c.refreshing
@@ -909,8 +960,7 @@ class _FilesPageState extends State<FilesPage> {
     if (paths.isEmpty || !mounted) return;
     final now = DateTime.now();
     String two(int n) => n.toString().padLeft(2, '0');
-    final name =
-        'Cloudora-${now.year}${two(now.month)}${two(now.day)}-${two(now.hour)}${two(now.minute)}.zip';
+    final name = 'Cloudora-${now.year}${two(now.month)}${two(now.day)}-${two(now.hour)}${two(now.minute)}.zip';
     messenger.showSnackBar(SnackBar(content: Text(l.zipCompressing)));
     try {
       final n = await _zip.compressAndUpload(paths, name);
@@ -995,10 +1045,8 @@ class _FilesPageState extends State<FilesPage> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) {
-          final mismatch =
-              confirm && second.text.isNotEmpty && first.text != second.text;
-          final ok =
-              first.text.isNotEmpty && (!confirm || first.text == second.text);
+          final mismatch = confirm && second.text.isNotEmpty && first.text != second.text;
+          final ok = first.text.isNotEmpty && (!confirm || first.text == second.text);
           return AlertDialog(
             title: Text(title),
             content: Column(
@@ -1156,6 +1204,20 @@ class _FilesPageState extends State<FilesPage> {
               onPressed: c.clearSelection,
             ),
             Expanded(child: Text(l.selectedCount(c.selection.length))),
+            if (c.selection.length < c.files.length)
+              IconButton(
+                key: const Key('selection-all'),
+                tooltip: l.selectAllLabel,
+                icon: const Icon(Icons.select_all),
+                onPressed: c.selectAll,
+              ),
+            if (c.selection.isNotEmpty)
+              IconButton(
+                key: const Key('selection-none'),
+                tooltip: l.unselectAllLabel,
+                icon: const Icon(Icons.deselect),
+                onPressed: c.clearSelection,
+              ),
             if (!inTrash)
               IconButton(
                 tooltip: allStarred ? l.unstarLabel : l.starLabel,
@@ -1206,9 +1268,7 @@ class _FilesPageState extends State<FilesPage> {
                   case 'forget':
                     c.forgetSelectedMissing();
                   case 'hide':
-                    AppScope.of(
-                      context,
-                    ).settings.vaultHideDrive(c.selection.toList());
+                    AppScope.of(context).settings.vaultHideDrive(c.selection.toList());
                     c.clearSelection();
                 }
               },
@@ -1223,25 +1283,16 @@ class _FilesPageState extends State<FilesPage> {
                 if (!inTrash) ...[
                   PopupMenuItem(value: 'tag', child: Text(l.addTagLabel)),
                   PopupMenuItem(value: 'move', child: Text(l.moveLabel)),
-                  PopupMenuItem(
-                    value: 'rename',
-                    child: Text(l.toolsRenameTitle),
-                  ),
+                  PopupMenuItem(value: 'rename', child: Text(l.toolsRenameTitle)),
                   if (c.selectedFiles.length == 1 && c.services.notes != null)
                     PopupMenuItem(value: 'note', child: Text(l.noteMenu)),
-                  PopupMenuItem(
-                    value: 'download',
-                    child: Text(l.downloadLabel),
-                  ),
+                  PopupMenuItem(value: 'download', child: Text(l.downloadLabel)),
                   if (c.selectedFiles.length == 1 &&
                       ZipActions.isZipName(c.selectedFiles.single.name))
                     PopupMenuItem(value: 'extract', child: Text(l.zipExtract)),
                   if (c.selectedFiles.length == 1 &&
                       VaultCipher.isVaultName(c.selectedFiles.single.name))
-                    PopupMenuItem(
-                      value: 'decrypt',
-                      child: Text(l.vaultDecrypt),
-                    ),
+                    PopupMenuItem(value: 'decrypt', child: Text(l.vaultDecrypt)),
                   if (c.canShare)
                     PopupMenuItem(value: 'share', child: Text(l.shareLabel)),
                 ],
@@ -1267,21 +1318,17 @@ class _FilesPageState extends State<FilesPage> {
           Card(
             child: Stack(
               children: [
-                InkWell(
-                  onTap: () => c.openFolder(f.id),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.folder_outlined, size: 40),
-                      const SizedBox(height: Gaps.xs),
-                      Text(
-                        f.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
+            InkWell(
+              onTap: () => c.openFolder(f.id),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.folder_outlined, size: 40),
+                  const SizedBox(height: Gaps.xs),
+                  Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ],
+              ),
+            ),
                 if (!c.selecting)
                   Positioned(top: 0, right: 0, child: _folderMenu(l, f)),
               ],
@@ -1300,53 +1347,52 @@ class _FilesPageState extends State<FilesPage> {
             onLongPressMoveUpdate: (d) => _dragSelectAt(d.globalPosition),
             onLongPressEnd: (_) => _dragLast = null,
             child: Card(
-              color: c.selection.contains(f.id)
-                  ? Theme.of(context).colorScheme.secondaryContainer
-                  : null,
-              child: Stack(
-                children: [
-                  InkWell(
-                    onTap: () => _open(f),
-                    child: Padding(
-                      padding: const EdgeInsets.all(Gaps.sm),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: SizedBox(
-                          width: 150,
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              FileThumb(
-                                service: c.services.thumbnails,
-                                file: f,
-                                size: 64,
-                                fallback: Icon(_iconFor(f), size: 40),
-                              ),
-                              const SizedBox(height: Gaps.xs),
-                              Text(
-                                f.name,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                textAlign: TextAlign.center,
-                              ),
-                              Text(
-                                f.state == FileState.missing
-                                    ? l.fileMissingBadge
-                                    : formatBytes(f.size),
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                              if (f.starred) const Icon(Icons.star, size: 16),
-                            ],
-                          ),
-                        ),
-                      ),
+            color: c.selection.contains(f.id)
+                ? Theme.of(context).colorScheme.secondaryContainer
+                : null,
+            child: Stack(
+              children: [
+            InkWell(
+              onTap: () => _open(f),
+              child: Padding(
+                padding: const EdgeInsets.all(Gaps.sm),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: SizedBox(
+                    width: 150,
+                    child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    FileThumb(
+                      service: c.services.thumbnails,
+                      file: f,
+                      size: 64,
+                      fallback: Icon(_iconFor(f), size: 40),
                     ),
+                    const SizedBox(height: Gaps.xs),
+                    Text(
+                      f.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                    ),
+                    Text(
+                      f.state == FileState.missing
+                          ? l.fileMissingBadge
+                          : formatBytes(f.size),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    if (f.starred) const Icon(Icons.star, size: 16),
+                  ],
+                ),
                   ),
-                  if (!c.selecting)
-                    Positioned(top: 0, right: 0, child: _fileMenu(l, f)),
-                ],
+                ),
               ),
             ),
+                if (!c.selecting) Positioned(top: 0, right: 0, child: _fileMenu(l, f)),
+              ],
+            ),
+          ),
           ),
       ],
     );
@@ -1408,12 +1454,7 @@ class _FilesPageState extends State<FilesPage> {
           case 'share':
             shareFlow(context, c, fileIds: [f.id]);
           case 'link':
-            showLinkShare(
-              context,
-              name: f.name,
-              size: f.size,
-              open: () => c.shareStream(f),
-            );
+            showLinkShare(context, name: f.name, size: f.size, open: () => c.shareStream(f));
           case 'rename':
             _renameFile(f);
           case 'tag':
@@ -1434,12 +1475,9 @@ class _FilesPageState extends State<FilesPage> {
               PopupMenuItem(value: 'purge', child: Text(l.deleteForeverLabel)),
             ]
           : [
-              if (!missing)
-                PopupMenuItem(value: 'download', child: Text(l.downloadLabel)),
-              if (!missing && c.canShare)
-                PopupMenuItem(value: 'share', child: Text(l.shareLabel)),
-              if (!missing)
-                PopupMenuItem(value: 'link', child: Text(l.linkMenu)),
+              if (!missing) PopupMenuItem(value: 'download', child: Text(l.downloadLabel)),
+              if (!missing && c.canShare) PopupMenuItem(value: 'share', child: Text(l.shareLabel)),
+              if (!missing) PopupMenuItem(value: 'link', child: Text(l.linkMenu)),
               PopupMenuItem(value: 'rename', child: Text(l.renameLabel)),
               PopupMenuItem(value: 'tag', child: Text(l.addTagLabel)),
               PopupMenuItem(value: 'select', child: Text(l.selectLabel)),
@@ -1536,12 +1574,7 @@ class _FilesPageState extends State<FilesPage> {
                       case 'share':
                         shareFlow(context, c, fileIds: [f.id]);
                       case 'link':
-                        showLinkShare(
-                          context,
-                          name: f.name,
-                          size: f.size,
-                          open: () => c.shareStream(f),
-                        );
+                        showLinkShare(context, name: f.name, size: f.size, open: () => c.shareStream(f));
                       case 'rename':
                         _renameFile(f);
                       case 'tag':

@@ -100,7 +100,9 @@ else()
 endif()
 
 if(MSVC)
-  target_compile_options(cloudora_calls PRIVATE /EHsc /bigobj /utf-8 /wd4244 /wd4267 /wd4996 /Zc:__cplusplus)
+  target_compile_options(cloudora_calls PRIVATE /EHsc /bigobj /utf-8 /wd4244 /wd4267 /wd4996 /Zc:__cplusplus
+    # Some tgcalls files use std::mutex without including <mutex> (it leaks in on libc++).
+    $<$<COMPILE_LANGUAGE:CXX>:/FImutex>)
 else()
   target_compile_options(cloudora_calls PRIVATE
     -Wno-deprecated-declarations -Wno-unused-function -Wno-ambiguous-reversed-operator

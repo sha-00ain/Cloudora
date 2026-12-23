@@ -134,10 +134,18 @@ jobs:
           EDITION: ${{ inputs.edition || 'drive' }}
           TG_ID: ${{ secrets.APP_API_ID }}
           TG_HASH: ${{ secrets.APP_API_HASH }}
+          IS_PRIVATE: ${{ github.event.repository.private }}
+          CALLER: ${{ github.workflow }}
         run: |
           set -euo pipefail
           DEFINES=("--dart-define=CLOUDORA_EDITION=$EDITION")
           if [ "$EMBED" = "true" ]; then
+            # In a public repository the credentials may only be embedded by the
+            # manual Release workflow (which asks for an explicit confirmation).
+            if [ "$IS_PRIVATE" != "true" ] && [ "$CALLER" != "Release" ]; then
+              echo "::error::Public repository: embed credentials only through the Release workflow."
+              exit 1
+            fi
             [ -n "$TG_ID" ] && [ -n "$TG_HASH" ] || { echo "::error::APP_API_ID / APP_API_HASH secrets are not set."; exit 1; }
             DEFINES+=("--dart-define=CLOUDORA_API_ID=$TG_ID" "--dart-define=CLOUDORA_API_HASH=$TG_HASH")
             echo "Credentials embedded (workflow_dispatch opt-in)."
