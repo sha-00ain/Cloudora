@@ -128,22 +128,14 @@ class _FeedbackPageState extends State<FeedbackPage> {
             child: Text(
               _note!,
               key: const Key('feedback-note'),
-              style: TextStyle(
-                color: _error
-                    ? theme.colorScheme.error
-                    : theme.colorScheme.primary,
-              ),
+              style: TextStyle(color: _error ? theme.colorScheme.error : theme.colorScheme.primary),
             ),
           ),
         FilledButton.icon(
           key: const Key('feedback-send'),
           onPressed: _sending ? null : _send,
           icon: _sending
-              ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
+              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
               : const Icon(Icons.send),
           label: Text(l.feedbackSend),
         ),

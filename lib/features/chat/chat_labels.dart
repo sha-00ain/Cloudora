@@ -25,11 +25,7 @@ String chatTitle(AppLocalizations l, ChatSummary c) =>
     c.kind == ChatKind.savedMessages ? l.chatSaved : c.title;
 
 String initialsOf(String title) {
-  final parts = title
-      .trim()
-      .split(RegExp(r'\s+'))
-      .where((p) => p.isNotEmpty)
-      .toList();
+  final parts = title.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
   if (parts.isEmpty) return '?';
   final first = String.fromCharCode(parts.first.runes.first);
   if (parts.length == 1) return first.toUpperCase();
@@ -59,11 +55,9 @@ String formatChatTime(AppLocalizations l, DateTime when, {DateTime? now}) {
 String formatDayHeader(AppLocalizations l, DateTime when, {DateTime? now}) {
   final n = now ?? DateTime.now();
   final d = when.toLocal();
-  final diff = DateTime(
-    n.year,
-    n.month,
-    n.day,
-  ).difference(DateTime(d.year, d.month, d.day)).inDays;
+  final diff = DateTime(n.year, n.month, n.day)
+      .difference(DateTime(d.year, d.month, d.day))
+      .inDays;
   if (diff == 0) return l.chatToday;
   if (diff == 1) return l.chatYesterday;
   return DateStyle.date(d);

@@ -1,5 +1,9 @@
 # Changelog
 
+### Phase 35w - test fixes
+
+- Files page: the ☰ button is only shown on wide windows (phones keep the category chips), fixing the small-phone header overflow; the tests open the panel first.
+
 ### Phase 35v - Windows window, thumbnails, Vault lock, Drive menu, selection
 
 - **Windows**: first-open window size now fits the screen (80 %, centred, minimum 360x520), so it no longer opens under the taskbar.

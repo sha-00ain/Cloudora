@@ -16,8 +16,7 @@ enum TransferState {
   interrupted;
 
   bool get isActive => this == queued || this == running;
-  bool get isRetryable =>
-      this == failed || this == cancelled || this == interrupted;
+  bool get isRetryable => this == failed || this == cancelled || this == interrupted;
   bool get isFinished => !isActive;
 }
 
