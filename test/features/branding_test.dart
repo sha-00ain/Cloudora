@@ -77,16 +77,20 @@ Future<void> _openSettings(WidgetTester tester) async {
 }
 
 void main() {
-  setUp(() => PackageInfo.setMockInitialValues(
-    appName: 'Cloudora',
-    packageName: 'com.cloudora.app',
-    version: '7.8.9',
-    buildNumber: '42',
-    buildSignature: '',
-  ));
+  setUp(
+    () => PackageInfo.setMockInitialValues(
+      appName: 'Cloudora',
+      packageName: 'com.cloudora.app',
+      version: '7.8.9',
+      buildNumber: '42',
+      buildSignature: '',
+    ),
+  );
 
   group('welcome dialog', () {
-    testWidgets('shows on a fresh install, once, and survives a restart', (tester) async {
+    testWidgets('shows on a fresh install, once, and survives a restart', (
+      tester,
+    ) async {
       _surface(tester);
       final store = _Store();
       await tester.pumpWidget(_app(store: store));
@@ -110,7 +114,9 @@ void main() {
       expect(find.byKey(const Key('welcome-dialog')), findsNothing);
     });
 
-    testWidgets('an install with older saved settings is not welcomed again', (tester) async {
+    testWidgets('an install with older saved settings is not welcomed again', (
+      tester,
+    ) async {
       _surface(tester);
       final store = _Store()..data = {'theme': 'dark'};
       await tester.pumpWidget(_app(store: store));
@@ -120,57 +126,71 @@ void main() {
   });
 
   group('about and support', () {
-    testWidgets('About shows the credits and the dynamic version; buttons use central links', (tester) async {
-      _surface(tester);
-      final store = _Store()..data = {'welcomeSeen': true};
-      final launcher = _Launcher();
-      final fetcher = FakeFetcher()..next = LinksFetchResult.ok(doc(), '"v2"');
-      final links = LinksService(store: MemStore(), fetcher: fetcher);
-      await tester.pumpWidget(_app(store: store, launcher: launcher, links: links));
-      await tester.pumpAndSettle();
-      await _openSettings(tester);
+    testWidgets(
+      'About shows the credits and the dynamic version; buttons use central links',
+      (tester) async {
+        _surface(tester);
+        final store = _Store()..data = {'welcomeSeen': true};
+        final launcher = _Launcher();
+        final fetcher = FakeFetcher()
+          ..next = LinksFetchResult.ok(doc(), '"v2"');
+        final links = LinksService(store: MemStore(), fetcher: fetcher);
+        await tester.pumpWidget(
+          _app(store: store, launcher: launcher, links: links),
+        );
+        await tester.pumpAndSettle();
+        await _openSettings(tester);
 
-      // Default links first.
-      await tester.tap(find.byKey(const Key('support-button')));
-      await tester.pumpAndSettle();
-      expect(launcher.opened.last.toString(), 'https://aethryon-labs.sh010.workers.dev/support/');
+        // Default links first.
+        await tester.tap(find.byKey(const Key('support-button')));
+        await tester.pumpAndSettle();
+        expect(
+          launcher.opened.last.toString(),
+          'https://aethryon-labs.sh010.workers.dev/support/',
+        );
 
-      // A published change is used on the next tap, in every place.
-      await links.refresh(force: true);
-      await tester.tap(find.byKey(const Key('support-button')));
-      await tester.pumpAndSettle();
-      expect(launcher.opened.last.toString(), 'https://example.org/help');
+        // A published change is used on the next tap, in every place.
+        await links.refresh(force: true);
+        await tester.tap(find.byKey(const Key('support-button')));
+        await tester.pumpAndSettle();
+        expect(launcher.opened.last.toString(), 'https://example.org/help');
 
-      await tester.tap(find.byKey(const Key('settings-about')));
-      await tester.pumpAndSettle();
-      expect(find.text('Aethryon Labs'), findsOneWidget);
-      expect(find.text('Md. Shakil Hossain'), findsOneWidget);
-      expect(find.text('DEVELOPED BY'), findsOneWidget);
-      expect(find.text('DEVELOPER'), findsOneWidget);
-      expect(find.text('Version 7.8.9+42'), findsOneWidget);
+        await tester.tap(find.byKey(const Key('settings-about')));
+        await tester.pumpAndSettle();
+        expect(find.text('Aethryon Labs'), findsOneWidget);
+        expect(find.text('Md. Shakil Hossain'), findsOneWidget);
+        expect(find.text('DEVELOPED BY'), findsOneWidget);
+        expect(find.text('DEVELOPER'), findsOneWidget);
+        expect(find.text('Version 7.8.9+42'), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('about-get-in-touch')));
-      await tester.pumpAndSettle();
-      expect(launcher.opened.last.toString(), 'https://example.org/hello');
-      await tester.tap(find.byKey(const Key('about-support')));
-      await tester.pumpAndSettle();
-      expect(launcher.opened.last.toString(), 'https://example.org/help');
-    });
+        await tester.tap(find.byKey(const Key('about-get-in-touch')));
+        await tester.pumpAndSettle();
+        expect(launcher.opened.last.toString(), 'https://example.org/hello');
+        await tester.tap(find.byKey(const Key('about-support')));
+        await tester.pumpAndSettle();
+        expect(launcher.opened.last.toString(), 'https://example.org/help');
+      },
+    );
 
-    testWidgets('the Support button sits in the corner without covering the profile', (tester) async {
-      _surface(tester);
-      final store = _Store()..data = {'welcomeSeen': true};
-      await tester.pumpWidget(_app(store: store));
-      await tester.pumpAndSettle();
-      await _openSettings(tester);
-      final button = tester.getRect(find.byKey(const Key('support-button')));
-      final name = tester.getRect(find.byKey(const Key('settings-name')));
-      expect(button.overlaps(name), isFalse);
-      expect(button.right, greaterThan(500));
-      expect(button.top, lessThan(200));
-    });
+    testWidgets(
+      'the Support button sits in the corner without covering the profile',
+      (tester) async {
+        _surface(tester);
+        final store = _Store()..data = {'welcomeSeen': true};
+        await tester.pumpWidget(_app(store: store));
+        await tester.pumpAndSettle();
+        await _openSettings(tester);
+        final button = tester.getRect(find.byKey(const Key('support-button')));
+        final name = tester.getRect(find.byKey(const Key('settings-name')));
+        expect(button.overlaps(name), isFalse);
+        expect(button.right, greaterThan(500));
+        expect(button.top, lessThan(200));
+      },
+    );
 
-    testWidgets('a failed browser launch shows a message and does not crash', (tester) async {
+    testWidgets('a failed browser launch shows a message and does not crash', (
+      tester,
+    ) async {
       _surface(tester);
       final store = _Store()..data = {'welcomeSeen': true};
       final launcher = _Launcher()..result = false;
@@ -199,10 +219,15 @@ void main() {
       );
     }
 
-    testWidgets('sends, thanks and clears; keeps the text on failure', (tester) async {
+    testWidgets('sends, thanks and clears; keeps the text on failure', (
+      tester,
+    ) async {
       final sender = _Sender();
       await openPage(tester, sender);
-      await tester.enterText(find.byKey(const Key('feedback-message')), 'Great app');
+      await tester.enterText(
+        find.byKey(const Key('feedback-message')),
+        'Great app',
+      );
       await tester.tap(find.byKey(const Key('feedback-cat-idea')));
       await tester.pump();
       sender.outcome = FeedbackOutcome.failed;

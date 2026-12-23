@@ -8,7 +8,10 @@ abstract final class BackgroundKeeper {
 
   static Future<void> androidService(bool on, String title) async {
     try {
-      await _channel.invokeMethod<void>('keepAlive', {'on': on, 'title': title});
+      await _channel.invokeMethod<void>('keepAlive', {
+        'on': on,
+        'title': title,
+      });
     } on MissingPluginException {
       // not Android
     } on PlatformException {
