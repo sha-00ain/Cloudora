@@ -1,8 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform;
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/widgets.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:path/path.dart' as p;
@@ -43,16 +42,12 @@ Future<void> main(List<String> args) async {
   MediaKit.ensureInitialized();
   VideoThumbnailer.enabled = true;
   if (DesktopBackground.supported) {
-    await DesktopBackground.instance.init(
-      background: args.contains('--background'),
-    );
+    await DesktopBackground.instance.init(background: args.contains('--background'));
   }
   // Central links (Get In Touch / Support): cached copy first, then a
   // background refresh at most every 6 hours. Never blocks start-up.
   final links = LinksService(
-    store: FileLinksStore(
-      p.join((await getApplicationSupportDirectory()).path, 'links.json'),
-    ),
+    store: FileLinksStore(p.join((await getApplicationSupportDirectory()).path, 'links.json')),
     fetcher: HttpLinksFetcher(AppConfig.ausBaseUrl),
   );
   await links.load();
@@ -60,9 +55,7 @@ Future<void> main(List<String> args) async {
   Timer.periodic(const Duration(hours: 6), (_) => unawaited(links.refresh()));
   final feedback = HttpFeedbackSender(
     baseUrl: AppConfig.ausBaseUrl,
-    source: AppEdition.current.hasChat
-        ? 'com.cloudora.app'
-        : 'com.cloudora.drive',
+    source: AppEdition.current.hasChat ? 'com.cloudora.app' : 'com.cloudora.drive',
   );
   final settingsStore = await createSettingsStore();
   final accounts = AccountsController(
@@ -73,9 +66,7 @@ Future<void> main(List<String> args) async {
   // One app lock for the whole app, whichever account is open.
   final passcode = PasscodeService(
     SecretPasscodeStore(PlatformSecretStore()),
-    biometric: defaultTargetPlatform == TargetPlatform.android
-        ? SystemBiometricAuth()
-        : null,
+    biometric: defaultTargetPlatform == TargetPlatform.android ? SystemBiometricAuth() : null,
   );
   await passcode.load();
 
@@ -85,8 +76,7 @@ Future<void> main(List<String> args) async {
     final backupStore = await createBackupStore(paths);
     final calls = createCalls(gateway);
     final extras = AppEdition.current.hasChat
-        ? (TdlibExtrasGateway(request: gateway.request)
-            ..attach(gateway.tdUpdates))
+        ? (TdlibExtrasGateway(request: gateway.request)..attach(gateway.tdUpdates))
         : null;
     final app = CloudoraApp(
       // A new key per account gives every account fresh controllers.

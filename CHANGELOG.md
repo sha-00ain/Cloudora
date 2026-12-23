@@ -1,5 +1,9 @@
 # Changelog
 
+### Phase 35x - Windows native link fix
+
+- `native/calls/CMakeLists.txt`: link vcpkg zlib by pattern (gzip.cpp: `deflate`/`inflate` unresolved); fail early with the library list if none is found.
+
 ### Phase 35w - test fixes
 
 - Files page: the ☰ button is only shown on wide windows (phones keep the category chips), fixing the small-phone header overflow; the tests open the panel first.

@@ -148,9 +148,19 @@ else()
     ${DEPS_PREFIX}/lib/openh264.lib ${DEPS_PREFIX}/lib/jpeg.lib
     ${DEPS_PREFIX}/lib/avcodec.lib ${DEPS_PREFIX}/lib/avformat.lib
     ${DEPS_PREFIX}/lib/swresample.lib ${DEPS_PREFIX}/lib/swscale.lib
-    ${DEPS_PREFIX}/lib/avutil.lib ${DEPS_PREFIX}/lib/zlib.lib)
+    ${DEPS_PREFIX}/lib/avutil.lib)
+  # tgcalls' gzip.cpp needs zlib. The vcpkg port's static library name differs
+  # between versions (zlib.lib, zlibstatic.lib, z.lib, ...), so take any.
+  file(GLOB ZLIB_LIBS
+    ${DEPS_PREFIX}/lib/zlib*.lib ${DEPS_PREFIX}/lib/z.lib
+    ${DEPS_PREFIX}/lib/zs.lib ${DEPS_PREFIX}/lib/libz*.lib)
+  if(NOT ZLIB_LIBS)
+    file(GLOB ALL_LIBS ${DEPS_PREFIX}/lib/*.lib)
+    message(FATAL_ERROR "zlib library not found in ${DEPS_PREFIX}/lib; found: ${ALL_LIBS}")
+  endif()
+  message(STATUS "zlib: ${ZLIB_LIBS}")
   target_link_libraries(cloudora_calls PRIVATE
-    ${OWT_LIBS} ${DEP_LIBS}
+    ${OWT_LIBS} ${DEP_LIBS} ${ZLIB_LIBS}
     winmm ws2_32 secur32 dmoguids wmcodecdspuuid msdmo strmiids ole32 oleaut32 user32 gdi32
     shlwapi iphlpapi crypt32 bcrypt dwmapi advapi32 mfuuid mf mfplat mfreadwrite)
 endif()
