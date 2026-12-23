@@ -21,7 +21,11 @@ Future<void> showLinkShare(
 );
 
 class _LinkShareDialog extends StatefulWidget {
-  const _LinkShareDialog({required this.name, required this.size, required this.open});
+  const _LinkShareDialog({
+    required this.name,
+    required this.size,
+    required this.open,
+  });
 
   final String name;
   final int size;
@@ -32,7 +36,11 @@ class _LinkShareDialog extends StatefulWidget {
 }
 
 class _LinkShareDialogState extends State<_LinkShareDialog> {
-  static const _lifetimes = [Duration(hours: 1), Duration(hours: 24), Duration(days: 7)];
+  static const _lifetimes = [
+    Duration(hours: 1),
+    Duration(hours: 24),
+    Duration(days: 7),
+  ];
   static const _limits = [0, 1, 5, 10];
 
   int _life = 1;
@@ -123,7 +131,10 @@ class _LinkShareDialogState extends State<_LinkShareDialog> {
             Text(widget.name, maxLines: 2, overflow: TextOverflow.ellipsis),
             const SizedBox(height: 12),
             if (link == null) ...[
-              Text(l.linkLifetime, style: Theme.of(context).textTheme.labelLarge),
+              Text(
+                l.linkLifetime,
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
               Wrap(
                 spacing: 8,
                 children: [
@@ -137,14 +148,19 @@ class _LinkShareDialogState extends State<_LinkShareDialog> {
                 ],
               ),
               const SizedBox(height: 8),
-              Text(l.linkMaxDownloads, style: Theme.of(context).textTheme.labelLarge),
+              Text(
+                l.linkMaxDownloads,
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
               Wrap(
                 spacing: 8,
                 children: [
                   for (var i = 0; i < _limits.length; i++)
                     ChoiceChip(
                       key: Key('link-limit-$i'),
-                      label: Text(_limits[i] == 0 ? l.linkUnlimited : '${_limits[i]}'),
+                      label: Text(
+                        _limits[i] == 0 ? l.linkUnlimited : '${_limits[i]}',
+                      ),
                       selected: _limit == i,
                       onSelected: (_) => setState(() => _limit = i),
                     ),
@@ -168,7 +184,10 @@ class _LinkShareDialogState extends State<_LinkShareDialog> {
                 TextField(
                   key: const Key('link-base'),
                   controller: _base,
-                  decoration: InputDecoration(labelText: l.linkOwnAddress, hintText: 'https://files.example.com'),
+                  decoration: InputDecoration(
+                    labelText: l.linkOwnAddress,
+                    hintText: 'https://files.example.com',
+                  ),
                 ),
                 TextField(
                   key: const Key('link-port'),
@@ -179,16 +198,29 @@ class _LinkShareDialogState extends State<_LinkShareDialog> {
                 TextField(
                   key: const Key('link-bore'),
                   controller: _bore,
-                  decoration: InputDecoration(labelText: l.linkRelayHost, hintText: 'bore.pub'),
+                  decoration: InputDecoration(
+                    labelText: l.linkRelayHost,
+                    hintText: 'bore.pub',
+                  ),
                 ),
               ],
               const SizedBox(height: 12),
-              Text(l.linkShareNote, style: Theme.of(context).textTheme.bodySmall),
+              Text(
+                l.linkShareNote,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             ] else ...[
-              if (link.publicUrl == null && _internet && _base.text.trim().isEmpty)
+              if (link.publicUrl == null &&
+                  _internet &&
+                  _base.text.trim().isEmpty)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(l.linkNoInternet, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                  child: Text(
+                    l.linkNoInternet,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
                 ),
               Center(
                 child: QrImageView(
@@ -202,7 +234,10 @@ class _LinkShareDialogState extends State<_LinkShareDialog> {
                 ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
-                  title: SelectableText(u, style: const TextStyle(fontSize: 12)),
+                  title: SelectableText(
+                    u,
+                    style: const TextStyle(fontSize: 12),
+                  ),
                   trailing: IconButton(
                     key: const Key('link-copy'),
                     tooltip: l.linkCopy,
@@ -210,11 +245,16 @@ class _LinkShareDialogState extends State<_LinkShareDialog> {
                     onPressed: () async {
                       final messenger = ScaffoldMessenger.of(context);
                       await Clipboard.setData(ClipboardData(text: u));
-                      messenger.showSnackBar(SnackBar(content: Text(l.linkCopied)));
+                      messenger.showSnackBar(
+                        SnackBar(content: Text(l.linkCopied)),
+                      );
                     },
                   ),
                 ),
-              Text(l.linkShareNote, style: Theme.of(context).textTheme.bodySmall),
+              Text(
+                l.linkShareNote,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             ],
           ],
         ),
@@ -230,7 +270,10 @@ class _LinkShareDialogState extends State<_LinkShareDialog> {
             },
             child: Text(l.linkStop),
           ),
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l.linkDone)),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.linkDone),
+        ),
         if (link == null)
           FilledButton(
             key: const Key('link-create'),
@@ -280,7 +323,11 @@ class _SharedLinksPageState extends State<SharedLinksPage> {
                       ListTile(
                         key: Key('link-${k.token}'),
                         leading: const Icon(Icons.link),
-                        title: Text(k.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        title: Text(
+                          k.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                         subtitle: Text(l.linkDownloads(k.downloads)),
                         trailing: IconButton(
                           icon: const Icon(Icons.close),

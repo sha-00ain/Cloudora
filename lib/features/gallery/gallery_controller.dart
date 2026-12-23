@@ -1,4 +1,3 @@
-
 import 'package:flutter/foundation.dart';
 
 import '../../domain/backup/backup_models.dart';
@@ -50,6 +49,7 @@ class GalleryController extends ChangeNotifier {
     ];
     _selected.removeWhere(_hidden.contains);
   }
+
   List<FileRecord> cloud = const [];
   Set<String> _done = {};
   Set<String> _favorites = {};
@@ -113,7 +113,8 @@ class GalleryController extends ChangeNotifier {
   /// Cloud photos/videos that have no matching file on this device (same
   /// name and size). Shown only without a filter or search.
   List<FileRecord> get cloudOnly {
-    if (filter != GalleryFilter.all && filter != GalleryFilter.photos &&
+    if (filter != GalleryFilter.all &&
+        filter != GalleryFilter.photos &&
         filter != GalleryFilter.videos) {
       return const [];
     }
@@ -169,14 +170,19 @@ class GalleryController extends ChangeNotifier {
   /// Backs up the selected items (or [only], e.g. from the viewer). Returns
   /// how many were queued.
   Future<int> backUp({List<DeviceMedia>? only}) async {
-    final targets = only ??
+    final targets =
+        only ??
         [
           for (final m in items)
             if (_selected.contains(m.backupKey)) m,
         ];
     final queued = await service.backUpFiles([
       for (final m in targets)
-        (path: m.path, folder: m.folder.isEmpty ? 'Gallery' : m.folder, key: m.backupKey),
+        (
+          path: m.path,
+          folder: m.folder.isEmpty ? 'Gallery' : m.folder,
+          key: m.backupKey,
+        ),
     ]);
     _done = await store.loadDone();
     _selected.clear();
