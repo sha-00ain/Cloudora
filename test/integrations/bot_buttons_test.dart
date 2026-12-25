@@ -8,33 +8,12 @@ void main() {
       '@type': 'replyMarkupInlineKeyboard',
       'rows': [
         [
-          {
-            'text': 'Yes',
-            'type': {
-              '@type': 'inlineKeyboardButtonTypeCallback',
-              'data': 'eQ==',
-            },
-          },
-          {
-            'text': 'Site',
-            'type': {
-              '@type': 'inlineKeyboardButtonTypeUrl',
-              'url': 'https://a.b',
-            },
-          },
+          {'text': 'Yes', 'type': {'@type': 'inlineKeyboardButtonTypeCallback', 'data': 'eQ=='}},
+          {'text': 'Site', 'type': {'@type': 'inlineKeyboardButtonTypeUrl', 'url': 'https://a.b'}},
         ],
         [
-          {
-            'text': 'App',
-            'type': {
-              '@type': 'inlineKeyboardButtonTypeWebApp',
-              'url': 'https://app',
-            },
-          },
-          {
-            'text': 'Pay',
-            'type': {'@type': 'inlineKeyboardButtonTypeBuy'},
-          },
+          {'text': 'App', 'type': {'@type': 'inlineKeyboardButtonTypeWebApp', 'url': 'https://app'}},
+          {'text': 'Pay', 'type': {'@type': 'inlineKeyboardButtonTypeBuy'}},
         ],
       ],
     });
@@ -48,9 +27,6 @@ void main() {
 
   test('reply keyboards and nothing give no buttons', () {
     expect(mapBotButtons(null), isEmpty);
-    expect(
-      mapBotButtons({'@type': 'replyMarkupShowKeyboard', 'rows': []}),
-      isEmpty,
-    );
+    expect(mapBotButtons({'@type': 'replyMarkupShowKeyboard', 'rows': []}), isEmpty);
   });
 }

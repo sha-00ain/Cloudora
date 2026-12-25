@@ -15,10 +15,7 @@ void main() {
         ..close();
     });
     final control = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
-    final visitorPort = await ServerSocket.bind(
-      InternetAddress.loopbackIPv4,
-      0,
-    );
+    final visitorPort = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
     Socket? controlSocket;
     final pending = <String, Socket>{};
     control.listen((s) {
@@ -44,11 +41,7 @@ void main() {
           final visitor = pending.remove(msg['Accept']);
           if (visitor != null) {
             bridge = visitor;
-            visitor.listen(
-              s.add,
-              onDone: s.destroy,
-              onError: (_) => s.destroy(),
-            );
+            visitor.listen(s.add, onDone: s.destroy, onError: (_) => s.destroy());
             if (rest.isNotEmpty) visitor.add(rest);
           }
         }

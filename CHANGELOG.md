@@ -121,6 +121,11 @@
 - Wired to behaviour: text size, corners, list lines, swipe gesture, send with Enter, smooth transitions. The other new switches are stored on the device only.
 - Not built: anti-recall, protected-content bypass, spoofed Premium, video/group calls, passkeys, Windows background backup (see docs).
 
+
+## 35z5
+- Mini apps: popups (`web_app_open_popup`), per-bot cloud storage (kept in the phone's secure storage), biometrics (fingerprint/face via the OS; token kept in secure storage), accelerometer / gyroscope / device orientation (Android; Windows answers UNSUPPORTED). New dependency: `sensors_plus`.
+- Fixes from the analyze log: `WebsitesGateway` pattern in devices page; unused test import.
+
 ## 0.9.0 (release candidate) - Phases 21 to 31 in one release
 
 ### Added - Aethryon Labs welcome, About, Support and Feedback

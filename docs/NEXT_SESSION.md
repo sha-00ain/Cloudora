@@ -55,3 +55,6 @@ Not done: killed-app push (needs Firebase + a cold-start TDLib; steps in the cha
 Mini apps in WebView, bot inline keyboards, inline bots, Stars payments, Windows toasts, call notifications, stay-connected default on.
 Still open: bot reply keyboards (custom keyboards), Mini App features beyond the basic bridge (cloud storage, biometrics, sensors, popups), card-token payment providers, shipping/order-info forms, killed-app push (Firebase).
 New dependencies to watch in the first CI log: local_notifier, webview_flutter, webview_windows.
+
+## 35z5
+Mini-app popups, cloud storage, biometrics, sensors added (unverified, not compiled). Orientation is tilt-from-gravity only (no compass). Still open: killed-app push, bot reply keyboards, card-token payments, phone drawer panel, mini-app location/contact/file-download.

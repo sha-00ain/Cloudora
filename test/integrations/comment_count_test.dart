@@ -7,18 +7,13 @@ void main() {
     'id': 5,
     'chat_id': 9,
     'date': 1,
-    'content': {
-      '@type': 'messageText',
-      'text': {'text': 'hi'},
-    },
+    'content': {'@type': 'messageText', 'text': {'text': 'hi'}},
     'interaction_info': ?info,
   };
 
   test('channel post reply count becomes commentCount', () {
     final m = mapMessage(
-      post({
-        'reply_info': {'reply_count': 12},
-      }),
+      post({'reply_info': {'reply_count': 12}}),
       senderName: '',
     );
     expect(m!.commentCount, 12);

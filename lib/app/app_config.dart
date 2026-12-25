@@ -19,8 +19,9 @@ abstract final class AppConfig {
   /// Release builds ship the hash XOR-obfuscated (hex data + hex key) so it is
   /// not a plain string in the binary. Obfuscation only, not protection.
   static String decodeHash(String encHex, String keyHex) {
-    if (encHex.isEmpty || encHex.length != keyHex.length || encHex.length.isOdd)
+    if (encHex.isEmpty || encHex.length != keyHex.length || encHex.length.isOdd) {
       return '';
+    }
     final out = StringBuffer();
     for (var i = 0; i < encHex.length; i += 2) {
       final a = int.tryParse(encHex.substring(i, i + 2), radix: 16);

@@ -1,6 +1,5 @@
 import 'package:cloudora/data/io/system_notifier.dart';
 import 'package:cloudora/domain/chat/chat_gateway.dart';
-import 'package:cloudora/domain/chat/chat_models.dart';
 import 'package:cloudora/features/chat/message_notifier.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,12 +13,8 @@ class _Notes implements SystemNotifier {
   @override
   Future<void> requestPermission() async {}
   @override
-  Future<void> show({
-    required int id,
-    required String title,
-    required String body,
-    bool call = false,
-  }) async => shown.add((id, title, body));
+  Future<void> show({required int id, required String title, required String body, bool call = false}) async =>
+      shown.add((id, title, body));
   @override
   Future<void> cancel(int id) async => cancelled.add(id);
 }

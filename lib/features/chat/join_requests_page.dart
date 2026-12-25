@@ -6,11 +6,7 @@ import '../../l10n/app_localizations.dart';
 
 /// Approve or decline the people waiting to join a group or channel.
 class JoinRequestsPage extends StatefulWidget {
-  const JoinRequestsPage({
-    required this.gateway,
-    required this.chat,
-    super.key,
-  });
+  const JoinRequestsPage({required this.gateway, required this.chat, super.key});
 
   final ChatGateway gateway;
   final ChatSummary chat;
@@ -40,18 +36,8 @@ class _JoinRequestsPageState extends State<JoinRequestsPage> {
 
   Future<void> _decide(JoinRequest r, bool approve) async {
     try {
-      await widget.gateway.processJoinRequest(
-        widget.chat.id,
-        r.userId,
-        approve: approve,
-      );
-      if (mounted)
-        setState(
-          () => _items = [
-            for (final i in _items ?? <JoinRequest>[])
-              if (i.userId != r.userId) i,
-          ],
-        );
+      await widget.gateway.processJoinRequest(widget.chat.id, r.userId, approve: approve);
+      if (mounted) setState(() => _items = [for (final i in _items ?? <JoinRequest>[]) if (i.userId != r.userId) i]);
     } on Object catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
@@ -75,19 +61,9 @@ class _JoinRequestsPageState extends State<JoinRequestsPage> {
                 for (final r in items)
                   ListTile(
                     key: Key('join-${r.userId}'),
-                    leading: CircleAvatar(
-                      child: Text(
-                        r.name.isEmpty ? '?' : r.name.characters.first,
-                      ),
-                    ),
+                    leading: CircleAvatar(child: Text(r.name.isEmpty ? '?' : r.name.characters.first)),
                     title: Text(r.name),
-                    subtitle: r.bio.isEmpty
-                        ? null
-                        : Text(
-                            r.bio,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                    subtitle: r.bio.isEmpty ? null : Text(r.bio, maxLines: 2, overflow: TextOverflow.ellipsis),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [

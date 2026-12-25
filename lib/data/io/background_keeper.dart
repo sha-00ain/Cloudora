@@ -10,13 +10,11 @@ abstract final class BackgroundKeeper {
   static final _holders = <String, String>{};
 
   /// Automatic backup.
-  static Future<void> androidService(bool on, String title) =>
-      hold('backup', on, title);
+  static Future<void> androidService(bool on, String title) => hold('backup', on, title);
 
   /// "Stay connected": keeps messages and calls arriving while the app is
   /// in the background.
-  static Future<void> connection(bool on, String title) =>
-      hold('connect', on, title);
+  static Future<void> connection(bool on, String title) => hold('connect', on, title);
 
   static Future<void> hold(String who, bool on, String title) async {
     if (on) {

@@ -33,9 +33,9 @@ class _DevicesPageState extends State<DevicesPage> {
       final s = await widget.gateway.sessions();
       var sites = const <ConnectedWebsite>[];
       final g = widget.gateway;
-      if (g is WebsitesGateway) {
+      if (g case final WebsitesGateway w) {
         try {
-          sites = await g.connectedWebsites();
+          sites = await w.connectedWebsites();
         } on Object {
           // websites are optional; the device list still shows
         }
@@ -147,12 +147,7 @@ class _DevicesPageState extends State<DevicesPage> {
             ),
           )
         else if (list == null)
-          const Center(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: CircularProgressIndicator(),
-            ),
-          )
+          const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
         else ...[
           if (current.isNotEmpty)
             SettingsGroup(
@@ -165,15 +160,10 @@ class _DevicesPageState extends State<DevicesPage> {
               children: [
                 ListTile(
                   key: const Key('devices-terminate-others'),
-                  leading: Icon(
-                    Icons.remove_circle_outline,
-                    color: Theme.of(context).colorScheme.error,
-                  ),
+                  leading: Icon(Icons.remove_circle_outline, color: Theme.of(context).colorScheme.error),
                   title: Text(
                     l.devicesTerminateOthers,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
+                    style: TextStyle(color: Theme.of(context).colorScheme.error),
                   ),
                   onTap: _busy ? null : _terminateOthers,
                 ),
@@ -191,22 +181,12 @@ class _DevicesPageState extends State<DevicesPage> {
               children: [
                 ListTile(
                   key: const Key('websites-disconnect-all'),
-                  leading: Icon(
-                    Icons.link_off,
-                    color: Theme.of(context).colorScheme.error,
-                  ),
+                  leading: Icon(Icons.link_off, color: Theme.of(context).colorScheme.error),
                   title: Text(
                     l.websitesDisconnectAll,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
+                    style: TextStyle(color: Theme.of(context).colorScheme.error),
                   ),
-                  onTap: _busy
-                      ? null
-                      : () => _run(
-                          (widget.gateway as WebsitesGateway)
-                              .disconnectAllWebsites,
-                        ),
+                  onTap: _busy ? null : () => _run((widget.gateway as WebsitesGateway).disconnectAllWebsites),
                 ),
                 for (final w in _sites)
                   ListTile(
@@ -217,10 +197,7 @@ class _DevicesPageState extends State<DevicesPage> {
                     subtitle: Text(
                       [
                         if (w.botName.isNotEmpty) w.botName,
-                        [
-                          w.browser,
-                          w.location,
-                        ].where((e) => e.isNotEmpty).join(' · '),
+                        [w.browser, w.location].where((e) => e.isNotEmpty).join(' · '),
                         l.devicesLastActive(_date(context, w.lastActive)),
                       ].where((e) => e.isNotEmpty).join('\n'),
                     ),
@@ -230,10 +207,7 @@ class _DevicesPageState extends State<DevicesPage> {
                       icon: const Icon(Icons.close),
                       onPressed: _busy
                           ? null
-                          : () => _run(
-                              () => (widget.gateway as WebsitesGateway)
-                                  .disconnectWebsite(w.id),
-                            ),
+                          : () => _run(() => (widget.gateway as WebsitesGateway).disconnectWebsite(w.id)),
                     ),
                   ),
               ],

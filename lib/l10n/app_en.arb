@@ -2398,5 +2398,9 @@
         "type": "String"
       }
     }
-  }
+  },
+  "popupOk": "OK",
+  "miniAppBioAsk": "This mini app wants to use your fingerprint or face check on this phone. Cloudora never shares your biometric data with it.",
+  "miniAppBioAllow": "Allow",
+  "miniAppBioDeny": "Not now"
 }

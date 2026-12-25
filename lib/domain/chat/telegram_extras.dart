@@ -14,12 +14,7 @@ class ExtrasException implements Exception {
 }
 
 final class QuickReply {
-  const QuickReply({
-    required this.id,
-    required this.name,
-    required this.count,
-    this.firstText = '',
-  });
+  const QuickReply({required this.id, required this.name, required this.count, this.firstText = ''});
   final int id;
   final String name;
   final int count;
@@ -57,12 +52,7 @@ final class SavedTopic {
 }
 
 final class SavedTopicMessage {
-  const SavedTopicMessage({
-    required this.id,
-    required this.text,
-    required this.date,
-    this.from = '',
-  });
+  const SavedTopicMessage({required this.id, required this.text, required this.date, this.from = ''});
   final int id;
   final String text;
   final DateTime date;
@@ -70,12 +60,7 @@ final class SavedTopicMessage {
 }
 
 final class BoostSlot {
-  const BoostSlot({
-    required this.id,
-    required this.boostedChatId,
-    this.expires,
-    this.cooldownUntil,
-  });
+  const BoostSlot({required this.id, required this.boostedChatId, this.expires, this.cooldownUntil});
   final int id;
 
   /// 0 when the slot is free.
@@ -86,11 +71,7 @@ final class BoostSlot {
 
 /// A pack of Stars that can be bought with a card.
 final class StarOption {
-  const StarOption({
-    required this.stars,
-    required this.currency,
-    required this.amount,
-  });
+  const StarOption({required this.stars, required this.currency, required this.amount});
   final int stars;
   final String currency;
 
@@ -175,13 +156,7 @@ final class Booster {
 }
 
 final class StarTransactionInfo {
-  const StarTransactionInfo({
-    required this.id,
-    required this.stars,
-    required this.date,
-    required this.refund,
-    this.kind = '',
-  });
+  const StarTransactionInfo({required this.id, required this.stars, required this.date, required this.refund, this.kind = ''});
   final String id;
 
   /// Negative when Stars were spent.
@@ -192,24 +167,14 @@ final class StarTransactionInfo {
 }
 
 final class StarsOverview {
-  const StarsOverview({
-    required this.balance,
-    required this.transactions,
-    this.nextOffset = '',
-  });
+  const StarsOverview({required this.balance, required this.transactions, this.nextOffset = ''});
   final int balance;
   final List<StarTransactionInfo> transactions;
   final String nextOffset;
 }
 
 final class GiftOption {
-  const GiftOption({
-    required this.id,
-    required this.stars,
-    required this.emoji,
-    required this.limited,
-    required this.soldOut,
-  });
+  const GiftOption({required this.id, required this.stars, required this.emoji, required this.limited, required this.soldOut});
   final int id;
   final int stars;
   final String emoji;
@@ -293,11 +258,7 @@ final class BusinessAutoReply {
 
 /// The "intro" shown when someone opens an empty chat with the business.
 final class BusinessIntro {
-  const BusinessIntro({
-    required this.title,
-    required this.message,
-    this.stickerPath,
-  });
+  const BusinessIntro({required this.title, required this.message, this.stickerPath});
 
   /// A local .webp/.tgs sticker file to send with the intro; null keeps none.
   final String? stickerPath;
@@ -370,10 +331,7 @@ abstract interface class TelegramExtrasGateway {
 
   // ---- Saved Messages topics
   Future<List<SavedTopic>> savedTopics();
-  Future<List<SavedTopicMessage>> savedTopicHistory(
-    int topicId, {
-    int fromMessageId = 0,
-  });
+  Future<List<SavedTopicMessage>> savedTopicHistory(int topicId, {int fromMessageId = 0});
   Future<void> pinSavedTopic(int topicId, bool pinned);
   Future<void> deleteSavedTopic(int topicId);
 
@@ -396,12 +354,7 @@ abstract interface class TelegramExtrasGateway {
   // ---- Stars and gifts
   Future<StarsOverview> stars({String offset = ''});
   Future<List<GiftOption>> gifts();
-  Future<void> sendGift(
-    int giftId,
-    int userId, {
-    String text = '',
-    bool private = false,
-  });
+  Future<void> sendGift(int giftId, int userId, {String text = '', bool private = false});
 
   /// Card-payable Star packs. Payment happens on Telegram's payment page.
   Future<List<StarOption>> starOptions();
