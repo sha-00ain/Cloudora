@@ -57,6 +57,7 @@ class AppScope extends InheritedWidget {
 
   /// Builds the file services after sign-in. `null` -> Files tab placeholder.
   final FilesServicesFactory? filesFactory;
+
   /// Builds the chat client (full edition only); `null` -> no Chats tab.
   final ChatGatewayFactory? chatFactory;
 

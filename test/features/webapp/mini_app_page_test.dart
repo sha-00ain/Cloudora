@@ -13,14 +13,20 @@ import '../../support/fake_chat_gateway.dart';
 
 void main() {
   advancedTests();
-  testWidgets('main button, back button and close follow the page', (tester) async {
+  testWidgets('main button, back button and close follow the page', (
+    tester,
+  ) async {
     final g = FakeChatGateway();
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: MiniAppPage(
-          session: const WebAppSession(url: 'https://example.com/app', launchId: 5, title: 'Shop'),
+          session: const WebAppSession(
+            url: 'https://example.com/app',
+            launchId: 5,
+            title: 'Shop',
+          ),
           gateway: g,
           theme: const {'text_color': 0xFFFFFF},
         ),
@@ -36,17 +42,23 @@ void main() {
     await tester.pump();
     expect(find.text('Pay'), findsOneWidget);
 
-    await dyn.handleMessage('{"type":"web_app_setup_back_button","data":{"is_visible":true}}');
+    await dyn.handleMessage(
+      '{"type":"web_app_setup_back_button","data":{"is_visible":true}}',
+    );
     await tester.pump();
     expect(find.byKey(const Key('miniapp-back')), findsOneWidget);
 
     await dyn.handleMessage('not json');
-    await dyn.handleMessage('{"type":"web_app_setup_main_button","data":{"is_visible":false}}');
+    await dyn.handleMessage(
+      '{"type":"web_app_setup_main_button","data":{"is_visible":false}}',
+    );
     await tester.pump();
     expect(find.byKey(const Key('miniapp-main')), findsNothing);
   });
 
-  testWidgets('closing the page tells Telegram to close the mini app', (tester) async {
+  testWidgets('closing the page tells Telegram to close the mini app', (
+    tester,
+  ) async {
     final g = FakeChatGateway();
     await tester.pumpWidget(
       MaterialApp(
@@ -57,7 +69,11 @@ void main() {
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => MiniAppPage(
-                  session: const WebAppSession(url: 'https://example.com', launchId: 9, title: 'x'),
+                  session: const WebAppSession(
+                    url: 'https://example.com',
+                    launchId: 9,
+                    title: 'x',
+                  ),
                   gateway: g,
                   theme: const {},
                 ),
@@ -113,13 +129,21 @@ class _Dev implements MiniAppDevice {
   Stream<List<double>>? orientation(Duration every) => null;
 }
 
-Future<dynamic> _page(WidgetTester tester, _Dev dev, List<(String, Object?)> events) async {
+Future<dynamic> _page(
+  WidgetTester tester,
+  _Dev dev,
+  List<(String, Object?)> events,
+) async {
   await tester.pumpWidget(
     MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: MiniAppPage(
-        session: const WebAppSession(url: 'https://example.com', launchId: 1, title: 'Shop'),
+        session: const WebAppSession(
+          url: 'https://example.com',
+          launchId: 1,
+          title: 'Shop',
+        ),
         gateway: FakeChatGateway(),
         botId: 7,
         theme: const {'text_color': 0xFFFFFF},
@@ -132,7 +156,9 @@ Future<dynamic> _page(WidgetTester tester, _Dev dev, List<(String, Object?)> eve
 }
 
 void advancedTests() {
-  testWidgets('popup shows the buttons and reports the one pressed', (tester) async {
+  testWidgets('popup shows the buttons and reports the one pressed', (
+    tester,
+  ) async {
     final events = <(String, Object?)>[];
     final dyn = await _page(tester, _Dev(_Bio()), events);
     unawaited(
@@ -161,7 +187,9 @@ void advancedTests() {
       '{"type":"web_app_invoke_custom_method","data":{"req_id":"2","method":"getStorageValues","params":{"keys":["a","b"]}}}',
     );
     expect(r()['result'], {'a': 'hello', 'b': ''});
-    await dyn.handleMessage('{"type":"web_app_invoke_custom_method","data":{"req_id":"3","method":"getStorageKeys","params":{}}}');
+    await dyn.handleMessage(
+      '{"type":"web_app_invoke_custom_method","data":{"req_id":"3","method":"getStorageKeys","params":{}}}',
+    );
     expect(r()['result'], ['a']);
     await dyn.handleMessage(
       '{"type":"web_app_invoke_custom_method","data":{"req_id":"4","method":"saveStorageValue","params":{"key":"bad key","value":"x"}}}',
@@ -170,7 +198,9 @@ void advancedTests() {
     await dyn.handleMessage(
       '{"type":"web_app_invoke_custom_method","data":{"req_id":"5","method":"deleteStorageValues","params":{"keys":["a"]}}}',
     );
-    await dyn.handleMessage('{"type":"web_app_invoke_custom_method","data":{"req_id":"6","method":"getStorageKeys","params":{}}}');
+    await dyn.handleMessage(
+      '{"type":"web_app_invoke_custom_method","data":{"req_id":"6","method":"getStorageKeys","params":{}}}',
+    );
     expect(r()['result'], <String>[]);
     expect(dev.secrets.map.keys, contains('miniapp.storage.7'));
   });
@@ -182,34 +212,52 @@ void advancedTests() {
     await dyn.handleMessage('{"type":"web_app_biometry_get_info"}');
     expect(r()['available'], true);
     expect(r()['access_granted'], false);
-    unawaited(dyn.handleMessage('{"type":"web_app_biometry_request_access","data":{"reason":"login"}}'));
+    unawaited(
+      dyn.handleMessage(
+        '{"type":"web_app_biometry_request_access","data":{"reason":"login"}}',
+      ),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('bio-allow')));
     await tester.pumpAndSettle();
     expect(events.last.$1, 'biometry_info_received');
     expect(r()['access_granted'], true);
-    await dyn.handleMessage('{"type":"web_app_biometry_update_token","data":{"token":"abc"}}');
+    await dyn.handleMessage(
+      '{"type":"web_app_biometry_update_token","data":{"token":"abc"}}',
+    );
     expect(r()['status'], 'updated');
-    await dyn.handleMessage('{"type":"web_app_biometry_request_auth","data":{}}');
+    await dyn.handleMessage(
+      '{"type":"web_app_biometry_request_auth","data":{}}',
+    );
     expect(r()['status'], 'authorized');
     expect(r()['token'], 'abc');
   });
 
-  testWidgets('biometrics refuse without permission or on a failed check', (tester) async {
+  testWidgets('biometrics refuse without permission or on a failed check', (
+    tester,
+  ) async {
     final events = <(String, Object?)>[];
     final dyn = await _page(tester, _Dev(_Bio(ok: false)), events);
     Map r() => events.last.$2 as Map;
-    await dyn.handleMessage('{"type":"web_app_biometry_request_auth","data":{}}');
+    await dyn.handleMessage(
+      '{"type":"web_app_biometry_request_auth","data":{}}',
+    );
     expect(r()['status'], 'failed');
-    await dyn.handleMessage('{"type":"web_app_biometry_update_token","data":{"token":"x"}}');
+    await dyn.handleMessage(
+      '{"type":"web_app_biometry_update_token","data":{"token":"x"}}',
+    );
     expect(r()['status'], 'failed');
   });
 
-  testWidgets('sensors stream while started, fail when unsupported', (tester) async {
+  testWidgets('sensors stream while started, fail when unsupported', (
+    tester,
+  ) async {
     final events = <(String, Object?)>[];
     final dev = _Dev(_Bio());
     final dyn = await _page(tester, dev, events);
-    await dyn.handleMessage('{"type":"web_app_start_accelerometer","data":{"refresh_rate":100}}');
+    await dyn.handleMessage(
+      '{"type":"web_app_start_accelerometer","data":{"refresh_rate":100}}',
+    );
     expect(events.last.$1, 'accelerometer_started');
     dev.ctl.add([1.0, 2.0, 3.0]);
     await tester.pump();

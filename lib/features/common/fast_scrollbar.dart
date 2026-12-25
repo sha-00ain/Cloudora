@@ -59,7 +59,8 @@ class _FastScrollbarState extends State<FastScrollbar> {
   }
 
   bool get _scrollable =>
-      widget.controller.hasClients && widget.controller.position.maxScrollExtent > 0;
+      widget.controller.hasClients &&
+      widget.controller.position.maxScrollExtent > 0;
 
   void _sync() {
     if (_dragging || !mounted) return;
@@ -90,7 +91,10 @@ class _FastScrollbarState extends State<FastScrollbar> {
     return LayoutBuilder(
       builder: (context, box) {
         final track =
-            (box.maxHeight - widget.topInset - widget.bottomInset - _thumbHeight)
+            (box.maxHeight -
+                    widget.topInset -
+                    widget.bottomInset -
+                    _thumbHeight)
                 .clamp(0.0, double.infinity);
         final top = widget.topInset + _fraction * track;
         final label = _dragging ? widget.labelAt?.call(_fraction) : null;
@@ -141,7 +145,9 @@ class _FastScrollbarState extends State<FastScrollbar> {
                               borderRadius: BorderRadius.circular(16),
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 12, vertical: 6),
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
                                 child: Text(
                                   label,
                                   maxLines: 1,

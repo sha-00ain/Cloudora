@@ -100,7 +100,8 @@ class _MiniAppPageState extends State<MiniAppPage> {
 
   Future<void> _send(String type, Object? data) async {
     widget.onEvent?.call(type, data);
-    final js = 'window.Telegram && Telegram.WebView && Telegram.WebView.receiveEvent(${jsonEncode(type)}, ${jsonEncode(data)});';
+    final js =
+        'window.Telegram && Telegram.WebView && Telegram.WebView.receiveEvent(${jsonEncode(type)}, ${jsonEncode(data)});';
     await _web?.runJs(js);
   }
 
@@ -125,17 +126,25 @@ class _MiniAppPageState extends State<MiniAppPage> {
     final map = data is Map ? data : const <String, Object?>{};
     switch (type) {
       case 'web_app_request_theme':
-        await _send('theme_changed', {'theme_params': {for (final e in _theme.entries) e.key: _hex(e.value)}});
+        await _send('theme_changed', {
+          'theme_params': {
+            for (final e in _theme.entries) e.key: _hex(e.value),
+          },
+        });
       case 'web_app_request_viewport':
         final h = MediaQuery.of(context).size.height;
-        await _send('viewport_changed', {'height': h, 'is_state_stable': true, 'is_expanded': true});
-      case 'web_app_request_safe_area' || 'web_app_request_content_safe_area':
-        await _send(type == 'web_app_request_safe_area' ? 'safe_area_changed' : 'content_safe_area_changed', {
-          'top': 0,
-          'bottom': 0,
-          'left': 0,
-          'right': 0,
+        await _send('viewport_changed', {
+          'height': h,
+          'is_state_stable': true,
+          'is_expanded': true,
         });
+      case 'web_app_request_safe_area' || 'web_app_request_content_safe_area':
+        await _send(
+          type == 'web_app_request_safe_area'
+              ? 'safe_area_changed'
+              : 'content_safe_area_changed',
+          {'top': 0, 'bottom': 0, 'left': 0, 'right': 0},
+        );
       case 'web_app_close':
         if (mounted) Navigator.of(context).pop();
       case 'web_app_setup_back_button':
@@ -157,7 +166,9 @@ class _MiniAppPageState extends State<MiniAppPage> {
       case 'web_app_open_tg_link':
         final path = '${map['path_full'] ?? ''}';
         if (path.isNotEmpty) {
-          await _launcher.open(Uri.parse('https://t.me/${path.replaceFirst(RegExp('^/'), '')}'));
+          await _launcher.open(
+            Uri.parse('https://t.me/${path.replaceFirst(RegExp('^/'), '')}'),
+          );
         }
       case 'web_app_trigger_haptic_feedback':
         unawaited(HapticFeedback.selectionClick());
@@ -201,12 +212,13 @@ class _MiniAppPageState extends State<MiniAppPage> {
     ];
     if (buttons.isEmpty) buttons.add(const {'id': '', 'type': 'close'});
     if (message.isEmpty || message.length > 256 || title.length > 64) return;
-    String label(Map<dynamic, dynamic> b) => switch ('${b['type'] ?? 'default'}') {
-      'ok' => l.popupOk,
-      'close' => l.closeLabel,
-      'cancel' => l.cancel,
-      _ => '${b['text'] ?? ''}',
-    };
+    String label(Map<dynamic, dynamic> b) =>
+        switch ('${b['type'] ?? 'default'}') {
+          'ok' => l.popupOk,
+          'close' => l.closeLabel,
+          'cancel' => l.cancel,
+          _ => '${b['text'] ?? ''}',
+        };
     final picked = await showDialog<Map<dynamic, dynamic>>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -217,7 +229,9 @@ class _MiniAppPageState extends State<MiniAppPage> {
             TextButton(
               key: Key('popup-button-$i'),
               style: '${buttons[i]['type']}' == 'destructive'
-                  ? TextButton.styleFrom(foregroundColor: Theme.of(ctx).colorScheme.error)
+                  ? TextButton.styleFrom(
+                      foregroundColor: Theme.of(ctx).colorScheme.error,
+                    )
                   : null,
               onPressed: () => Navigator.of(ctx).pop(buttons[i]),
               child: Text(label(buttons[i])),
@@ -225,7 +239,12 @@ class _MiniAppPageState extends State<MiniAppPage> {
         ],
       ),
     );
-    await _send('popup_closed', picked == null ? <String, Object?>{} : {'button_id': '${picked['id'] ?? ''}'});
+    await _send(
+      'popup_closed',
+      picked == null
+          ? <String, Object?>{}
+          : {'button_id': '${picked['id'] ?? ''}'},
+    );
   }
 
   // ---- cloud storage (per bot, kept on this phone) -----------------------
@@ -251,8 +270,10 @@ class _MiniAppPageState extends State<MiniAppPage> {
     final id = '${map['req_id'] ?? ''}';
     final method = '${map['method'] ?? ''}';
     final p = map['params'] is Map ? map['params'] as Map : const {};
-    Future<void> ok(Object? result) => _send('custom_method_invoked', {'req_id': id, 'result': result});
-    Future<void> fail(String e) => _send('custom_method_invoked', {'req_id': id, 'error': e});
+    Future<void> ok(Object? result) =>
+        _send('custom_method_invoked', {'req_id': id, 'result': result});
+    Future<void> fail(String e) =>
+        _send('custom_method_invoked', {'req_id': id, 'error': e});
     List<String>? keys() {
       final k = p['keys'];
       if (k is! List || k.isEmpty || k.length > 1024) return null;
@@ -312,7 +333,8 @@ class _MiniAppPageState extends State<MiniAppPage> {
     return {};
   }
 
-  Future<void> _saveBio(Map<String, Object?> s) => _device.secrets.write(_bioKey, jsonEncode(s));
+  Future<void> _saveBio(Map<String, Object?> s) =>
+      _device.secrets.write(_bioKey, jsonEncode(s));
 
   Future<void> _bioInfo() async {
     final avail = await _device.biometrics.available();
@@ -338,16 +360,27 @@ class _MiniAppPageState extends State<MiniAppPage> {
         context: context,
         builder: (ctx) => AlertDialog(
           title: Text(widget.session.title),
-          content: Text(reason.isEmpty ? l.miniAppBioAsk : '${l.miniAppBioAsk}\n\n$reason'),
+          content: Text(
+            reason.isEmpty ? l.miniAppBioAsk : '${l.miniAppBioAsk}\n\n$reason',
+          ),
           actions: [
-            TextButton(key: const Key('bio-deny'), onPressed: () => Navigator.of(ctx).pop(false), child: Text(l.miniAppBioDeny)),
-            FilledButton(key: const Key('bio-allow'), onPressed: () => Navigator.of(ctx).pop(true), child: Text(l.miniAppBioAllow)),
+            TextButton(
+              key: const Key('bio-deny'),
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(l.miniAppBioDeny),
+            ),
+            FilledButton(
+              key: const Key('bio-allow'),
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text(l.miniAppBioAllow),
+            ),
           ],
         ),
       );
       s['requested'] = true;
       s['granted'] = allow == true;
-      s['device'] ??= '${widget.botId}-${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}';
+      s['device'] ??=
+          '${widget.botId}-${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}';
       await _saveBio(s);
     }
     await _bioInfo();
@@ -363,7 +396,10 @@ class _MiniAppPageState extends State<MiniAppPage> {
       return _send('biometry_auth_requested', {'status': 'failed'});
     }
     final token = '${s['token'] ?? ''}';
-    await _send('biometry_auth_requested', {'status': 'authorized', if (token.isNotEmpty) 'token': token});
+    await _send('biometry_auth_requested', {
+      'status': 'authorized',
+      if (token.isNotEmpty) 'token': token,
+    });
   }
 
   Future<void> _bioToken(Map<dynamic, dynamic> map) async {
@@ -379,7 +415,9 @@ class _MiniAppPageState extends State<MiniAppPage> {
     if (token.isEmpty) {
       s.remove('token');
       await _saveBio(s);
-      return _send('biometry_token_updated', {'status': had ? 'removed' : 'failed'});
+      return _send('biometry_token_updated', {
+        'status': had ? 'removed' : 'failed',
+      });
     }
     s['token'] = token;
     await _saveBio(s);
@@ -393,7 +431,11 @@ class _MiniAppPageState extends State<MiniAppPage> {
     Map<dynamic, dynamic> map,
     Stream<List<double>>? Function(Duration) open,
   ) {
-    final rate = (map['refresh_rate'] is num ? (map['refresh_rate'] as num).toInt() : 1000).clamp(20, 1000);
+    final rate =
+        (map['refresh_rate'] is num
+                ? (map['refresh_rate'] as num).toInt()
+                : 1000)
+            .clamp(20, 1000);
     final stream = open(Duration(milliseconds: rate));
     if (stream == null) {
       unawaited(_send('${name}_failed', {'error': 'UNSUPPORTED'}));
@@ -468,8 +510,13 @@ class _MiniAppPageState extends State<MiniAppPage> {
                   width: double.infinity,
                   child: FilledButton(
                     key: const Key('miniapp-main'),
-                    style: FilledButton.styleFrom(backgroundColor: _mainColor, foregroundColor: _mainTextColor),
-                    onPressed: _mainActive ? () => unawaited(_send('main_button_pressed', null)) : null,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: _mainColor,
+                      foregroundColor: _mainTextColor,
+                    ),
+                    onPressed: _mainActive
+                        ? () => unawaited(_send('main_button_pressed', null))
+                        : null,
                     child: Text(_mainText),
                   ),
                 ),

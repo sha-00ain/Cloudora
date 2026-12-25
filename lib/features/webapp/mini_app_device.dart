@@ -37,7 +37,9 @@ final class SystemMiniAppDevice implements MiniAppDevice {
 
   @override
   Stream<List<double>>? accelerometer(Duration every) => _hasSensors
-      ? accelerometerEventStream(samplingPeriod: every).map((e) => [e.x, e.y, e.z])
+      ? accelerometerEventStream(
+          samplingPeriod: every,
+        ).map((e) => [e.x, e.y, e.z])
       : null;
 
   @override

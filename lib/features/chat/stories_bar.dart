@@ -62,7 +62,9 @@ class _StoriesBarState extends State<StoriesBar> {
               borderRadius: BorderRadius.circular(12),
               onTap: () async {
                 await Navigator.of(context).push<bool>(
-                  MaterialPageRoute(builder: (_) => PostStoryPage(gateway: widget.gateway)),
+                  MaterialPageRoute(
+                    builder: (_) => PostStoryPage(gateway: widget.gateway),
+                  ),
                 );
                 unawaited(_load());
               },
@@ -105,7 +107,9 @@ class _StoriesBarState extends State<StoriesBar> {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: c.hasUnseen ? scheme.primary : scheme.outlineVariant,
+                          color: c.hasUnseen
+                              ? scheme.primary
+                              : scheme.outlineVariant,
                           width: 2,
                         ),
                       ),
@@ -117,7 +121,12 @@ class _StoriesBarState extends State<StoriesBar> {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text(c.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelSmall),
+                    Text(
+                      c.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelSmall,
+                    ),
                   ],
                 ),
               ),
@@ -130,7 +139,11 @@ class _StoriesBarState extends State<StoriesBar> {
 
 /// Opens the stories of [chat] in the media viewer. Unless ghost mode is on,
 /// the poster is told they were seen.
-Future<void> openStories(BuildContext context, ChatGateway gateway, StoryChat chat) async {
+Future<void> openStories(
+  BuildContext context,
+  ChatGateway gateway,
+  StoryChat chat,
+) async {
   final l = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final ghost = AppScope.maybeOf(context)?.settings.ghostNoRead == true;
@@ -165,7 +178,9 @@ Future<void> openStories(BuildContext context, ChatGateway gateway, StoryChat ch
   ];
   if (!ghost) {
     for (final s in items) {
-      unawaited(gateway.markStorySeen(s.chatId, s.id).catchError((Object _) {}));
+      unawaited(
+        gateway.markStorySeen(s.chatId, s.id).catchError((Object _) {}),
+      );
     }
   }
   if (!context.mounted) return;
