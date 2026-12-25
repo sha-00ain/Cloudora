@@ -94,12 +94,32 @@ final class ChatAttachment {
 }
 
 /// Kinds of formatting / links inside a message text.
-enum EntityKind { bold, italic, underline, strike, code, pre, spoiler, url, textUrl, mention, hashtag, email, phone, botCommand }
+enum EntityKind {
+  bold,
+  italic,
+  underline,
+  strike,
+  code,
+  pre,
+  spoiler,
+  url,
+  textUrl,
+  mention,
+  hashtag,
+  email,
+  phone,
+  botCommand,
+}
 
 /// A formatted part of a text: [offset] and [length] are UTF-16 units, the
 /// same as Dart string indexes.
 final class TextEntity {
-  const TextEntity({required this.kind, required this.offset, required this.length, this.url});
+  const TextEntity({
+    required this.kind,
+    required this.offset,
+    required this.length,
+    this.url,
+  });
 
   final EntityKind kind;
   final int offset;
@@ -111,7 +131,12 @@ final class TextEntity {
 
 /// The card Telegram shows under a message that contains a link.
 final class LinkPreview {
-  const LinkPreview({required this.url, this.siteName = '', this.title = '', this.description = ''});
+  const LinkPreview({
+    required this.url,
+    this.siteName = '',
+    this.title = '',
+    this.description = '',
+  });
 
   final String url;
   final String siteName;
@@ -219,28 +244,35 @@ final class ChatMessage {
     preview: preview,
   );
 
-  ChatMessage copyWith({int? id, SendState? state, String? text}) => ChatMessage(
-    id: id ?? this.id,
-    chatId: chatId,
-    senderName: senderName,
-    outgoing: outgoing,
-    date: date,
-    kind: kind,
-    text: text ?? this.text,
-    attachment: attachment,
-    replyToId: replyToId,
-    state: state ?? this.state,
-    reactions: reactions,
-    pinned: pinned,
-    entities: text == null ? entities : const [],
-    edited: edited || text != null,
-    forwardedFrom: forwardedFrom,
-    preview: text == null ? preview : null,
-  );
+  ChatMessage copyWith({int? id, SendState? state, String? text}) =>
+      ChatMessage(
+        id: id ?? this.id,
+        chatId: chatId,
+        senderName: senderName,
+        outgoing: outgoing,
+        date: date,
+        kind: kind,
+        text: text ?? this.text,
+        attachment: attachment,
+        replyToId: replyToId,
+        state: state ?? this.state,
+        reactions: reactions,
+        pinned: pinned,
+        entities: text == null ? entities : const [],
+        edited: edited || text != null,
+        forwardedFrom: forwardedFrom,
+        preview: text == null ? preview : null,
+      );
 }
 
 /// Things Telegram shows under a chat's name while they happen.
-enum ChatActionKind { typing, recordingVoice, recordingVideo, uploading, choosingSticker }
+enum ChatActionKind {
+  typing,
+  recordingVoice,
+  recordingVideo,
+  uploading,
+  choosingSticker,
+}
 
 /// The small line under a chat's name: presence of a person or the member
 /// count of a group / channel.
@@ -408,7 +440,11 @@ final class ReportStep {
   const ReportStep.options(String title, List<ReportOption> options)
     : this._(ReportStepKind.options, title: title, options: options);
   const ReportStep.textRequired(String optionId, {bool optional = false})
-    : this._(ReportStepKind.textRequired, optionId: optionId, optional: optional);
+    : this._(
+        ReportStepKind.textRequired,
+        optionId: optionId,
+        optional: optional,
+      );
 
   const ReportStep._(
     this.kind, {
@@ -661,7 +697,15 @@ final class GifItem {
 
 /// How recently a person was online, as Telegram reports it (it hides exact
 /// times for people who chose so).
-enum PresenceKind { online, recently, lastWeek, lastMonth, longAgo, lastSeen, hidden }
+enum PresenceKind {
+  online,
+  recently,
+  lastWeek,
+  lastMonth,
+  longAgo,
+  lastSeen,
+  hidden,
+}
 
 /// What the contact page of a private chat shows.
 final class ContactProfile {
@@ -706,12 +750,18 @@ final class FileProgress {
   /// The cached copy once [done].
   final String? path;
 
-  double? get fraction => total <= 0 ? null : (downloaded / total).clamp(0.0, 1.0);
+  double? get fraction =>
+      total <= 0 ? null : (downloaded / total).clamp(0.0, 1.0);
 }
 
 /// Someone waiting to be let into a group or channel.
 final class JoinRequest {
-  const JoinRequest({required this.userId, required this.name, required this.bio, required this.date});
+  const JoinRequest({
+    required this.userId,
+    required this.name,
+    required this.bio,
+    required this.date,
+  });
   final int userId;
   final String name;
   final String bio;
@@ -720,7 +770,12 @@ final class JoinRequest {
 
 /// One number from a group or channel statistics report.
 final class StatRow {
-  const StatRow({required this.key, required this.value, required this.previous, required this.growth});
+  const StatRow({
+    required this.key,
+    required this.value,
+    required this.previous,
+    required this.growth,
+  });
 
   /// Telegram's field name, e.g. `member_count`.
   final String key;
@@ -757,7 +812,11 @@ final class BotAnswer {
 
 /// A running mini app: [launchId] must be closed when the page closes.
 final class WebAppSession {
-  const WebAppSession({required this.url, required this.launchId, required this.title});
+  const WebAppSession({
+    required this.url,
+    required this.launchId,
+    required this.title,
+  });
   final String url;
   final int launchId;
   final String title;
@@ -765,7 +824,11 @@ final class WebAppSession {
 
 /// One answer to an inline query (`@bot something`).
 final class InlineResult {
-  const InlineResult({required this.id, required this.title, required this.description});
+  const InlineResult({
+    required this.id,
+    required this.title,
+    required this.description,
+  });
   final String id;
   final String title;
   final String description;

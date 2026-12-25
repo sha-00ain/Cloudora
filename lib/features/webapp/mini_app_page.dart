@@ -38,7 +38,13 @@ String _hex(int rgb) => '#${rgb.toRadixString(16).padLeft(6, '0')}';
 /// `Telegram.WebApp` bridge (theme, main button, back button, close, links,
 /// haptics). Payments, cloud storage and sensors are not provided.
 class MiniAppPage extends StatefulWidget {
-  const MiniAppPage({required this.session, required this.gateway, this.theme, this.launcher, super.key});
+  const MiniAppPage({
+    required this.session,
+    required this.gateway,
+    this.theme,
+    this.launcher,
+    super.key,
+  });
 
   final WebAppSession session;
   final ChatGateway gateway;
@@ -76,7 +82,8 @@ class _MiniAppPageState extends State<MiniAppPage> {
   }
 
   Future<void> _send(String type, Object? data) async {
-    final js = 'window.Telegram && Telegram.WebView && Telegram.WebView.receiveEvent(${jsonEncode(type)}, ${jsonEncode(data)});';
+    final js =
+        'window.Telegram && Telegram.WebView && Telegram.WebView.receiveEvent(${jsonEncode(type)}, ${jsonEncode(data)});';
     await _web?.runJs(js);
   }
 
@@ -101,17 +108,25 @@ class _MiniAppPageState extends State<MiniAppPage> {
     final map = data is Map ? data : const <String, Object?>{};
     switch (type) {
       case 'web_app_request_theme':
-        await _send('theme_changed', {'theme_params': {for (final e in _theme.entries) e.key: _hex(e.value)}});
+        await _send('theme_changed', {
+          'theme_params': {
+            for (final e in _theme.entries) e.key: _hex(e.value),
+          },
+        });
       case 'web_app_request_viewport':
         final h = MediaQuery.of(context).size.height;
-        await _send('viewport_changed', {'height': h, 'is_state_stable': true, 'is_expanded': true});
-      case 'web_app_request_safe_area' || 'web_app_request_content_safe_area':
-        await _send(type == 'web_app_request_safe_area' ? 'safe_area_changed' : 'content_safe_area_changed', {
-          'top': 0,
-          'bottom': 0,
-          'left': 0,
-          'right': 0,
+        await _send('viewport_changed', {
+          'height': h,
+          'is_state_stable': true,
+          'is_expanded': true,
         });
+      case 'web_app_request_safe_area' || 'web_app_request_content_safe_area':
+        await _send(
+          type == 'web_app_request_safe_area'
+              ? 'safe_area_changed'
+              : 'content_safe_area_changed',
+          {'top': 0, 'bottom': 0, 'left': 0, 'right': 0},
+        );
       case 'web_app_close':
         if (mounted) Navigator.of(context).pop();
       case 'web_app_setup_back_button':
@@ -127,10 +142,14 @@ class _MiniAppPageState extends State<MiniAppPage> {
         });
       case 'web_app_open_link':
         final url = Uri.tryParse('${map['url'] ?? ''}');
-        if (url != null && (url.scheme == 'https' || url.scheme == 'http')) await _launcher.open(url);
+        if (url != null && (url.scheme == 'https' || url.scheme == 'http'))
+          await _launcher.open(url);
       case 'web_app_open_tg_link':
         final path = '${map['path_full'] ?? ''}';
-        if (path.isNotEmpty) await _launcher.open(Uri.parse('https://t.me/${path.replaceFirst(RegExp('^/'), '')}'));
+        if (path.isNotEmpty)
+          await _launcher.open(
+            Uri.parse('https://t.me/${path.replaceFirst(RegExp('^/'), '')}'),
+          );
       case 'web_app_trigger_haptic_feedback':
         unawaited(HapticFeedback.selectionClick());
     }
@@ -181,8 +200,13 @@ class _MiniAppPageState extends State<MiniAppPage> {
                   width: double.infinity,
                   child: FilledButton(
                     key: const Key('miniapp-main'),
-                    style: FilledButton.styleFrom(backgroundColor: _mainColor, foregroundColor: _mainTextColor),
-                    onPressed: _mainActive ? () => unawaited(_send('main_button_pressed', null)) : null,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: _mainColor,
+                      foregroundColor: _mainTextColor,
+                    ),
+                    onPressed: _mainActive
+                        ? () => unawaited(_send('main_button_pressed', null))
+                        : null,
                     child: Text(_mainText),
                   ),
                 ),

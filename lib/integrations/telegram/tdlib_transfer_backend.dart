@@ -141,19 +141,33 @@ class _TdUpload implements TransferHandle<UploadedFile> {
     unawaited(_progress.close());
   }
 
-  static const _videoExt = {'.mp4', '.mkv', '.mov', '.webm', '.avi', '.m4v', '.3gp'};
+  static const _videoExt = {
+    '.mp4',
+    '.mkv',
+    '.mov',
+    '.webm',
+    '.avi',
+    '.m4v',
+    '.3gp',
+  };
 
   Future<Map<String, dynamic>?> _thumbnailInput() async {
     final make = TdlibTransferBackend.videoThumbnail;
     final path = _req.path;
     final dot = path.lastIndexOf('.');
-    if (make == null || dot < 0 || !_videoExt.contains(path.substring(dot).toLowerCase())) return null;
+    if (make == null ||
+        dot < 0 ||
+        !_videoExt.contains(path.substring(dot).toLowerCase()))
+      return null;
     try {
       final thumb = await make(path);
       if (thumb == null) return null;
       return <String, dynamic>{
         '@type': 'inputThumbnail',
-        'thumbnail': <String, dynamic>{'@type': 'inputFileLocal', 'path': thumb},
+        'thumbnail': <String, dynamic>{
+          '@type': 'inputFileLocal',
+          'path': thumb,
+        },
         'width': 320,
         'height': 320,
       };
@@ -176,7 +190,8 @@ class _TdUpload implements TransferHandle<UploadedFile> {
               '@type': 'inputFileLocal',
               'path': _req.path,
             },
-            'disable_content_type_detection': true, // videos/audio/photos stay plain files
+            'disable_content_type_detection':
+                true, // videos/audio/photos stay plain files
             if (thumbnail != null) 'thumbnail': thumbnail,
           },
           'caption': <String, dynamic>{
@@ -254,7 +269,10 @@ class _TdUpload implements TransferHandle<UploadedFile> {
         }
       case 'updateDeleteMessages':
         final ids = u['message_ids'];
-        if (_cancelRequested && temp != null && ids is List && ids.contains(temp)) {
+        if (_cancelRequested &&
+            temp != null &&
+            ids is List &&
+            ids.contains(temp)) {
           _finish(const TransferCancelled());
         }
     }
@@ -379,7 +397,8 @@ class _TdDownload implements TransferHandle<String> {
       final path = local is Map && local['path'] is String
           ? local['path'] as String
           : '';
-      final complete = local is Map && local['is_downloading_completed'] == true;
+      final complete =
+          local is Map && local['is_downloading_completed'] == true;
       if (complete && path.isNotEmpty) {
         _finish(null, path);
       } else {
@@ -391,7 +410,9 @@ class _TdDownload implements TransferHandle<String> {
         );
       }
     } on Object catch (e) {
-      _finish(_cancelRequested ? const TransferCancelled() : mapTransferError(e));
+      _finish(
+        _cancelRequested ? const TransferCancelled() : mapTransferError(e),
+      );
     }
   }
 

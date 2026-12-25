@@ -44,7 +44,9 @@ final class BackupConfig {
     enabled: enabled ?? this.enabled,
     folders: folders ?? this.folders,
     wifiOnly: wifiOnly ?? this.wifiOnly,
-    windowStartHour: clearWindow ? null : (windowStartHour ?? this.windowStartHour),
+    windowStartHour: clearWindow
+        ? null
+        : (windowStartHour ?? this.windowStartHour),
     windowEndHour: clearWindow ? null : (windowEndHour ?? this.windowEndHour),
   );
 

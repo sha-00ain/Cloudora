@@ -7,14 +7,20 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/fake_chat_gateway.dart';
 
 void main() {
-  testWidgets('main button, back button and close follow the page', (tester) async {
+  testWidgets('main button, back button and close follow the page', (
+    tester,
+  ) async {
     final g = FakeChatGateway();
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: MiniAppPage(
-          session: const WebAppSession(url: 'https://example.com/app', launchId: 5, title: 'Shop'),
+          session: const WebAppSession(
+            url: 'https://example.com/app',
+            launchId: 5,
+            title: 'Shop',
+          ),
           gateway: g,
           theme: const {'text_color': 0xFFFFFF},
         ),
@@ -30,17 +36,23 @@ void main() {
     await tester.pump();
     expect(find.text('Pay'), findsOneWidget);
 
-    await dyn.handleMessage('{"type":"web_app_setup_back_button","data":{"is_visible":true}}');
+    await dyn.handleMessage(
+      '{"type":"web_app_setup_back_button","data":{"is_visible":true}}',
+    );
     await tester.pump();
     expect(find.byKey(const Key('miniapp-back')), findsOneWidget);
 
     await dyn.handleMessage('not json');
-    await dyn.handleMessage('{"type":"web_app_setup_main_button","data":{"is_visible":false}}');
+    await dyn.handleMessage(
+      '{"type":"web_app_setup_main_button","data":{"is_visible":false}}',
+    );
     await tester.pump();
     expect(find.byKey(const Key('miniapp-main')), findsNothing);
   });
 
-  testWidgets('closing the page tells Telegram to close the mini app', (tester) async {
+  testWidgets('closing the page tells Telegram to close the mini app', (
+    tester,
+  ) async {
     final g = FakeChatGateway();
     await tester.pumpWidget(
       MaterialApp(
@@ -51,7 +63,11 @@ void main() {
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => MiniAppPage(
-                  session: const WebAppSession(url: 'https://example.com', launchId: 9, title: 'x'),
+                  session: const WebAppSession(
+                    url: 'https://example.com',
+                    launchId: 9,
+                    title: 'x',
+                  ),
                   gateway: g,
                   theme: const {},
                 ),

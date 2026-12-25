@@ -34,7 +34,10 @@ class _PostStoryPageState extends State<PostStoryPage> {
   }
 
   Future<void> _pick() async {
-    final picker = widget.picker ?? AppScope.maybeOf(context)?.filePicker ?? const PlatformFilePicker();
+    final picker =
+        widget.picker ??
+        AppScope.maybeOf(context)?.filePicker ??
+        const PlatformFilePicker();
     final paths = await picker.pickFiles();
     if (paths.isNotEmpty && mounted) setState(() => _path = paths.first);
   }
@@ -89,9 +92,18 @@ class _PostStoryPageState extends State<PostStoryPage> {
             initialValue: _audience,
             decoration: InputDecoration(labelText: l.storyWhoSees),
             items: [
-              DropdownMenuItem(value: StoryAudience.everyone, child: Text(l.storyAudEveryone)),
-              DropdownMenuItem(value: StoryAudience.contacts, child: Text(l.storyAudContacts)),
-              DropdownMenuItem(value: StoryAudience.closeFriends, child: Text(l.storyAudCloseFriends)),
+              DropdownMenuItem(
+                value: StoryAudience.everyone,
+                child: Text(l.storyAudEveryone),
+              ),
+              DropdownMenuItem(
+                value: StoryAudience.contacts,
+                child: Text(l.storyAudContacts),
+              ),
+              DropdownMenuItem(
+                value: StoryAudience.closeFriends,
+                child: Text(l.storyAudCloseFriends),
+              ),
             ],
             onChanged: (v) => setState(() => _audience = v ?? _audience),
           ),
@@ -101,7 +113,8 @@ class _PostStoryPageState extends State<PostStoryPage> {
             initialValue: _period,
             decoration: InputDecoration(labelText: l.storyDuration),
             items: [
-              for (final h in [6, 12, 24, 48]) DropdownMenuItem(value: h * 3600, child: Text(l.storyHours(h))),
+              for (final h in [6, 12, 24, 48])
+                DropdownMenuItem(value: h * 3600, child: Text(l.storyHours(h))),
             ],
             onChanged: (v) => setState(() => _period = v ?? _period),
           ),
@@ -117,7 +130,11 @@ class _PostStoryPageState extends State<PostStoryPage> {
             key: const Key('story-post'),
             onPressed: _path == null || _busy ? null : _post,
             child: _busy
-                ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                ? const SizedBox(
+                    height: 18,
+                    width: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
                 : Text(l.storyPost),
           ),
         ],

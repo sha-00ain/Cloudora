@@ -15,8 +15,17 @@ Widget host(Widget child) => MaterialApp(
 void main() {
   testWidgets('shows value, previous value and growth', (tester) async {
     final g = FakeChatGateway()
-      ..statRows.add(const StatRow(key: 'member_count', value: 120, previous: 100, growth: 20));
-    await tester.pumpWidget(host(ChatStatisticsPage(gateway: g, chat: summary(1))));
+      ..statRows.add(
+        const StatRow(
+          key: 'member_count',
+          value: 120,
+          previous: 100,
+          growth: 20,
+        ),
+      );
+    await tester.pumpWidget(
+      host(ChatStatisticsPage(gateway: g, chat: summary(1))),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Members'), findsOneWidget);
     expect(find.text('120'), findsOneWidget);
@@ -24,10 +33,17 @@ void main() {
     expect(find.text('Before: 100'), findsOneWidget);
   });
 
-  testWidgets('an empty report says statistics are unavailable', (tester) async {
+  testWidgets('an empty report says statistics are unavailable', (
+    tester,
+  ) async {
     final g = FakeChatGateway();
-    await tester.pumpWidget(host(ChatStatisticsPage(gateway: g, chat: summary(1))));
+    await tester.pumpWidget(
+      host(ChatStatisticsPage(gateway: g, chat: summary(1))),
+    );
     await tester.pumpAndSettle();
-    expect(find.text('Statistics are not available for this chat'), findsOneWidget);
+    expect(
+      find.text('Statistics are not available for this chat'),
+      findsOneWidget,
+    );
   });
 }

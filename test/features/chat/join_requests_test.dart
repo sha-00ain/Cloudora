@@ -22,7 +22,9 @@ void main() {
         JoinRequest(userId: 7, name: 'Ana', bio: 'hi', date: DateTime(2026)),
         JoinRequest(userId: 8, name: 'Bo', bio: '', date: DateTime(2026)),
       ]);
-    await tester.pumpWidget(host(JoinRequestsPage(gateway: g, chat: summary(1))));
+    await tester.pumpWidget(
+      host(JoinRequestsPage(gateway: g, chat: summary(1))),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Ana'), findsOneWidget);
     await tester.tap(find.byKey(const Key('join-yes-7')));

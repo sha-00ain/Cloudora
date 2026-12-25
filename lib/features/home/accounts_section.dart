@@ -87,7 +87,10 @@ class _AccountsSectionState extends State<AccountsSection> {
                             label: Text('${a.unread}'),
                           ),
                         if (a.id == c.activeId)
-                          Icon(Icons.check_circle, color: theme.colorScheme.primary)
+                          Icon(
+                            Icons.check_circle,
+                            color: theme.colorScheme.primary,
+                          )
                         else
                           const Icon(Icons.chevron_right),
                         IconButton(
@@ -125,7 +128,11 @@ class _AccountsSectionState extends State<AccountsSection> {
   }
 
   /// Asks, then removes the account (the active one is signed out).
-  Future<void> _remove(BuildContext context, AccountsController c, AccountEntry a) async {
+  Future<void> _remove(
+    BuildContext context,
+    AccountsController c,
+    AccountEntry a,
+  ) async {
     final l = AppLocalizations.of(context);
     final scope = AppScope.of(context);
     final ok = await showDialog<bool>(
@@ -134,7 +141,10 @@ class _AccountsSectionState extends State<AccountsSection> {
         title: Text(l.accountRemoveTitle),
         content: Text(l.accountRemoveBody),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l.cancel)),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l.cancel),
+          ),
           FilledButton(
             key: const Key('account-remove-confirm'),
             onPressed: () => Navigator.pop(ctx, true),
