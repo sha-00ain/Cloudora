@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/app_scope.dart';
 import '../../data/io/background_keeper.dart';
+import '../../data/io/network_watcher.dart';
 import '../settings/settings_controller.dart';
 import '../../domain/backup/backup_service.dart';
 import '../../domain/security/proxy_auto_switch.dart';
@@ -121,6 +122,7 @@ class _FilesTabState extends State<FilesTab> {
     final runner = BackupRunner(
       store: store,
       platform: platform,
+      onUnmetered: ConnectivityNetworkWatcher().onUnmetered,
       keepAlive: Platform.isAndroid && background
           ? (on) => BackgroundKeeper.androidService(on, 'Cloudora backup')
           : null,
@@ -155,9 +157,7 @@ class _FilesTabState extends State<FilesTab> {
     final driveHub = hub?.drive;
     final ctl = _controller;
     if (driveHub != null && driveHub.value == ctl) {
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => driveHub.value = null,
-      );
+      WidgetsBinding.instance.addPostFrameCallback((_) => driveHub.value = null);
     }
     if (hub != null && hub.value == runner) {
       WidgetsBinding.instance.addPostFrameCallback((_) => hub.value = null);

@@ -17,7 +17,13 @@ class BackupRunner extends ChangeNotifier with WidgetsBindingObserver {
     required this.service,
     this.interval = const Duration(minutes: 10),
     this.keepAlive,
+    this.onUnmetered,
+    this.clock = DateTime.now,
   });
+
+  /// Whether the device is on Wi-Fi or cable; null = cannot tell (never blocks).
+  final Future<bool> Function()? onUnmetered;
+  final DateTime Function() clock;
 
   final BackupStore store;
   final BackupPlatform platform;
@@ -85,6 +91,22 @@ class BackupRunner extends ChangeNotifier with WidgetsBindingObserver {
     _notify();
   }
 
+  Future<void> setWifiOnly(bool on) async {
+    config = config.copyWith(wifiOnly: on);
+    await store.saveConfig(config);
+    _notify();
+  }
+
+  /// Scheduled scans only run between [startHour] and [endHour]; null clears it.
+  Future<void> setWindow(int? startHour, int? endHour) async {
+    config = startHour == null || endHour == null
+        ? config.copyWith(clearWindow: true)
+        : config.copyWith(windowStartHour: startHour, windowEndHour: endHour);
+    await store.saveConfig(config);
+    _notify();
+    if (config.enabled) unawaited(runNow());
+  }
+
   Future<void> forgetHistory() async {
     await store.clearDone();
     last = BackupReport.idle;
@@ -92,8 +114,17 @@ class BackupRunner extends ChangeNotifier with WidgetsBindingObserver {
     if (config.enabled) unawaited(runNow());
   }
 
-  Future<void> runNow() async {
+  /// [force] (the "Back up now" button) ignores the schedule window and the
+  /// Wi-Fi-only rule.
+  Future<void> runNow({bool force = false}) async {
     if (running || _disposed || !config.enabled) return;
+    if (!force) {
+      if (!config.allowsAt(clock())) return;
+      if (config.wifiOnly) {
+        final check = onUnmetered;
+        if (check != null && !await check()) return;
+      }
+    }
     running = true;
     _notify();
     try {

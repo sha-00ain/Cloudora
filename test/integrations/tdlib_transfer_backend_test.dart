@@ -44,8 +44,7 @@ Map<String, dynamic> _pendingMessage(int tempId, {int fileId = 5}) =>
 class _Td {
   final requests = <Map<String, dynamic>>[];
   final updates = StreamController<Map<String, dynamic>>.broadcast();
-  final handlers =
-      <String, FutureOr<Map<String, dynamic>> Function(Map<String, dynamic>)>{};
+  final handlers = <String, FutureOr<Map<String, dynamic>> Function(Map<String, dynamic>)>{};
   Duration? lastTimeout;
 
   Future<Map<String, dynamic>> call(
@@ -87,18 +86,11 @@ void main() {
   setUp(() {
     td = _Td();
     td.handlers['sendMessage'] = (_) => _pendingMessage(900);
-    backend = TdlibTransferBackend(
-      request: td.call,
-      updates: td.updates.stream,
-    );
+    backend = TdlibTransferBackend(request: td.call, updates: td.updates.stream);
   });
   tearDown(() => td.updates.close());
 
-  const upload = UploadRequest(
-    chatId: _chat,
-    path: '/in/a.bin',
-    caption: 'cap',
-  );
+  const upload = UploadRequest(chatId: _chat, path: '/in/a.bin', caption: 'cap');
 
   group('upload', () {
     test('sends a local-path document with the caption', () async {
@@ -146,19 +138,37 @@ void main() {
       expect(file.size, 1000);
     });
 
-    test(
-      'an outcome that arrives before the send response is not lost',
-      () async {
-        final response = Completer<Map<String, dynamic>>();
-        td.handlers['sendMessage'] = (_) => response.future;
-        final h = backend.startUpload(upload);
-        await _tick();
-        td.emit(_succeeded(900, 901));
-        await _tick();
-        response.complete(_pendingMessage(900));
-        expect((await h.result).key.messageId, 901);
-      },
-    );
+    test('a video gets a thumbnail; other files and failures do not', () async {
+      addTearDown(() => TdlibTransferBackend.videoThumbnail = null);
+      TdlibTransferBackend.videoThumbnail = (p) async => '/tmp/t.jpg';
+      final h = backend.startUpload(const UploadRequest(chatId: _chat, path: '/in/clip.MP4', caption: ''));
+      await _tick();
+      final doc = ((td.sent('sendMessage').single['input_message_content'] as Map)['document']) as Map;
+      expect((doc['thumbnail'] as Map)['@type'], 'inputThumbnail');
+      expect(((doc['thumbnail'] as Map)['thumbnail'] as Map)['path'], '/tmp/t.jpg');
+      td.emit(_succeeded(900, 901));
+      await h.result;
+
+      td.requests.clear();
+      TdlibTransferBackend.videoThumbnail = (p) async => throw StateError('x');
+      final h2 = backend.startUpload(const UploadRequest(chatId: _chat, path: '/in/clip.mp4', caption: ''));
+      await _tick();
+      final doc2 = ((td.sent('sendMessage').single['input_message_content'] as Map)['document']) as Map;
+      expect(doc2.containsKey('thumbnail'), isFalse);
+      td.emit(_succeeded(900, 902));
+      await h2.result;
+    });
+
+    test('an outcome that arrives before the send response is not lost', () async {
+      final response = Completer<Map<String, dynamic>>();
+      td.handlers['sendMessage'] = (_) => response.future;
+      final h = backend.startUpload(upload);
+      await _tick();
+      td.emit(_succeeded(900, 901));
+      await _tick();
+      response.complete(_pendingMessage(900));
+      expect((await h.result).key.messageId, 901);
+    });
 
     test('updates for other messages are ignored', () async {
       final h = backend.startUpload(upload);
@@ -193,11 +203,7 @@ void main() {
         throwsA(
           isA<TransferFailure>()
               .having((e) => e.kind, 'kind', TransferFailureKind.rateLimited)
-              .having(
-                (e) => e.retryAfter,
-                'retryAfter',
-                const Duration(seconds: 5),
-              ),
+              .having((e) => e.retryAfter, 'retryAfter', const Duration(seconds: 5)),
         ),
       );
       await _tick();
@@ -206,8 +212,7 @@ void main() {
     });
 
     test('an unreadable local file is a local-file failure', () async {
-      td.handlers['sendMessage'] = (_) =>
-          throw const TdError(400, "Can't open file");
+      td.handlers['sendMessage'] = (_) => throw const TdError(400, "Can't open file");
       final h = backend.startUpload(upload);
       await expectLater(
         h.result,
@@ -223,10 +228,7 @@ void main() {
 
     test('cancel deletes only the unsent message, without revoke', () async {
       final h = backend.startUpload(upload);
-      final cancelled = expectLater(
-        h.result,
-        throwsA(isA<TransferCancelled>()),
-      );
+      final cancelled = expectLater(h.result, throwsA(isA<TransferCancelled>()));
       await _tick();
       await h.cancel();
       await cancelled;
@@ -236,24 +238,18 @@ void main() {
       expect(del['revoke'], false);
     });
 
-    test(
-      'cancel before the send response still removes the unsent message',
-      () async {
-        final response = Completer<Map<String, dynamic>>();
-        td.handlers['sendMessage'] = (_) => response.future;
-        final h = backend.startUpload(upload);
-        final cancelled = expectLater(
-          h.result,
-          throwsA(isA<TransferCancelled>()),
-        );
-        await _tick();
-        await h.cancel();
-        expect(td.sent('deleteMessages'), isEmpty);
-        response.complete(_pendingMessage(900));
-        await cancelled;
-        expect(td.sent('deleteMessages').single['message_ids'], [900]);
-      },
-    );
+    test('cancel before the send response still removes the unsent message', () async {
+      final response = Completer<Map<String, dynamic>>();
+      td.handlers['sendMessage'] = (_) => response.future;
+      final h = backend.startUpload(upload);
+      final cancelled = expectLater(h.result, throwsA(isA<TransferCancelled>()));
+      await _tick();
+      await h.cancel();
+      expect(td.sent('deleteMessages'), isEmpty);
+      response.complete(_pendingMessage(900));
+      await cancelled;
+      expect(td.sent('deleteMessages').single['message_ids'], [900]);
+    });
 
     test('cancel after completion deletes nothing', () async {
       final h = backend.startUpload(upload);
@@ -266,10 +262,7 @@ void main() {
   });
 
   group('download', () {
-    void scriptDownload({
-      bool complete = true,
-      Completer<Map<String, dynamic>>? gate,
-    }) {
+    void scriptDownload({bool complete = true, Completer<Map<String, dynamic>>? gate}) {
       td.handlers['getMessage'] = (_) => _sentMessage(300);
       td.handlers['downloadFile'] = (_) async {
         if (gate != null) return gate.future;
@@ -284,21 +277,18 @@ void main() {
       };
     }
 
-    test(
-      'resolves the file id, downloads synchronously with a long timeout',
-      () async {
-        scriptDownload();
-        final h = backend.startDownload(const RemoteKey(_chat, 300));
-        expect(await h.result, '/cache/a.bin');
-        expect(td.sent('getMessage').single['message_id'], 300);
-        final d = td.sent('downloadFile').single;
-        expect(d['file_id'], 5);
-        expect(d['synchronous'], true);
-        expect(d['offset'], 0);
-        expect(d['limit'], 0);
-        expect(td.lastTimeout!.inHours, greaterThanOrEqualTo(1));
-      },
-    );
+    test('resolves the file id, downloads synchronously with a long timeout', () async {
+      scriptDownload();
+      final h = backend.startDownload(const RemoteKey(_chat, 300));
+      expect(await h.result, '/cache/a.bin');
+      expect(td.sent('getMessage').single['message_id'], 300);
+      final d = td.sent('downloadFile').single;
+      expect(d['file_id'], 5);
+      expect(d['synchronous'], true);
+      expect(d['offset'], 0);
+      expect(d['limit'], 0);
+      expect(td.lastTimeout!.inHours, greaterThanOrEqualTo(1));
+    });
 
     test('reports progress from updateFile', () async {
       final gate = Completer<Map<String, dynamic>>();
@@ -327,8 +317,7 @@ void main() {
     });
 
     test('a message that no longer exists is remote-missing', () async {
-      td.handlers['getMessage'] = (_) =>
-          throw const TdError(400, 'Message not found');
+      td.handlers['getMessage'] = (_) => throw const TdError(400, 'Message not found');
       final h = backend.startDownload(const RemoteKey(_chat, 300));
       await expectLater(
         h.result,
@@ -343,32 +332,26 @@ void main() {
       expect(td.sent('downloadFile'), isEmpty);
     });
 
-    test(
-      'an incomplete download is reported as a retryable network failure',
-      () async {
-        scriptDownload(complete: false);
-        final h = backend.startDownload(const RemoteKey(_chat, 300));
-        await expectLater(
-          h.result,
-          throwsA(
-            isA<TransferFailure>().having(
-              (e) => e.autoRetryable,
-              'autoRetryable',
-              isTrue,
-            ),
+    test('an incomplete download is reported as a retryable network failure', () async {
+      scriptDownload(complete: false);
+      final h = backend.startDownload(const RemoteKey(_chat, 300));
+      await expectLater(
+        h.result,
+        throwsA(
+          isA<TransferFailure>().having(
+            (e) => e.autoRetryable,
+            'autoRetryable',
+            isTrue,
           ),
-        );
-      },
-    );
+        ),
+      );
+    });
 
     test('cancel calls cancelDownloadFile; a late error is ignored', () async {
       final gate = Completer<Map<String, dynamic>>();
       scriptDownload(gate: gate);
       final h = backend.startDownload(const RemoteKey(_chat, 300));
-      final cancelled = expectLater(
-        h.result,
-        throwsA(isA<TransferCancelled>()),
-      );
+      final cancelled = expectLater(h.result, throwsA(isA<TransferCancelled>()));
       await _tick();
       await h.cancel();
       await cancelled;
@@ -393,38 +376,14 @@ void main() {
     TransferFailureKind kindOf(Object e) => mapTransferError(e).kind;
 
     test('Telegram errors', () {
-      expect(
-        kindOf(const TdError(429, 'Too Many Requests: retry after 3')),
-        TransferFailureKind.rateLimited,
-      );
-      expect(
-        mapTransferError(const TdError(420, 'FLOOD_WAIT_12')).retryAfter,
-        const Duration(seconds: 12),
-      );
-      expect(
-        kindOf(const TdError(500, 'Internal')),
-        TransferFailureKind.network,
-      );
-      expect(
-        kindOf(const TdError(400, 'Connection lost')),
-        TransferFailureKind.network,
-      );
-      expect(
-        kindOf(const TdError(400, 'FILE_TOO_BIG')),
-        TransferFailureKind.rejected,
-      );
-      expect(
-        kindOf(const TdError(403, 'CHAT_WRITE_FORBIDDEN')),
-        TransferFailureKind.rejected,
-      );
-      expect(
-        kindOf(const TdError(400, 'No space left on device')),
-        TransferFailureKind.storage,
-      );
-      expect(
-        kindOf(const TdError(400, 'Message not found')),
-        TransferFailureKind.remoteMissing,
-      );
+      expect(kindOf(const TdError(429, 'Too Many Requests: retry after 3')), TransferFailureKind.rateLimited);
+      expect(mapTransferError(const TdError(420, 'FLOOD_WAIT_12')).retryAfter, const Duration(seconds: 12));
+      expect(kindOf(const TdError(500, 'Internal')), TransferFailureKind.network);
+      expect(kindOf(const TdError(400, 'Connection lost')), TransferFailureKind.network);
+      expect(kindOf(const TdError(400, 'FILE_TOO_BIG')), TransferFailureKind.rejected);
+      expect(kindOf(const TdError(403, 'CHAT_WRITE_FORBIDDEN')), TransferFailureKind.rejected);
+      expect(kindOf(const TdError(400, 'No space left on device')), TransferFailureKind.storage);
+      expect(kindOf(const TdError(400, 'Message not found')), TransferFailureKind.remoteMissing);
       expect(kindOf(const TdError(418, 'weird')), TransferFailureKind.unknown);
     });
 

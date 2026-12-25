@@ -137,3 +137,29 @@ abstract interface class AccountToolsGateway {
 }
 
 typedef SecurityGatewayFactory = SecurityGateway Function();
+
+/// A website where the account was used to sign in with Telegram.
+final class ConnectedWebsite {
+  const ConnectedWebsite({
+    required this.id,
+    required this.domain,
+    required this.botName,
+    required this.browser,
+    required this.location,
+    required this.lastActive,
+  });
+  final String id;
+  final String domain;
+  final String botName;
+  final String browser;
+  final String location;
+  final DateTime lastActive;
+}
+
+/// Websites signed in through "Log in with Telegram". Separate from
+/// [SecurityGateway] so existing implementers stay valid.
+abstract interface class WebsitesGateway {
+  Future<List<ConnectedWebsite>> connectedWebsites();
+  Future<void> disconnectWebsite(String id);
+  Future<void> disconnectAllWebsites();
+}

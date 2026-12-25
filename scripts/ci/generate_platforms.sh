@@ -154,6 +154,7 @@ PY
   find android/app/src/main/kotlin -name 'MainActivity.*' -delete
   cp scripts/android/MainActivity.kt "$ACTIVITY_DIR/MainActivity.kt"
   grep -q 'cloudora/share' "$ACTIVITY_DIR/MainActivity.kt" || fail "MainActivity overlay was not applied."
+  grep -q 'cloudora/notify' "$ACTIVITY_DIR/MainActivity.kt" || fail "MainActivity notification overlay was not applied."
   grep -q 'cloudora/window' "$ACTIVITY_DIR/MainActivity.kt" || fail "MainActivity screen-protection overlay was not applied."
 
   # Launcher icon of this edition (original artwork, assets/icon/$EDITION/; see scripts/design/make_icons.py).

@@ -11,22 +11,26 @@ import '../settings/settings_controller.dart';
 /// The Vault's own lock (PIN or pattern, plus fingerprint), kept in the
 /// on-device settings as a salted hash.
 class VaultLockConfig {
-  VaultLockConfig(this.settings);
+  VaultLockConfig(this.settings, {this.prefix = 'vault.lock'});
 
   final SettingsController settings;
 
-  VaultLockKind get kind => switch (settings.text('vault.lock.kind')) {
+  /// Preference name prefix, so other screens (parental control) can keep
+  /// their own PIN with the same code.
+  final String prefix;
+
+  VaultLockKind get kind => switch (settings.text('$prefix.kind')) {
     'pin' => VaultLockKind.pin,
     'pattern' => VaultLockKind.pattern,
     _ => VaultLockKind.none,
   };
 
   /// Fingerprint / face may open the Vault instead of the PIN or pattern.
-  bool get biometric => settings.flag('vault.lock.bio');
+  bool get biometric => settings.flag('$prefix.bio');
 
   bool verify(String secret) {
-    final salt = settings.text('vault.lock.salt');
-    final hash = settings.text('vault.lock.hash');
+    final salt = settings.text('$prefix.salt');
+    final hash = settings.text('$prefix.hash');
     if (salt.isEmpty || hash.isEmpty) return false;
     return VaultLock.matches(secret, salt, hash);
   }
@@ -34,14 +38,14 @@ class VaultLockConfig {
   void set(VaultLockKind kind, String secret) {
     final salt = VaultLock.newSalt();
     settings
-      ..setPref('vault.lock.salt', salt)
-      ..setPref('vault.lock.hash', VaultLock.hash(secret, salt))
-      ..setPref('vault.lock.kind', kind.name);
+      ..setPref('$prefix.salt', salt)
+      ..setPref('$prefix.hash', VaultLock.hash(secret, salt))
+      ..setPref('$prefix.kind', kind.name);
   }
 
-  void setBiometric(bool on) => settings.setPref('vault.lock.bio', on);
+  void setBiometric(bool on) => settings.setPref('$prefix.bio', on);
 
-  void clear() => settings.resetPrefs('vault.lock');
+  void clear() => settings.resetPrefs(prefix);
 }
 
 /// Full-screen unlock for the Vault: pattern or PIN, and fingerprint when the
@@ -115,11 +119,7 @@ class _VaultUnlockPageState extends State<VaultUnlockPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Icons.lock_outline,
-                size: 40,
-                color: theme.colorScheme.primary,
-              ),
+              Icon(Icons.lock_outline, size: 40, color: theme.colorScheme.primary),
               const SizedBox(height: Gaps.sm),
               Text(
                 pattern ? l.vaultDrawPattern : l.vaultEnterPasscode,
@@ -200,7 +200,7 @@ class _VaultNewSecretDialogState extends State<VaultNewSecretDialog> {
       setState(() {
         _first = null;
         _pin = '';
-        _message = l.vaultMismatch;
+        _message = l.vaultLockMismatch;
       });
     }
   }
@@ -255,10 +255,7 @@ class _VaultNewSecretDialogState extends State<VaultNewSecretDialog> {
         ),
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l.cancel),
-        ),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
       ],
     );
   }

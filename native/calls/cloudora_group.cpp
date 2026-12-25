@@ -112,7 +112,14 @@ void* cg_start(cg_state_cb on_state, cg_level_cb on_level, int64_t user, int32_t
   } else if (screen) {
     // A second, send-only instance that carries the screen as its own source.
     descriptor.videoContentType = tgcalls::VideoContentType::Screencast;
+#ifdef _WIN32
+    // Windows links a real OpenH264, so screen share prefers H.264 (sharper text
+    // at a lower bitrate) and falls back to VP8. Android has no H.264 encoder.
+    descriptor.videoCodecPreferences = {tgcalls::VideoCodecName::H264,
+                                        tgcalls::VideoCodecName::VP8};
+#else
     descriptor.videoCodecPreferences = {tgcalls::VideoCodecName::VP8};
+#endif
     descriptor.disableIncomingChannels = true;
     descriptor.disableAudioInput = !system_audio;
     descriptor.disableOutgoingAudioProcessing = true;

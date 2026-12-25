@@ -1,5 +1,8 @@
 package com.cloudora.app
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.ClipData
 import android.Manifest
 import android.content.Intent
@@ -111,6 +114,64 @@ class MainActivity : FlutterFragmentActivity() {
                             }
                             result.success(true)
                         }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        // Message and call notifications (lib/data/io/system_notifier.dart), shown while the
+        // process is alive (app in the background, or kept connected by the foreground service).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "cloudora/notify")
+            .setMethodCallHandler { call, result ->
+                val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+                when (call.method) {
+                    "permission" -> {
+                        if (Build.VERSION.SDK_INT >= 33 &&
+                            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                        ) {
+                            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4717)
+                        }
+                        result.success(true)
+                    }
+                    "show" -> {
+                        val calls = call.argument<String>("channel") == "calls"
+                        val channelId = if (calls) "cloudora_calls" else "cloudora_messages"
+                        if (Build.VERSION.SDK_INT >= 26) {
+                            nm.createNotificationChannel(
+                                NotificationChannel(
+                                    channelId,
+                                    if (calls) "Calls" else "Messages",
+                                    NotificationManager.IMPORTANCE_HIGH
+                                )
+                            )
+                        }
+                        val open = packageManager.getLaunchIntentForPackage(packageName) ?: Intent()
+                        val tap = PendingIntent.getActivity(
+                            this, 0, open,
+                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                        )
+                        val builder = if (Build.VERSION.SDK_INT >= 26) {
+                            android.app.Notification.Builder(this, channelId)
+                        } else {
+                            @Suppress("DEPRECATION") android.app.Notification.Builder(this)
+                        }
+                        val n = builder
+                            .setSmallIcon(applicationInfo.icon)
+                            .setContentTitle(call.argument<String>("title") ?: "")
+                            .setContentText(call.argument<String>("body") ?: "")
+                            .setStyle(android.app.Notification.BigTextStyle().bigText(call.argument<String>("body") ?: ""))
+                            .setContentIntent(tap)
+                            .setAutoCancel(true)
+                            .build()
+                        try {
+                            nm.notify(call.argument<Int>("id") ?: 0, n)
+                            result.success(true)
+                        } catch (e: SecurityException) {
+                            result.success(false)
+                        }
+                    }
+                    "cancel" -> {
+                        nm.cancel(call.argument<Int>("id") ?: 0)
+                        result.success(true)
                     }
                     else -> result.notImplemented()
                 }

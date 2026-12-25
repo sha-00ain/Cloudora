@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 
@@ -7,10 +8,14 @@ import '../../app/app_scope.dart';
 import '../../domain/auth/auth_state.dart';
 import '../../domain/chat/chat_gateway.dart';
 import '../../l10n/app_localizations.dart';
+import '../../data/io/background_keeper.dart';
+import '../../data/io/system_notifier.dart';
 import '../chat/chats_tab.dart';
+import '../chat/message_notifier.dart';
 import '../chat/contacts_page.dart';
 import '../files/files_tab.dart';
 import '../gallery/gallery_tab.dart';
+import '../privacy/safety_pages.dart';
 import '../settings/settings_page.dart';
 import 'account_page.dart';
 
@@ -33,6 +38,7 @@ class _HomeShellState extends State<HomeShell> {
   var _index = 0;
   var _unread = 0;
   ChatGateway? _chat;
+  MessageNotifier? _notifier;
   var _chatReady = false;
 
   bool get _hasChat =>
@@ -57,7 +63,26 @@ class _HomeShellState extends State<HomeShell> {
     if (_chatReady) return;
     _chatReady = true;
     _rememberAccount();
-    if (_hasChat) _chat = AppScope.of(context).chatFactory!();
+    if (_hasChat) {
+      _chat = AppScope.of(context).chatFactory!();
+      _startNotifier(AppScope.of(context));
+    }
+  }
+
+  void _startNotifier(AppScope scope) {
+    final settings = scope.settings;
+    _notifier = MessageNotifier(
+      gateway: _chat!,
+      notifier: platformSystemNotifier(),
+      enabled: () => settings.flag('notify.messages', fallback: true),
+      showPreview: () => settings.flag('notify.preview', fallback: true),
+      restriction: () => ParentalControl(settings).restriction,
+    )..start();
+    // Like Telegram without Google services: stay connected by default on Android.
+    if (Platform.isAndroid && settings.flag('bg.connect', fallback: true)) {
+      unawaited(const ChannelSystemNotifier().requestPermission());
+      unawaited(BackgroundKeeper.connection(true, 'Cloudora'));
+    }
   }
 
   /// Keeps the account list's name/number current as soon as the shell shows.
@@ -75,6 +100,7 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   void dispose() {
+    _notifier?.dispose();
     unawaited(_chat?.dispose());
     super.dispose();
   }
@@ -104,7 +130,10 @@ class _HomeShellState extends State<HomeShell> {
             offstage: current != _Tab.chats,
             child: ChatsTab(
               gateway: chat,
-              onUnread: (n) => setState(() => _unread = n),
+              onUnread: (n) {
+                setState(() => _unread = n);
+                unawaited(AppScope.maybeOf(context)?.accounts?.rememberUnread(n));
+              },
             ),
           ),
         if (chat != null && current == _Tab.contacts)
@@ -112,7 +141,7 @@ class _HomeShellState extends State<HomeShell> {
         if (current == _Tab.profile)
           const AccountPage(key: ValueKey('profile')),
         if (current == _Tab.settings)
-          const SettingsPage(key: ValueKey('settings')),
+          const ParentalGate(key: ValueKey('settings'), child: SettingsPage()),
       ],
     );
   }

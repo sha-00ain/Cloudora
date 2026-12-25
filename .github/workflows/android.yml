@@ -159,7 +159,8 @@ jobs:
               exit 1
             fi
             [ -n "$TG_ID" ] && [ -n "$TG_HASH" ] || { echo "::error::APP_API_ID / APP_API_HASH secrets are not set."; exit 1; }
-            DEFINES+=("--dart-define=CLOUDORA_API_ID=$TG_ID" "--dart-define=CLOUDORA_API_HASH=$TG_HASH")
+            mapfile -t OBF < <(TG_HASH="$TG_HASH" python3 scripts/ci/obfuscate_hash.py)
+            DEFINES+=("--dart-define=CLOUDORA_API_ID=$TG_ID" "${OBF[@]}")
             echo "Credentials embedded (workflow_dispatch opt-in)."
           else
             echo "Building WITHOUT Telegram credentials: the app will show the 'credentials missing' screen."

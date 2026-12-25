@@ -1,5 +1,45 @@
 # Changelog
 
+### Phase 35z3 - Later list, part 2 (continued)
+
+- **Mini apps now run inside Cloudora** (WebView2 on Windows, system WebView on Android) with Telegram's `Telegram.WebApp` bridge: theme, main button, back button, close, links, haptics. Opened from a bot's menu button or an inline "web app" button.
+- **Bot inline keyboards** under bot messages: callback, link, web app, copy and Pay buttons.
+- **Inline bots**: type `@bot query` in the composer, pick a result to send it.
+- **Payments**: Stars invoices can be paid in the app; providers with a hosted payment page open in the in-app browser. Card-token providers are not supported (message says so).
+- **Windows system notifications** (toasts) for messages and calls, click brings the window up.
+- **Incoming-call notification** on Android and Windows when the app is not in front.
+- Android **"Stay connected"** is now on by default (like Telegram without Google services); Firebase push is not used.
+
+### Phase 35z3 - Later list, part 2
+
+- **Stories**: post a photo/video story (who sees it, 6-48 h, keep on profile). "Add story" tile in the chat list stories bar.
+- **Channel comments**: "N comments" under channel posts opens the discussion thread.
+- **Group bots**: "Add a bot" in group info (optionally as admin).
+- **Backup schedule**: Wi-Fi only, and run only between chosen hours (Back up now ignores both).
+- **Parental control** (local): PIN-locked Settings and a list of the only chats shown. **Emergency contact**: one-tap SOS message + location to a chosen chat. Both under Privacy & Security.
+- **Accounts**: other accounts show their last-known unread count in the account list.
+- **Notifications (Android)**: system notifications for new messages while the app is in the background; "Stay connected in the background" foreground service; see docs/NOTIFICATIONS.md.
+- **Windows screen share** prefers H.264 (falls back to VP8).
+
+### Phase 35z2 - Later list, part 1
+
+- **Connected websites** (Settings > Devices): see websites signed in with Telegram, disconnect one or all.
+- **Group/channel statistics** page for admins (members, views, shares, reactions with change %).
+- **View-once / timed video** (the "disappearing" chat menu now accepts videos as well as photos).
+- Already present before this round (checked in code, so not rebuilt): text-to-voice, QR link sharing, secret chats, opening bot web apps.
+- Not built: story posting, emergency contact, parental control, universal inbox (see docs/NEXT_SESSION.md).
+
+### Phase 35y - Business chat lists, hash obfuscation, private keyboard
+
+- **Business**: greeting, away message and chatbot can be limited to chosen chats ("Selected chats" + chat picker chips).
+- **Release builds**: the embedded API hash is XOR-obfuscated (`scripts/ci/obfuscate_hash.py`, `AppConfig.decodeHash`) so it is not a plain string in the binary. Obfuscation only; it can still be recovered.
+- **Chat settings**: "Private keyboard" switch (keyboard is asked not to learn from chat typing).
+- Vault lock mismatch message reworded ("Entries do not match").
+- **Drive**: video uploads now carry a thumbnail frame (made with libmpv before upload), so cloud-only videos show a picture before they are downloaded.
+- **Groups/channels**: "Join requests" page (admins with invite right): approve or decline waiting people.
+- **Backup docs**: Android already keeps backup running through its foreground service; BACKUP.md corrected (WorkManager not needed / not built).
+- Still open (see `docs/NEXT_SESSION.md`): Android WorkManager backup, H.264 screen share, call push, Drive cloud-video thumbnails, phone slide-in panel, the larger "later" list.
+
 ### Phase 35x - Windows native link fix
 
 - `native/calls/CMakeLists.txt`: link vcpkg zlib by pattern (gzip.cpp: `deflate`/`inflate` unresolved); fail early with the library list if none is found.

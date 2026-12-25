@@ -12,10 +12,12 @@ Available in Cloudora Drive and in Cloudora (Drive + Chat): Drive tab -> Home ->
 * "Back up everything again" forgets which files were already queued.
 
 ## Limits (honest)
-* It runs only while Cloudora is open, when you come back to it, and every 10 minutes while it
-  stays open. Android does not let an ordinary app watch folders or run reliably in the
-  background, so there is no backup while the app is closed. A background mode would need
-  WorkManager and has not been built or tested.
+* It checks when Cloudora is opened and every 10 minutes while the process lives. On Android, with
+  automatic backup on, a foreground service (notification) keeps the process alive so it keeps
+  running with the screen off; Windows keeps running in the tray. If you swipe the app away or the
+  phone kills it, backup waits until you open the app again. A WorkManager job was considered and
+  not built: it would need a second TDLib instance in a background isolate, which conflicts with
+  the running one.
 * A file counts as "queued" when it enters the upload queue. If an upload then fails for good, use
   Transfers -> Retry.
 * Android 13+ lets the app read photos and videos only (permission asked when you switch it on);

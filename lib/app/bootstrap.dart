@@ -15,6 +15,7 @@ import '../data/io/network_watcher.dart';
 import '../domain/transfers/wifi_guard.dart';
 import '../data/io/account_paths.dart';
 import '../data/io/call_engine.dart';
+import '../data/io/system_notifier.dart';
 import '../data/io/group_call_engine.dart';
 import '../data/io/screen_capture.dart';
 import '../features/calls/group_call_controller.dart';
@@ -76,10 +77,7 @@ Future<void> wipeAccountData(String accountId) async {
   if (await dir.exists()) await dir.delete(recursive: true);
   // Its encryption key goes with it.
   try {
-    await SessionKeyStore(
-      PlatformSecretStore(),
-      accountId: accountId,
-    ).deleteAll();
+    await SessionKeyStore(PlatformSecretStore(), accountId: accountId).deleteAll();
   } on Object {
     // A leftover key protects nothing once the files are gone.
   }
@@ -163,6 +161,7 @@ ChatGateway createChatGateway(TdlibAuthGateway gateway, AccountPaths paths) {
     engine: engine,
     camera: PluginCameraFeeder(),
     platform: platform,
+    notifier: platformSystemNotifier(),
     group: groupEngine == null
         ? null
         : GroupCallController(
@@ -252,8 +251,7 @@ Future<FilesServices> createFilesServices(
   }
   var parallel = 2;
   try {
-    parallel =
-        int.tryParse(await db.read(FilesController.parallelKey) ?? '') ?? 2;
+    parallel = int.tryParse(await db.read(FilesController.parallelKey) ?? '') ?? 2;
   } on Object {
     // Default.
   }
@@ -268,10 +266,7 @@ Future<FilesServices> createFilesServices(
   );
   WifiGuard? wifiGuard;
   if (Platform.isAndroid || Platform.isWindows) {
-    wifiGuard = WifiGuard(
-      manager: manager,
-      watcher: ConnectivityNetworkWatcher(),
-    );
+    wifiGuard = WifiGuard(manager: manager, watcher: ConnectivityNetworkWatcher());
     try {
       if (await db.read(FilesController.wifiOnlyKey) == '1') {
         await wifiGuard.setEnabled(true);

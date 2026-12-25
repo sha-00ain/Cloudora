@@ -10,6 +10,7 @@ final class AccountEntry {
     this.label = '',
     this.phone,
     this.authorized = false,
+    this.unread = 0,
   });
 
   factory AccountEntry.fromJson(Map<String, dynamic> j) => AccountEntry(
@@ -17,6 +18,7 @@ final class AccountEntry {
     label: (j['label'] as String?) ?? '',
     phone: j['phone'] as String?,
     authorized: j['authorized'] == true,
+    unread: (j['unread'] as int?) ?? 0,
   );
 
   /// Stable folder key. `main` is the account that existed before
@@ -30,12 +32,17 @@ final class AccountEntry {
   /// True once this account has signed in at least once.
   final bool authorized;
 
-  AccountEntry copyWith({String? label, String? phone, bool? authorized}) =>
+  /// Unread chats count as last seen while this account was open (only the
+  /// active account is connected, so other accounts show their last value).
+  final int unread;
+
+  AccountEntry copyWith({String? label, String? phone, bool? authorized, int? unread}) =>
       AccountEntry(
         id: id,
         label: label ?? this.label,
         phone: phone ?? this.phone,
         authorized: authorized ?? this.authorized,
+        unread: unread ?? this.unread,
       );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
@@ -43,6 +50,7 @@ final class AccountEntry {
     'label': label,
     'phone': phone,
     'authorized': authorized,
+    'unread': unread,
   };
 }
 
@@ -80,10 +88,8 @@ class AccountsController extends ChangeNotifier {
   List<AccountEntry> get accounts => List.unmodifiable(_accounts);
   String get activeId => _activeId;
 
-  AccountEntry get active => _accounts.firstWhere(
-    (a) => a.id == _activeId,
-    orElse: () => _accounts.first,
-  );
+  AccountEntry get active =>
+      _accounts.firstWhere((a) => a.id == _activeId, orElse: () => _accounts.first);
 
   bool get canAdd => _accounts.length < maxAccounts;
 
@@ -178,12 +184,22 @@ class AccountsController extends ChangeNotifier {
   /// Records the signed-in account's name/number for the switcher. When the
   /// number already belongs to another account the new entry is dropped and
   /// the existing one becomes active again (no account is added twice).
+  /// Stores the active account's unread count for the account list.
+  Future<void> rememberUnread(int count) async {
+    final a = active;
+    if (a.unread == count || !a.authorized) return;
+    _accounts = [
+      for (final e in _accounts)
+        if (e.id == a.id) e.copyWith(unread: count) else e,
+    ];
+    await _save();
+    notifyListeners();
+  }
+
   Future<void> rememberActive({required String label, String? phone}) async {
     final a = active;
     if (phone != null && phone.isNotEmpty) {
-      final twin = _accounts.where(
-        (e) => e.id != a.id && e.authorized && e.phone == phone,
-      );
+      final twin = _accounts.where((e) => e.id != a.id && e.authorized && e.phone == phone);
       if (twin.isNotEmpty) {
         final keep = twin.first.id;
         await _discard(a.id);

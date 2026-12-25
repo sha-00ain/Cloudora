@@ -2264,5 +2264,139 @@
   "vaultTooManyTries": "Too many tries. Wait 30 seconds.",
   "vaultUseFingerprint": "Use fingerprint",
   "groupProtectedTitle": "Restrict saving content",
-  "groupProtectedNote": "Members cannot forward, copy or save messages from this chat. Only the owner can change this."
+  "groupProtectedNote": "Members cannot forward, copy or save messages from this chat. Only the owner can change this.",
+  "xbizAudChosen": "Selected chats",
+  "xbizAddChat": "Add chat",
+  "vaultLockMismatch": "Entries do not match",
+  "csPrivateKeyboard": "Private keyboard",
+  "csPrivateKeyboardHint": "Ask the keyboard not to learn from what you type in chats",
+  "joinRequestsTitle": "Join requests",
+  "joinRequestsEmpty": "No one is waiting to join",
+  "joinApprove": "Approve",
+  "joinDecline": "Decline",
+  "websitesTitle": "Connected websites",
+  "websitesDisconnectAll": "Disconnect all websites",
+  "websitesDisconnect": "Disconnect",
+  "statTitle": "Statistics",
+  "statUnavailable": "Statistics are not available for this chat",
+  "statMembers": "Members",
+  "statMessages": "Messages",
+  "statViewers": "Viewers",
+  "statSenders": "Active senders",
+  "statMeanViews": "Views per post",
+  "statMeanShares": "Shares per post",
+  "statMeanReactions": "Reactions per post",
+  "statStoryViews": "Views per story",
+  "statStoryShares": "Shares per story",
+  "statStoryReactions": "Reactions per story",
+  "statPrevious": "Before: {value}",
+  "@statPrevious": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "storyAdd": "Add story",
+  "storyPostTitle": "New story",
+  "storyPick": "Choose photo or video",
+  "storyCaption": "Caption",
+  "storyWhoSees": "Who can see it",
+  "storyAudEveryone": "Everyone",
+  "storyAudContacts": "Contacts",
+  "storyAudCloseFriends": "Close friends",
+  "storyDuration": "Stays up for",
+  "storyHours": "{hours} hours",
+  "storyKeep": "Keep on my profile after it expires",
+  "storyPost": "Post story",
+  "storyPosted": "Story posted",
+  "storyFailed": "Could not post the story",
+  "@storyHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "commentsCount": "{count} comments",
+  "@commentsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "commentsUnavailable": "Comments are not available for this post",
+  "groupAddBot": "Add a bot",
+  "groupBotUsername": "Bot username, e.g. @example_bot",
+  "groupBotAsAdmin": "Make it an admin",
+  "groupBotNotFound": "No bot with that username",
+  "groupBotAdded": "{name} added",
+  "groupBotFailed": "Could not add the bot",
+  "@groupBotAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "backupWindowTitle": "Run only at these hours",
+  "backupWindowValue": "Between {from}:00 and {to}:00",
+  "backupWindowAnytime": "Any time",
+  "backupWindowFrom": "Start of the backup window",
+  "backupWindowTo": "End of the backup window",
+  "@backupWindowValue": {
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    }
+  },
+  "parentalTitle": "Parental control",
+  "parentalExplain": "Limit this app to a few chats and lock Settings behind a PIN. Useful on a phone that a child uses.",
+  "parentalSwitch": "Restricted mode",
+  "parentalAllowedTitle": "Chats that stay visible",
+  "parentalAddChat": "Add chat",
+  "parentalLimits": "This is a guard kept on this device. It does not stop someone from using another Telegram app or reinstalling Cloudora.",
+  "parentalLockedNote": "Settings are locked by restricted mode.",
+  "parentalUnlock": "Unlock with PIN",
+  "sosTitle": "Emergency contact",
+  "sosExplain": "Choose a chat to alert. One tap sends your message and your location there.",
+  "sosChoose": "Choose who to alert",
+  "sosMessage": "Message",
+  "sosDefaultText": "I need help. Please call me.",
+  "sosLocation": "Also send my location",
+  "sosSendNow": "Send SOS now",
+  "sosConfirm": "Send your emergency message to {name}?",
+  "sosSent": "Emergency message sent",
+  "sosFailed": "Could not send. Try calling instead.",
+  "@sosConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ntBackgroundTitle": "Background notifications",
+  "ntMessages": "Notify about new messages",
+  "ntPreview": "Show message text",
+  "ntStayConnected": "Stay connected in the background",
+  "ntStayConnectedHint": "Keeps Cloudora running so messages and calls arrive when the app is closed to the background. Shows a permanent notification and uses some battery.",
+  "botButtonFailed": "The bot did not answer",
+  "botButtonCopied": "Copied",
+  "payUnsupported": "This payment cannot be made in Cloudora. Open it in the official Telegram app.",
+  "payNow": "Pay {price}",
+  "payContinue": "Continue to payment",
+  "paySuccess": "Payment completed",
+  "payFailed": "The payment did not go through",
+  "@payNow": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  }
 }

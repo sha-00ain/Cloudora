@@ -41,10 +41,7 @@ class BackupPage extends StatelessWidget {
                       onChanged: (v) {
                         settings.setPref('backup.background', v);
                         unawaited(
-                          BackgroundKeeper.androidService(
-                            v && r.config.enabled,
-                            'Cloudora backup',
-                          ),
+                          BackgroundKeeper.androidService(v && r.config.enabled, 'Cloudora backup'),
                         );
                       },
                     );
@@ -60,16 +57,14 @@ class BackupPage extends StatelessWidget {
                         title: Text(l.backupTray),
                         subtitle: Text(l.backupTrayNote),
                         value: DesktopBackground.instance.tray,
-                        onChanged: (v) =>
-                            unawaited(DesktopBackground.instance.setTray(v)),
+                        onChanged: (v) => unawaited(DesktopBackground.instance.setTray(v)),
                       ),
                       SwitchListTile(
                         key: const Key('backup-startup'),
                         title: Text(l.backupStartup),
                         subtitle: Text(l.backupStartupNote),
                         value: DesktopBackground.instance.startup,
-                        onChanged: (v) =>
-                            unawaited(DesktopBackground.instance.setStartup(v)),
+                        onChanged: (v) => unawaited(DesktopBackground.instance.setStartup(v)),
                       ),
                     ],
                   ),
@@ -80,6 +75,43 @@ class BackupPage extends StatelessWidget {
                 subtitle: Text(l.backupExplain),
                 value: r.config.enabled,
                 onChanged: (v) => unawaited(r.setEnabled(v)),
+              ),
+              SwitchListTile(
+                key: const Key('backup-wifi-only'),
+                title: Text(l.wifiOnly),
+                value: r.config.wifiOnly,
+                onChanged: (v) => unawaited(r.setWifiOnly(v)),
+              ),
+              ListTile(
+                key: const Key('backup-window'),
+                title: Text(l.backupWindowTitle),
+                subtitle: Text(
+                  r.config.hasWindow
+                      ? l.backupWindowValue(r.config.windowStartHour!, r.config.windowEndHour!)
+                      : l.backupWindowAnytime,
+                ),
+                trailing: r.config.hasWindow
+                    ? IconButton(
+                        key: const Key('backup-window-clear'),
+                        icon: const Icon(Icons.close),
+                        onPressed: () => unawaited(r.setWindow(null, null)),
+                      )
+                    : null,
+                onTap: () async {
+                  final from = await showTimePicker(
+                    context: context,
+                    helpText: l.backupWindowFrom,
+                    initialTime: TimeOfDay(hour: r.config.windowStartHour ?? 1, minute: 0),
+                  );
+                  if (from == null || !context.mounted) return;
+                  final to = await showTimePicker(
+                    context: context,
+                    helpText: l.backupWindowTo,
+                    initialTime: TimeOfDay(hour: r.config.windowEndHour ?? 6, minute: 0),
+                  );
+                  if (to == null) return;
+                  await r.setWindow(from.hour, to.hour);
+                },
               ),
               if (r.permissionDenied)
                 Padding(
@@ -164,7 +196,7 @@ class BackupPage extends StatelessWidget {
                     key: const Key('backup-now'),
                     onPressed: r.running || !r.config.enabled
                         ? null
-                        : () => unawaited(r.runNow()),
+                        : () => unawaited(r.runNow(force: true)),
                     icon: const Icon(Icons.sync),
                     label: Text(l.backupNow),
                   ),

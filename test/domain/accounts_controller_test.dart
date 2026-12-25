@@ -36,6 +36,15 @@ void main() {
     expect(c.isAddingNew, isFalse);
   });
 
+  test('unread count is remembered per account and survives a reload', () async {
+    await c.load();
+    await c.rememberUnread(7);
+    expect(c.active.unread, 7);
+    final c2 = AccountsController(store: store, wipe: (id) async {});
+    await c2.load();
+    expect(c2.accounts.single.unread, 7);
+  });
+
   test('add, sign in, switch back and forth', () async {
     await c.load();
     final id = await c.addAccount();

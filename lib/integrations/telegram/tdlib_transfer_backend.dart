@@ -67,6 +67,10 @@ TransferFailure mapTransferError(Object error) {
 /// * Downloads: `downloadFile` (synchronous, long timeout) into TDLib's cache;
 ///   [releaseDownload] frees that cache after the manager copied the file.
 class TdlibTransferBackend implements TransferBackend {
+  /// Optional hook (set by the app): makes a JPEG frame for a local video so
+  /// the uploaded Drive file has a thumbnail before it is ever downloaded.
+  static Future<String?> Function(String path)? videoThumbnail;
+
   TdlibTransferBackend({
     required TdLongRequest request,
     required Stream<Map<String, dynamic>> updates,
@@ -137,8 +141,30 @@ class _TdUpload implements TransferHandle<UploadedFile> {
     unawaited(_progress.close());
   }
 
+  static const _videoExt = {'.mp4', '.mkv', '.mov', '.webm', '.avi', '.m4v', '.3gp'};
+
+  Future<Map<String, dynamic>?> _thumbnailInput() async {
+    final make = TdlibTransferBackend.videoThumbnail;
+    final path = _req.path;
+    final dot = path.lastIndexOf('.');
+    if (make == null || dot < 0 || !_videoExt.contains(path.substring(dot).toLowerCase())) return null;
+    try {
+      final thumb = await make(path);
+      if (thumb == null) return null;
+      return <String, dynamic>{
+        '@type': 'inputThumbnail',
+        'thumbnail': <String, dynamic>{'@type': 'inputFileLocal', 'path': thumb},
+        'width': 320,
+        'height': 320,
+      };
+    } on Object {
+      return null; // the upload goes ahead without a thumbnail
+    }
+  }
+
   Future<void> _start() async {
     try {
+      final thumbnail = await _thumbnailInput();
       final message = await _request(<String, dynamic>{
         '@type': 'sendMessage',
         'chat_id': _req.chatId,
@@ -150,8 +176,8 @@ class _TdUpload implements TransferHandle<UploadedFile> {
               '@type': 'inputFileLocal',
               'path': _req.path,
             },
-            'disable_content_type_detection':
-                true, // videos/audio/photos stay plain files
+            'disable_content_type_detection': true, // videos/audio/photos stay plain files
+            if (thumbnail != null) 'thumbnail': thumbnail,
           },
           'caption': <String, dynamic>{
             '@type': 'formattedText',
@@ -228,10 +254,7 @@ class _TdUpload implements TransferHandle<UploadedFile> {
         }
       case 'updateDeleteMessages':
         final ids = u['message_ids'];
-        if (_cancelRequested &&
-            temp != null &&
-            ids is List &&
-            ids.contains(temp)) {
+        if (_cancelRequested && temp != null && ids is List && ids.contains(temp)) {
           _finish(const TransferCancelled());
         }
     }
@@ -356,8 +379,7 @@ class _TdDownload implements TransferHandle<String> {
       final path = local is Map && local['path'] is String
           ? local['path'] as String
           : '';
-      final complete =
-          local is Map && local['is_downloading_completed'] == true;
+      final complete = local is Map && local['is_downloading_completed'] == true;
       if (complete && path.isNotEmpty) {
         _finish(null, path);
       } else {
@@ -369,9 +391,7 @@ class _TdDownload implements TransferHandle<String> {
         );
       }
     } on Object catch (e) {
-      _finish(
-        _cancelRequested ? const TransferCancelled() : mapTransferError(e),
-      );
+      _finish(_cancelRequested ? const TransferCancelled() : mapTransferError(e));
     }
   }
 

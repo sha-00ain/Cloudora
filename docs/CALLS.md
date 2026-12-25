@@ -25,7 +25,7 @@ System audio: `native/calls/loopback_win.h` captures the default output device (
 
 Group video: adding the camera to a voice chat you already joined means leaving and joining again with a new payload (Telegram announces
 video in the join payload), so the audio drops for a moment; once joined with video, camera on/off only toggles `toggleGroupCallIsMyVideoEnabled`.
-Screen sharing needs a second tgcalls instance because Telegram treats the screen as its own source. H.264 is not built; VP8 only.
+Screen sharing needs a second tgcalls instance because Telegram treats the screen as its own source. On Windows screen share prefers H.264 (real OpenH264 is linked) and falls back to VP8; Android has no H.264 encoder (stand-ins), VP8 only. Note: OpenH264 built from source does not carry Cisco's patent licence; check this before distributing widely.
 
 Group call flow: `cg_start` -> `cg_emit_join` (payload) -> TDLib `joinVideoChat` -> `cg_set_join_response`; people come from
 `updateGroupCallParticipant`; the speaking ring is matched by audio source id. See `lib/features/calls/group_call_controller.dart`.
