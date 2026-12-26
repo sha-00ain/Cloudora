@@ -90,8 +90,15 @@ class _PinCheckState extends State<_PinCheck> {
         onSubmitted: (_) => _submit(),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.cancel)),
-        FilledButton(key: const Key('vault-pin-ok'), onPressed: _submit, child: Text(l.vaultOpen)),
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(l.cancel),
+        ),
+        FilledButton(
+          key: const Key('vault-pin-ok'),
+          onPressed: _submit,
+          child: Text(l.vaultOpen),
+        ),
       ],
     );
   }
@@ -132,7 +139,8 @@ class VaultPage extends StatelessWidget {
     if (!context.mounted) return;
     final secret = await showDialog<String>(
       context: context,
-      builder: (_) => VaultNewSecretDialog(pattern: choice == VaultLockKind.pattern),
+      builder: (_) =>
+          VaultNewSecretDialog(pattern: choice == VaultLockKind.pattern),
     );
     if (secret != null) lock.set(choice, secret);
   }
@@ -169,7 +177,10 @@ class VaultPage extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.only(bottom: Gaps.md),
-              child: Text(l.vaultIntro, style: Theme.of(context).textTheme.bodyMedium),
+              child: Text(
+                l.vaultIntro,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
             ),
             SettingsGroup(
               title: l.vaultTitle,
@@ -181,7 +192,9 @@ class VaultPage extends StatelessWidget {
                   title: l.vaultDriveTitle,
                   subtitle: l.vaultCount(scope.settings.vaultDrive.length),
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(builder: (_) => const _DriveVaultPage()),
+                    MaterialPageRoute<void>(
+                      builder: (_) => const _DriveVaultPage(),
+                    ),
                   ),
                 ),
                 if (scope.mediaScanner != null)
@@ -192,7 +205,9 @@ class VaultPage extends StatelessWidget {
                     title: l.vaultGalleryTitle,
                     subtitle: l.vaultCount(scope.settings.vaultGallery.length),
                     onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(builder: (_) => const _GalleryVaultPage()),
+                      MaterialPageRoute<void>(
+                        builder: (_) => const _GalleryVaultPage(),
+                      ),
                     ),
                   ),
               ],
@@ -218,7 +233,8 @@ class VaultPage extends StatelessWidget {
                       value: lock.biometric,
                       onChanged: (v) => _toggleFingerprint(context, lock, v),
                     ),
-                    onTap: () => _toggleFingerprint(context, lock, !lock.biometric),
+                    onTap: () =>
+                        _toggleFingerprint(context, lock, !lock.biometric),
                   ),
               ],
             ),
@@ -334,7 +350,10 @@ class _DriveVaultPageState extends State<_DriveVaultPage> {
   void _unhide(List<FileRecord> files) {
     AppScope.of(context).settings.vaultShowDrive(_selected);
     setState(() {
-      _files = [for (final f in files) if (!_selected.contains(f.id)) f];
+      _files = [
+        for (final f in files)
+          if (!_selected.contains(f.id)) f,
+      ];
       _selected.clear();
       _selecting = false;
     });
@@ -359,7 +378,9 @@ class _DriveVaultPageState extends State<_DriveVaultPage> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final files = _files;
-    final thumbs = AppScope.of(context).backupHub?.drive.value?.services.thumbnails;
+    final thumbs = AppScope.of(
+      context,
+    ).backupHub?.drive.value?.services.thumbnails;
     return Scaffold(
       appBar: _vaultBar(
         l: l,
@@ -372,7 +393,8 @@ class _DriveVaultPageState extends State<_DriveVaultPage> {
           _selecting = false;
           _selected.clear();
         }),
-        onAll: () => setState(() => _selected.addAll([for (final f in files!) f.id])),
+        onAll: () =>
+            setState(() => _selected.addAll([for (final f in files!) f.id])),
         onNone: () => setState(_selected.clear),
         onUnhide: () => _unhide(files!),
       ),
@@ -395,9 +417,15 @@ class _DriveVaultPageState extends State<_DriveVaultPage> {
                             service: thumbs,
                             file: files[i],
                             size: 40,
-                            fallback: const Icon(Icons.insert_drive_file_outlined),
+                            fallback: const Icon(
+                              Icons.insert_drive_file_outlined,
+                            ),
                           ),
-                    title: Text(files[i].name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    title: Text(
+                      files[i].name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     selected: _selected.contains(files[i].id),
                     onTap: () {
                       if (_selecting) {
@@ -447,13 +475,21 @@ class _GalleryVaultPageState extends State<_GalleryVaultPage> {
     final keys = scope.settings.vaultGallery;
     final all = await scope.mediaScanner!.scan();
     if (!mounted) return;
-    setState(() => _items = [for (final m in all) if (keys.contains(m.backupKey)) m]);
+    setState(
+      () => _items = [
+        for (final m in all)
+          if (keys.contains(m.backupKey)) m,
+      ],
+    );
   }
 
   void _unhide(List<DeviceMedia> items) {
     AppScope.of(context).settings.vaultShowGallery(_selected);
     setState(() {
-      _items = [for (final m in items) if (!_selected.contains(m.backupKey)) m];
+      _items = [
+        for (final m in items)
+          if (!_selected.contains(m.backupKey)) m,
+      ];
       _selected.clear();
       _selecting = false;
     });
@@ -475,7 +511,9 @@ class _GalleryVaultPageState extends State<_GalleryVaultPage> {
           _selecting = false;
           _selected.clear();
         }),
-        onAll: () => setState(() => _selected.addAll([for (final m in items!) m.backupKey])),
+        onAll: () => setState(
+          () => _selected.addAll([for (final m in items!) m.backupKey]),
+        ),
         onNone: () => setState(_selected.clear),
         onUnhide: () => _unhide(items!),
       ),
@@ -506,7 +544,8 @@ class _GalleryVaultPageState extends State<_GalleryVaultPage> {
                     } else {
                       Navigator.of(context).push(
                         MaterialPageRoute<void>(
-                          builder: (_) => _VaultViewer(items: items, initial: i),
+                          builder: (_) =>
+                              _VaultViewer(items: items, initial: i),
                         ),
                       );
                     }
@@ -521,12 +560,18 @@ class _GalleryVaultPageState extends State<_GalleryVaultPage> {
                       MediaThumbnail(media: m, size: 256),
                       if (m.kind == MediaKind.video)
                         const Center(
-                          child: Icon(Icons.play_circle_fill, color: Colors.white70, size: 30),
+                          child: Icon(
+                            Icons.play_circle_fill,
+                            color: Colors.white70,
+                            size: 30,
+                          ),
                         ),
                       if (_selecting)
                         ColoredBox(
                           color: on
-                              ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.35)
+                              ? Theme.of(
+                                  context,
+                                ).colorScheme.primary.withValues(alpha: 0.35)
                               : Colors.black12,
                           child: Align(
                             alignment: Alignment.topRight,
@@ -578,7 +623,11 @@ class _VaultViewerState extends State<_VaultViewer> {
       appBar: AppBar(
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
-        title: Text(items[_index].name, maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: Text(
+          items[_index].name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
       ),
       body: PageView.builder(
         controller: _page,
@@ -598,8 +647,10 @@ class _VaultViewerState extends State<_VaultViewer> {
               child: Image.file(
                 File(m.path),
                 fit: BoxFit.contain,
-                errorBuilder: (_, _, _) =>
-                    const Icon(Icons.broken_image_outlined, color: Colors.white54),
+                errorBuilder: (_, _, _) => const Icon(
+                  Icons.broken_image_outlined,
+                  color: Colors.white54,
+                ),
               ),
             ),
           );
