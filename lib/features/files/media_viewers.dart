@@ -57,9 +57,7 @@ class _MediaViewerState extends State<MediaViewer> {
       }),
     );
     _subs.add(
-      _player.stream.position.listen(
-        (pos) => widget.onProgress?.call(pos, _player.state.duration),
-      ),
+      _player.stream.position.listen((pos) => widget.onProgress?.call(pos, _player.state.duration)),
     );
     _player.open(Media(widget.source));
   }

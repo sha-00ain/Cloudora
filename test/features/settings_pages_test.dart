@@ -46,9 +46,9 @@ Future<void> _open(WidgetTester tester, Widget page) async {
         builder: (context) => Scaffold(
           body: TextButton(
             key: const Key('open'),
-            onPressed: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute<void>(builder: (_) => page)),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => page),
+            ),
             child: const Text('open'),
           ),
         ),
@@ -69,9 +69,7 @@ Future<void> _typePin(WidgetTester tester, String pin) async {
 }
 
 void main() {
-  testWidgets('Profile -> Settings shows the Telegram-style menu', (
-    tester,
-  ) async {
+  testWidgets('Profile -> Settings shows the Telegram-style menu', (tester) async {
     _surface(tester);
     final security = FakeSecurity();
     await tester.pumpWidget(
@@ -164,9 +162,7 @@ void main() {
     expect(find.text('No other sessions.'), findsOneWidget);
   });
 
-  testWidgets('devices: connected websites can be disconnected', (
-    tester,
-  ) async {
+  testWidgets('devices: connected websites can be disconnected', (tester) async {
     _surface(tester);
     final g = FakeSecurity()
       ..sites = [
@@ -209,9 +205,7 @@ void main() {
     expect(find.text('You have not blocked anyone.'), findsOneWidget);
   });
 
-  testWidgets('passcode: turn on, lock, wrong then right pin, turn off', (
-    tester,
-  ) async {
+  testWidgets('passcode: turn on, lock, wrong then right pin, turn off', (tester) async {
     _surface(tester);
     final svc = PasscodeService(MemPasscodeStore(), iterations: 2);
     await _open(tester, PasscodePage(service: svc));
@@ -244,16 +238,8 @@ void main() {
     expect(svc.locked, isTrue);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    expect(
-      find.text('secret'),
-      findsOneWidget,
-      reason: 'the gate is on screen',
-    );
-    expect(
-      find.byType(LockScreen),
-      findsOneWidget,
-      reason: 'locked, so covered',
-    );
+    expect(find.text('secret'), findsOneWidget, reason: 'the gate is on screen');
+    expect(find.byType(LockScreen), findsOneWidget, reason: 'locked, so covered');
     expect(find.byKey(const Key('lock-screen')), findsOneWidget);
 
     await _typePin(tester, '0000');

@@ -53,10 +53,7 @@ class _AccountToolsSectionState extends State<AccountToolsSection> {
         title: Text(title),
         content: Text(body),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l.cancel),
-          ),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.cancel)),
           FilledButton(
             key: const Key('at-confirm'),
             onPressed: () => Navigator.pop(context, true),
@@ -94,20 +91,13 @@ class _AccountToolsSectionState extends State<AccountToolsSection> {
               PrefChoice(
                 prefKey: 'priv.autoDelete',
                 title: l.atAutoDelete,
-                options: [
-                  l.chatAutoDeleteOff,
-                  l.chatAutoDeleteDay,
-                  l.chatAutoDeleteWeek,
-                  l.chatAutoDeleteMonth,
-                ],
+                options: [l.chatAutoDeleteOff, l.chatAutoDeleteDay, l.chatAutoDeleteWeek, l.chatAutoDeleteMonth],
               ),
               ListTile(
                 key: const Key('at-apply-autodelete'),
                 title: Text(l.atApplyAutoDelete),
                 onTap: () => _run(
-                  () => t.setDefaultAutoDelete(
-                    _autoDelete[s.number('priv.autoDelete').clamp(0, 3)],
-                  ),
+                  () => t.setDefaultAutoDelete(_autoDelete[s.number('priv.autoDelete').clamp(0, 3)]),
                   l.atDone,
                 ),
               ),
@@ -119,9 +109,7 @@ class _AccountToolsSectionState extends State<AccountToolsSection> {
               ListTile(
                 key: const Key('at-ttl'),
                 title: Text(l.atIfAway),
-                trailing: Text(
-                  _ttlDays == null ? '…' : _ttlLabel(l, _ttlDays!),
-                ),
+                trailing: Text(_ttlDays == null ? '…' : _ttlLabel(l, _ttlDays!)),
                 onTap: () async {
                   final picked = await showDialog<int>(
                     context: context,
@@ -144,10 +132,7 @@ class _AccountToolsSectionState extends State<AccountToolsSection> {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                child: Text(
-                  l.atIfAwayHint,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
+                child: Text(l.atIfAwayHint, style: Theme.of(context).textTheme.bodySmall),
               ),
             ],
           ),
@@ -177,11 +162,7 @@ class _AccountToolsSectionState extends State<AccountToolsSection> {
                   }
                 },
               ),
-              PrefSwitch(
-                prefKey: 'priv.syncContacts',
-                title: l.atSyncContacts,
-                fallback: true,
-              ),
+              PrefSwitch(prefKey: 'priv.syncContacts', title: l.atSyncContacts, fallback: true),
               SwitchListTile(
                 key: const Key('at-suggest'),
                 title: Text(l.atSuggest),

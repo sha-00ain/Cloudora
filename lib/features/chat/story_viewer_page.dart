@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
-import '../../app/app_scope.dart';
 import '../../domain/chat/chat_gateway.dart';
 import '../../domain/chat/chat_models.dart';
 import '../../l10n/app_localizations.dart';
@@ -37,15 +36,11 @@ class StoryViewerPage extends StatefulWidget {
   State<StoryViewerPage> createState() => _StoryViewerPageState();
 }
 
-class _StoryViewerPageState extends State<StoryViewerPage>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _timer =
-      AnimationController(
-        vsync: this,
-        duration: Duration(seconds: widget.photoSeconds),
-      )..addStatusListener((s) {
-        if (s == AnimationStatus.completed) _next();
-      });
+class _StoryViewerPageState extends State<StoryViewerPage> with SingleTickerProviderStateMixin {
+  late final AnimationController _timer = AnimationController(vsync: this, duration: Duration(seconds: widget.photoSeconds))
+    ..addStatusListener((s) {
+      if (s == AnimationStatus.completed) _next();
+    });
   late List<StoryItem> _items = [...widget.items];
   final _reply = TextEditingController();
   final _replyFocus = FocusNode();
@@ -92,11 +87,7 @@ class _StoryViewerPageState extends State<StoryViewerPage>
     _videoProgress.value = 0;
     setState(() => _path = null);
     if (!widget.ghost) {
-      unawaited(
-        widget.gateway
-            .markStorySeen(item.chatId, item.id)
-            .catchError((Object _) {}),
-      );
+      unawaited(widget.gateway.markStorySeen(item.chatId, item.id).catchError((Object _) {}));
     }
     String? path;
     try {
@@ -132,8 +123,7 @@ class _StoryViewerPageState extends State<StoryViewerPage>
     unawaited(_show());
   }
 
-  void _toast(String text) =>
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  void _toast(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
   Future<void> _guard(Future<void> Function() job, {String? ok}) async {
     final l = AppLocalizations.of(context);
@@ -148,17 +138,9 @@ class _StoryViewerPageState extends State<StoryViewerPage>
   Future<void> _react(String emoji) async {
     final item = _item;
     final remove = item.myReaction == emoji;
-    await _guard(
-      () => widget.gateway.reactToStory(
-        item.chatId,
-        item.id,
-        remove ? null : emoji,
-      ),
-    );
+    await _guard(() => widget.gateway.reactToStory(item.chatId, item.id, remove ? null : emoji));
     if (!mounted) return;
-    setState(
-      () => _items[_index] = _copy(item, myReaction: remove ? '' : emoji),
-    );
+    setState(() => _items[_index] = _copy(item, myReaction: remove ? '' : emoji));
   }
 
   Future<void> _sendReply() async {
@@ -168,10 +150,7 @@ class _StoryViewerPageState extends State<StoryViewerPage>
     final l = AppLocalizations.of(context);
     _reply.clear();
     _replyFocus.unfocus();
-    await _guard(
-      () => widget.gateway.replyToStory(item.chatId, item.id, text),
-      ok: l.storyReplySent,
-    );
+    await _guard(() => widget.gateway.replyToStory(item.chatId, item.id, text), ok: l.storyReplySent);
   }
 
   Future<void> _delete() async {
@@ -183,15 +162,8 @@ class _StoryViewerPageState extends State<StoryViewerPage>
       builder: (ctx) => AlertDialog(
         content: Text(l.storyDeleteConfirm),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l.cancel),
-          ),
-          FilledButton(
-            key: const Key('story-delete-yes'),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(l.storyDelete),
-          ),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(l.cancel)),
+          FilledButton(key: const Key('story-delete-yes'), onPressed: () => Navigator.of(ctx).pop(true), child: Text(l.storyDelete)),
         ],
       ),
     );
@@ -218,9 +190,7 @@ class _StoryViewerPageState extends State<StoryViewerPage>
   Future<void> _pin() async {
     final item = _item;
     final want = !item.pinned;
-    await _guard(
-      () => widget.gateway.pinStory(item.chatId, item.id, pinned: want),
-    );
+    await _guard(() => widget.gateway.pinStory(item.chatId, item.id, pinned: want));
     if (mounted) setState(() => _items[_index] = _copy(item, pinned: want));
   }
 
@@ -246,11 +216,7 @@ class _StoryViewerPageState extends State<StoryViewerPage>
       size: 0,
       mime: item.isVideo ? 'video/mp4' : 'image/jpeg',
     );
-    unawaited(
-      DownloadManager.of(
-        widget.gateway,
-      ).start(a, item.isVideo ? MessageKind.video : MessageKind.photo),
-    );
+    unawaited(DownloadManager.of(widget.gateway).start(a, item.isVideo ? MessageKind.video : MessageKind.photo));
     _toast(l.downloadStarted);
   }
 
@@ -265,17 +231,11 @@ class _StoryViewerPageState extends State<StoryViewerPage>
         future: widget.gateway.storyViewers(item.chatId, item.id),
         builder: (ctx, snap) {
           if (snap.connectionState != ConnectionState.done) {
-            return const SizedBox(
-              height: 160,
-              child: Center(child: CircularProgressIndicator()),
-            );
+            return const SizedBox(height: 160, child: Center(child: CircularProgressIndicator()));
           }
           final list = snap.data ?? const <StoryViewer>[];
           if (list.isEmpty) {
-            return SizedBox(
-              height: 160,
-              child: Center(child: Text(l.storyNoViewers)),
-            );
+            return SizedBox(height: 160, child: Center(child: Text(l.storyNoViewers)));
           }
           return ListView(
             key: const Key('story-viewers'),
@@ -284,13 +244,9 @@ class _StoryViewerPageState extends State<StoryViewerPage>
               for (final v in list)
                 ListTile(
                   key: Key('story-viewer-${v.userId}'),
-                  leading: CircleAvatar(
-                    child: Text(v.name.isEmpty ? '?' : v.name.characters.first),
-                  ),
+                  leading: CircleAvatar(child: Text(v.name.isEmpty ? '?' : v.name.characters.first)),
                   title: Text(v.name),
-                  trailing: v.reaction.isEmpty
-                      ? null
-                      : Text(v.reaction, style: const TextStyle(fontSize: 20)),
+                  trailing: v.reaction.isEmpty ? null : Text(v.reaction, style: const TextStyle(fontSize: 20)),
                 ),
             ],
           );
@@ -300,22 +256,21 @@ class _StoryViewerPageState extends State<StoryViewerPage>
     _syncPause();
   }
 
-  static StoryItem _copy(StoryItem s, {String? myReaction, bool? pinned}) =>
-      StoryItem(
-        id: s.id,
-        chatId: s.chatId,
-        fileId: s.fileId,
-        isVideo: s.isVideo,
-        date: s.date,
-        caption: s.caption,
-        canDelete: s.canDelete,
-        canReply: s.canReply,
-        canSeeViewers: s.canSeeViewers,
-        canPin: s.canPin,
-        pinned: pinned ?? s.pinned,
-        viewCount: s.viewCount,
-        myReaction: myReaction ?? s.myReaction,
-      );
+  static StoryItem _copy(StoryItem s, {String? myReaction, bool? pinned}) => StoryItem(
+    id: s.id,
+    chatId: s.chatId,
+    fileId: s.fileId,
+    isVideo: s.isVideo,
+    date: s.date,
+    caption: s.caption,
+    canDelete: s.canDelete,
+    canReply: s.canReply,
+    canSeeViewers: s.canSeeViewers,
+    canPin: s.canPin,
+    pinned: pinned ?? s.pinned,
+    viewCount: s.viewCount,
+    myReaction: myReaction ?? s.myReaction,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -364,21 +319,14 @@ class _StoryViewerPageState extends State<StoryViewerPage>
                         onCompleted: _next,
                         onProgress: (pos, total) {
                           if (total.inMilliseconds > 0) {
-                            _videoProgress.value =
-                                pos.inMilliseconds / total.inMilliseconds;
+                            _videoProgress.value = pos.inMilliseconds / total.inMilliseconds;
                           }
                         },
                       )
                     : Image.file(
                         File(path),
                         fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) => const Center(
-                          child: Icon(
-                            Icons.broken_image_outlined,
-                            color: Colors.white54,
-                            size: 48,
-                          ),
-                        ),
+                        errorBuilder: (_, _, _) => const Center(child: Icon(Icons.broken_image_outlined, color: Colors.white54, size: 48)),
                       ),
               ),
               Positioned(
@@ -393,30 +341,16 @@ class _StoryViewerPageState extends State<StoryViewerPage>
                         for (var i = 0; i < _items.length; i++)
                           Expanded(
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 2,
-                                vertical: 6,
-                              ),
+                              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
                               child: i == _index
                                   ? AnimatedBuilder(
-                                      animation: item.isVideo
-                                          ? _videoProgress
-                                          : _timer,
-                                      builder: (_, _) =>
-                                          LinearProgressIndicator(
-                                            value: item.isVideo
-                                                ? _videoProgress.value.clamp(
-                                                    0.0,
-                                                    1.0,
-                                                  )
-                                                : _timer.value,
-                                            minHeight: 3,
-                                          ),
+                                      animation: item.isVideo ? _videoProgress : _timer,
+                                      builder: (_, _) => LinearProgressIndicator(
+                                        value: item.isVideo ? _videoProgress.value.clamp(0.0, 1.0) : _timer.value,
+                                        minHeight: 3,
+                                      ),
                                     )
-                                  : LinearProgressIndicator(
-                                      value: i <= _index ? 1 : 0,
-                                      minHeight: 3,
-                                    ),
+                                  : LinearProgressIndicator(value: i <= _index ? 1 : 0, minHeight: 3),
                             ),
                           ),
                       ],
@@ -434,10 +368,7 @@ class _StoryViewerPageState extends State<StoryViewerPage>
                             widget.chat.title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w600,
-                            ),
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
                           ),
                         ),
                         PopupMenuButton<String>(
@@ -460,27 +391,10 @@ class _StoryViewerPageState extends State<StoryViewerPage>
                             }
                           },
                           itemBuilder: (_) => [
-                            PopupMenuItem(
-                              value: 'save',
-                              child: Text(l.storySave),
-                            ),
-                            if (item.canPin)
-                              PopupMenuItem(
-                                value: 'pin',
-                                child: Text(
-                                  item.pinned ? l.storyUnpin : l.storyPin,
-                                ),
-                              ),
-                            if (!item.canDelete)
-                              PopupMenuItem(
-                                value: 'hide',
-                                child: Text(l.storyHide),
-                              ),
-                            if (item.canDelete)
-                              PopupMenuItem(
-                                value: 'delete',
-                                child: Text(l.storyDelete),
-                              ),
+                            PopupMenuItem(value: 'save', child: Text(l.storySave)),
+                            if (item.canPin) PopupMenuItem(value: 'pin', child: Text(item.pinned ? l.storyUnpin : l.storyPin)),
+                            if (!item.canDelete) PopupMenuItem(value: 'hide', child: Text(l.storyHide)),
+                            if (item.canDelete) PopupMenuItem(value: 'delete', child: Text(l.storyDelete)),
                           ],
                         ),
                       ],
@@ -502,23 +416,14 @@ class _StoryViewerPageState extends State<StoryViewerPage>
                       if (item.caption.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 8),
-                          child: Text(
-                            item.caption,
-                            style: const TextStyle(color: Colors.white),
-                          ),
+                          child: Text(item.caption, style: const TextStyle(color: Colors.white)),
                         ),
                       if (item.canSeeViewers)
                         TextButton.icon(
                           key: const Key('story-viewers-open'),
                           onPressed: _viewers,
-                          icon: const Icon(
-                            Icons.visibility_outlined,
-                            color: Colors.white,
-                          ),
-                          label: Text(
-                            l.storyViews(item.viewCount),
-                            style: const TextStyle(color: Colors.white),
-                          ),
+                          icon: const Icon(Icons.visibility_outlined, color: Colors.white),
+                          label: Text(l.storyViews(item.viewCount), style: const TextStyle(color: Colors.white)),
                         ),
                       if (item.canReply) ...[
                         Row(
@@ -532,15 +437,9 @@ class _StoryViewerPageState extends State<StoryViewerPage>
                                 child: Container(
                                   padding: const EdgeInsets.all(6),
                                   decoration: item.myReaction == e
-                                      ? const BoxDecoration(
-                                          color: Colors.white24,
-                                          shape: BoxShape.circle,
-                                        )
+                                      ? const BoxDecoration(color: Colors.white24, shape: BoxShape.circle)
                                       : null,
-                                  child: Text(
-                                    e,
-                                    style: const TextStyle(fontSize: 22),
-                                  ),
+                                  child: Text(e, style: const TextStyle(fontSize: 22)),
                                 ),
                               ),
                           ],
@@ -555,9 +454,7 @@ class _StoryViewerPageState extends State<StoryViewerPage>
                                 style: const TextStyle(color: Colors.white),
                                 decoration: InputDecoration(
                                   hintText: l.storyReplyHint,
-                                  hintStyle: const TextStyle(
-                                    color: Colors.white70,
-                                  ),
+                                  hintStyle: const TextStyle(color: Colors.white70),
                                 ),
                                 onSubmitted: (_) => unawaited(_sendReply()),
                               ),
