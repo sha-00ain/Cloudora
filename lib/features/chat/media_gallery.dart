@@ -24,8 +24,13 @@ Future<void> openMediaGallery(
 ) => Navigator.of(context).push<void>(
   PageRouteBuilder<void>(
     opaque: true,
-    pageBuilder: (_, _, _) => MediaGalleryPage(gateway: gateway, items: items, initialIndex: initialIndex),
-    transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
+    pageBuilder: (_, _, _) => MediaGalleryPage(
+      gateway: gateway,
+      items: items,
+      initialIndex: initialIndex,
+    ),
+    transitionsBuilder: (_, a, _, child) =>
+        FadeTransition(opacity: a, child: child),
   ),
 );
 
@@ -46,7 +51,9 @@ class MediaGalleryPage extends StatefulWidget {
 }
 
 class _MediaGalleryPageState extends State<MediaGalleryPage> {
-  late final PageController _pages = PageController(initialPage: widget.initialIndex);
+  late final PageController _pages = PageController(
+    initialPage: widget.initialIndex,
+  );
   final _strip = ScrollController();
   final _focus = FocusNode();
   late int _index = widget.initialIndex;
@@ -57,7 +64,9 @@ class _MediaGalleryPageState extends State<MediaGalleryPage> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _centerStrip(jump: true));
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _centerStrip(jump: true),
+    );
   }
 
   @override
@@ -70,19 +79,32 @@ class _MediaGalleryPageState extends State<MediaGalleryPage> {
 
   void _go(int i) {
     if (i < 0 || i >= widget.items.length) return;
-    unawaited(_pages.animateToPage(i, duration: const Duration(milliseconds: 220), curve: Curves.easeOutCubic));
+    unawaited(
+      _pages.animateToPage(
+        i,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+      ),
+    );
   }
 
   void _centerStrip({bool jump = false}) {
     if (!_strip.hasClients) return;
-    final target = (_index * (_thumb + 6) - _strip.position.viewportDimension / 2 + _thumb / 2).clamp(
-      0.0,
-      _strip.position.maxScrollExtent,
-    );
+    final target =
+        (_index * (_thumb + 6) -
+                _strip.position.viewportDimension / 2 +
+                _thumb / 2)
+            .clamp(0.0, _strip.position.maxScrollExtent);
     if (jump) {
       _strip.jumpTo(target);
     } else {
-      unawaited(_strip.animateTo(target, duration: const Duration(milliseconds: 200), curve: Curves.easeOut));
+      unawaited(
+        _strip.animateTo(
+          target,
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+        ),
+      );
     }
   }
 
@@ -108,7 +130,9 @@ class _MediaGalleryPageState extends State<MediaGalleryPage> {
     final a = m.attachment;
     if (a == null) return;
     unawaited(DownloadManager.of(widget.gateway).start(a, m.kind));
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.downloadStarted)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(l.downloadStarted)));
   }
 
   @override
@@ -214,9 +238,19 @@ class _MediaGalleryPageState extends State<MediaGalleryPage> {
                             child: Stack(
                               fit: StackFit.expand,
                               children: [
-                                if (a != null) ChatImage(gateway: widget.gateway, attachment: a),
+                                if (a != null)
+                                  ChatImage(
+                                    gateway: widget.gateway,
+                                    attachment: a,
+                                  ),
                                 if (items[i].kind == MessageKind.video)
-                                  const Center(child: Icon(Icons.play_arrow, color: Colors.white, size: 22)),
+                                  const Center(
+                                    child: Icon(
+                                      Icons.play_arrow,
+                                      color: Colors.white,
+                                      size: 22,
+                                    ),
+                                  ),
                               ],
                             ),
                           ),
@@ -245,13 +279,21 @@ class _NavButton extends StatelessWidget {
     child: Material(
       color: Colors.black54,
       shape: const CircleBorder(),
-      child: IconButton(icon: Icon(icon, color: Colors.white), onPressed: onTap),
+      child: IconButton(
+        icon: Icon(icon, color: Colors.white),
+        onPressed: onTap,
+      ),
     ),
   );
 }
 
 class _GalleryPage extends StatefulWidget {
-  const _GalleryPage({required this.gateway, required this.message, required this.autoPlay, super.key});
+  const _GalleryPage({
+    required this.gateway,
+    required this.message,
+    required this.autoPlay,
+    super.key,
+  });
 
   final ChatGateway gateway;
   final ChatMessage message;
@@ -350,7 +392,13 @@ class _GalleryPageState extends State<_GalleryPage> {
         if (path != null)
           InteractiveViewer(
             maxScale: 5,
-            child: Center(child: Image.file(File(path), fit: BoxFit.contain, gaplessPlayback: true)),
+            child: Center(
+              child: Image.file(
+                File(path),
+                fit: BoxFit.contain,
+                gaplessPlayback: true,
+              ),
+            ),
           )
         else
           Center(child: thumb),
@@ -362,12 +410,23 @@ class _GalleryPageState extends State<_GalleryPage> {
             icon: const Icon(Icons.play_circle_fill),
             onPressed: _play,
           ),
-        if ((!_video && path == null && !_failed) || (_video && _playing && src == null))
-          const Positioned(bottom: 24, child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))),
+        if ((!_video && path == null && !_failed) ||
+            (_video && _playing && src == null))
+          const Positioned(
+            bottom: 24,
+            child: SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          ),
         if (_failed)
           Positioned(
             bottom: 24,
-            child: Text(AppLocalizations.of(context).noticePreviewFailed, style: const TextStyle(color: Colors.white70)),
+            child: Text(
+              AppLocalizations.of(context).noticePreviewFailed,
+              style: const TextStyle(color: Colors.white70),
+            ),
           ),
       ],
     );

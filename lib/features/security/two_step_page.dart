@@ -94,7 +94,12 @@ class _TwoStepPageState extends State<TwoStepPage> {
         if (_failed)
           SettingsGroup(children: [ListTile(title: Text(l.twoStepLoadFailed))])
         else if (s == null)
-          const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
+          const Center(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: CircularProgressIndicator(),
+            ),
+          )
         else
           SettingsGroup(
             children: [
@@ -197,7 +202,9 @@ class _PasswordFormState extends State<_PasswordForm> {
         hint: widget.removing ? '' : _hint.text.trim(),
       );
       messenger.showSnackBar(
-        SnackBar(content: Text(widget.removing ? l.twoStepRemoved : l.twoStepSaved)),
+        SnackBar(
+          content: Text(widget.removing ? l.twoStepRemoved : l.twoStepSaved),
+        ),
       );
       navigator.pop(true);
     } on SecurityException catch (e) {

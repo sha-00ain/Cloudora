@@ -94,7 +94,10 @@ class TdlibChatGateway implements ChatGateway {
     final t = type is Map ? type['@type'] : null;
     if (t == 'chatTypeBasicGroup' || t == 'chatTypeSupergroup') {
       try {
-        await _request(<String, dynamic>{'@type': 'leaveChat', 'chat_id': chatId});
+        await _request(<String, dynamic>{
+          '@type': 'leaveChat',
+          'chat_id': chatId,
+        });
       } on TdError {
         // Already left.
       }
@@ -113,7 +116,10 @@ class TdlibChatGateway implements ChatGateway {
   }
 
   Future<ChatSummary?> _summaryOf(int chatId) async {
-    final chat = await _request(<String, dynamic>{'@type': 'getChat', 'chat_id': chatId});
+    final chat = await _request(<String, dynamic>{
+      '@type': 'getChat',
+      'chat_id': chatId,
+    });
     _chats[chatId] = chat;
     return mapChat(chat, meId: await _meId(), requireMainList: false);
   }
@@ -178,7 +184,8 @@ class TdlibChatGateway implements ChatGateway {
             title: '${r['title'] ?? ''}',
             description: '${r['description'] ?? ''}',
             memberCount: (r['member_count'] as num?)?.toInt() ?? 0,
-            isChannel: type is Map && type['@type'] == 'inviteLinkChatTypeChannel',
+            isChannel:
+                type is Map && type['@type'] == 'inviteLinkChatTypeChannel',
             needsRequest: r['creates_join_request'] == true,
             isMember: chat != null,
             isPublic: r['is_public'] == true,
@@ -192,14 +199,19 @@ class TdlibChatGateway implements ChatGateway {
           final id = (chat['id'] as num?)?.toInt();
           if (id == null) return null;
           _chats[id] = chat;
-          final summary = mapChat(chat, meId: await _meId(), requireMainList: false);
+          final summary = mapChat(
+            chat,
+            meId: await _meId(),
+            requireMainList: false,
+          );
           final type = chat['type'];
           final t = type is Map ? '${type['@type']}' : '';
           var member = t == 'chatTypePrivate' || t == 'chatTypeSecret';
           var needsRequest = false;
           var members = 0;
           var about = '';
-          final isChannel = t == 'chatTypeSupergroup' && type['is_channel'] == true;
+          final isChannel =
+              t == 'chatTypeSupergroup' && type['is_channel'] == true;
           if (t == 'chatTypeSupergroup') {
             final g = await _request(<String, dynamic>{
               '@type': 'getSupergroup',
@@ -207,7 +219,10 @@ class TdlibChatGateway implements ChatGateway {
             });
             final st = g['status'];
             final s = st is Map ? '${st['@type']}' : '';
-            member = s != 'chatMemberStatusLeft' && s != 'chatMemberStatusBanned' && s.isNotEmpty;
+            member =
+                s != 'chatMemberStatusLeft' &&
+                s != 'chatMemberStatusBanned' &&
+                s.isNotEmpty;
             needsRequest = g['join_by_request'] == true;
             members = (g['member_count'] as num?)?.toInt() ?? 0;
             try {
@@ -226,7 +241,10 @@ class TdlibChatGateway implements ChatGateway {
             });
             final st = g['status'];
             final s = st is Map ? '${st['@type']}' : '';
-            member = s != 'chatMemberStatusLeft' && s != 'chatMemberStatusBanned' && s.isNotEmpty;
+            member =
+                s != 'chatMemberStatusLeft' &&
+                s != 'chatMemberStatusBanned' &&
+                s.isNotEmpty;
             members = (g['member_count'] as num?)?.toInt() ?? 0;
           }
           return LinkChatInfo(
@@ -289,12 +307,18 @@ class TdlibChatGateway implements ChatGateway {
     final name = username.trim().replaceFirst('@', '');
     if (name.isEmpty) return null;
     try {
-      final chat = await _request(<String, dynamic>{'@type': 'searchPublicChat', 'username': name});
+      final chat = await _request(<String, dynamic>{
+        '@type': 'searchPublicChat',
+        'username': name,
+      });
       final type = chat['type'];
       if (type is! Map || type['@type'] != 'chatTypePrivate') return null;
       final id = (type['user_id'] as num?)?.toInt();
       if (id == null) return null;
-      final u = await _request(<String, dynamic>{'@type': 'getUser', 'user_id': id});
+      final u = await _request(<String, dynamic>{
+        '@type': 'getUser',
+        'user_id': id,
+      });
       final ut = u['type'];
       if (ut is! Map || ut['@type'] != 'userTypeBot') return null;
       return (userId: id, name: '${u['first_name'] ?? name}');
@@ -338,7 +362,8 @@ class TdlibChatGateway implements ChatGateway {
       if (t is! Map) continue;
       final info = t['info'];
       if (info is! Map) continue;
-      final id = ((info['message_thread_id'] ?? info['forum_topic_id']) as num?)?.toInt();
+      final id = ((info['message_thread_id'] ?? info['forum_topic_id']) as num?)
+          ?.toInt();
       if (id == null) continue;
       out.add(
         ForumTopic(
@@ -355,7 +380,10 @@ class TdlibChatGateway implements ChatGateway {
   Future<Map<String, dynamic>> _chatMap(int chatId) async {
     final known = _chats[chatId];
     if (known != null) return known;
-    final chat = await _request(<String, dynamic>{'@type': 'getChat', 'chat_id': chatId});
+    final chat = await _request(<String, dynamic>{
+      '@type': 'getChat',
+      'chat_id': chatId,
+    });
     _chats[chatId] = chat;
     return chat;
   }
@@ -379,7 +407,9 @@ class TdlibChatGateway implements ChatGateway {
       } on Object {
         continue;
       }
-      final stories = e.value['stories'] is List ? e.value['stories'] as List : const [];
+      final stories = e.value['stories'] is List
+          ? e.value['stories'] as List
+          : const [];
       var maxId = 0;
       for (final st in stories) {
         final id = st is Map ? (st['story_id'] as num?)?.toInt() ?? 0 : 0;
@@ -405,7 +435,9 @@ class TdlibChatGateway implements ChatGateway {
   @override
   Future<List<StoryItem>> stories(int chatId) async {
     final entry = _activeStories[chatId];
-    final raw = entry != null && entry['stories'] is List ? entry['stories'] as List : const [];
+    final raw = entry != null && entry['stories'] is List
+        ? entry['stories'] as List
+        : const [];
     final ids = <int>[
       for (final st in raw)
         if (st is Map && st['story_id'] is num) (st['story_id'] as num).toInt(),
@@ -426,7 +458,9 @@ class TdlibChatGateway implements ChatGateway {
         if (c['@type'] == 'storyContentVideo') {
           video = true;
           final v = c['video'];
-          fileId = v is Map && v['video'] is Map ? ((v['video'] as Map)['id'] as num?)?.toInt() : null;
+          fileId = v is Map && v['video'] is Map
+              ? ((v['video'] as Map)['id'] as num?)?.toInt()
+              : null;
         } else if (c['@type'] == 'storyContentPhoto') {
           final sizes = c['photo'] is Map ? (c['photo'] as Map)['sizes'] : null;
           if (sizes is List && sizes.isNotEmpty && sizes.last is Map) {
@@ -444,15 +478,21 @@ class TdlibChatGateway implements ChatGateway {
             chatId: chatId,
             fileId: fileId,
             isVideo: video,
-            date: DateTime.fromMillisecondsSinceEpoch(((st['date'] as num?)?.toInt() ?? 0) * 1000),
+            date: DateTime.fromMillisecondsSinceEpoch(
+              ((st['date'] as num?)?.toInt() ?? 0) * 1000,
+            ),
             caption: cap is Map ? '${cap['text'] ?? ''}' : '',
             canDelete: st['can_be_deleted'] == true,
             canReply: st['can_be_replied'] == true,
             canSeeViewers: st['can_get_interactions'] == true,
             canPin: st['can_toggle_is_posted_to_chat_page'] == true,
             pinned: st['is_posted_to_chat_page'] == true,
-            viewCount: info is Map ? (info['view_count'] as num?)?.toInt() ?? 0 : 0,
-            myReaction: chosen is Map && chosen['@type'] == 'reactionTypeEmoji' ? '${chosen['emoji'] ?? ''}' : '',
+            viewCount: info is Map
+                ? (info['view_count'] as num?)?.toInt() ?? 0
+                : 0,
+            myReaction: chosen is Map && chosen['@type'] == 'reactionTypeEmoji'
+                ? '${chosen['emoji'] ?? ''}'
+                : '',
           ),
         );
       } on TdError {
@@ -486,7 +526,9 @@ class TdlibChatGateway implements ChatGateway {
       '@type': 'setStoryReaction',
       'story_poster_chat_id': chatId,
       'story_id': storyId,
-      'reaction_type': emoji == null ? null : <String, dynamic>{'@type': 'reactionTypeEmoji', 'emoji': emoji},
+      'reaction_type': emoji == null
+          ? null
+          : <String, dynamic>{'@type': 'reactionTypeEmoji', 'emoji': emoji},
       'update_recent_reactions': true,
     });
   }
@@ -520,15 +562,22 @@ class TdlibChatGateway implements ChatGateway {
       'offset': '',
       'limit': 100,
     });
-    final list = r['interactions'] is List ? r['interactions'] as List : const [];
+    final list = r['interactions'] is List
+        ? r['interactions'] as List
+        : const [];
     final out = <StoryViewer>[];
     for (final i in list) {
       if (i is! Map) continue;
       final actor = i['actor_id'];
-      final uid = actor is Map && actor['@type'] == 'messageSenderUser' ? (actor['user_id'] as num?)?.toInt() : null;
+      final uid = actor is Map && actor['@type'] == 'messageSenderUser'
+          ? (actor['user_id'] as num?)?.toInt()
+          : null;
       if (uid == null) continue;
       final t = i['type'];
-      final react = t is Map && t['chosen_reaction_type'] is Map && (t['chosen_reaction_type'] as Map)['@type'] == 'reactionTypeEmoji'
+      final react =
+          t is Map &&
+              t['chosen_reaction_type'] is Map &&
+              (t['chosen_reaction_type'] as Map)['@type'] == 'reactionTypeEmoji'
           ? '${(t['chosen_reaction_type'] as Map)['emoji'] ?? ''}'
           : '';
       out.add(
@@ -536,7 +585,9 @@ class TdlibChatGateway implements ChatGateway {
           userId: uid,
           name: await _userName(uid),
           reaction: react,
-          time: DateTime.fromMillisecondsSinceEpoch(((i['interaction_date'] as num?)?.toInt() ?? 0) * 1000),
+          time: DateTime.fromMillisecondsSinceEpoch(
+            ((i['interaction_date'] as num?)?.toInt() ?? 0) * 1000,
+          ),
         ),
       );
     }
@@ -558,7 +609,9 @@ class TdlibChatGateway implements ChatGateway {
     await _request(<String, dynamic>{
       '@type': 'setChatActiveStoriesList',
       'chat_id': chatId,
-      'story_list': <String, dynamic>{'@type': hidden ? 'storyListArchive' : 'storyListMain'},
+      'story_list': <String, dynamic>{
+        '@type': hidden ? 'storyListArchive' : 'storyListMain',
+      },
     });
   }
 
@@ -597,7 +650,10 @@ class TdlibChatGateway implements ChatGateway {
   @override
   Future<bool> allowBotWrite(int botUserId) async {
     try {
-      await _request(<String, dynamic>{'@type': 'allowBotToSendMessages', 'bot_user_id': botUserId});
+      await _request(<String, dynamic>{
+        '@type': 'allowBotToSendMessages',
+        'bot_user_id': botUserId,
+      });
       return true;
     } on TdError {
       return false;
@@ -609,7 +665,10 @@ class TdlibChatGateway implements ChatGateway {
     var done = 0;
     for (final name in names) {
       try {
-        final set = await _request(<String, dynamic>{'@type': 'searchStickerSet', 'name': name});
+        final set = await _request(<String, dynamic>{
+          '@type': 'searchStickerSet',
+          'name': name,
+        });
         await _request(<String, dynamic>{
           '@type': 'changeStickerSet',
           'set_id': set['id'],
@@ -663,7 +722,10 @@ class TdlibChatGateway implements ChatGateway {
     final botId = (type['user_id'] as num?)?.toInt();
     if (botId == null) return null;
     try {
-      final button = await _request(<String, dynamic>{'@type': 'getMenuButton', 'user_id': botId});
+      final button = await _request(<String, dynamic>{
+        '@type': 'getMenuButton',
+        'user_id': botId,
+      });
       final url = button['url'];
       if (url is! String || url.isEmpty) return null;
       return url;
@@ -689,7 +751,10 @@ class TdlibChatGateway implements ChatGateway {
         'message_thread_id': 0,
         'parameters': <String, dynamic>{
           '@type': 'webAppOpenParameters',
-          'theme': <String, dynamic>{'@type': 'themeParameters', ...themeParams},
+          'theme': <String, dynamic>{
+            '@type': 'themeParameters',
+            ...themeParams,
+          },
           'application_name': 'Cloudora',
           'mode': <String, dynamic>{'@type': 'webAppOpenModeFullSize'},
         },
@@ -710,13 +775,12 @@ class TdlibChatGateway implements ChatGateway {
   };
 
   @override
-  Future<PaymentOffer?> paymentOffer(ChatMessage message) => _offerFor(_invoiceOf(message));
+  Future<PaymentOffer?> paymentOffer(ChatMessage message) =>
+      _offerFor(_invoiceOf(message));
 
   @override
-  Future<PaymentOffer?> paymentOfferBySlug(String slug) => _offerFor(<String, dynamic>{
-    '@type': 'inputInvoiceName',
-    'name': slug,
-  });
+  Future<PaymentOffer?> paymentOfferBySlug(String slug) =>
+      _offerFor(<String, dynamic>{'@type': 'inputInvoiceName', 'name': slug});
 
   Future<PaymentOffer?> _offerFor(Map<String, dynamic> input) async {
     try {
@@ -727,7 +791,9 @@ class TdlibChatGateway implements ChatGateway {
       });
       final info = r['product_info'];
       final title = info is Map ? '${info['title'] ?? ''}' : '';
-      final description = info is Map ? '${info['description'] ?? ''}'.trim() : '';
+      final description = info is Map
+          ? '${info['description'] ?? ''}'.trim()
+          : '';
       final type = r['type'];
       if (type is! Map) return null;
       final id = '${r['id'] ?? 0}';
@@ -750,7 +816,9 @@ class TdlibChatGateway implements ChatGateway {
         }
       }
       final provider = type['payment_provider'];
-      final url = provider is Map && provider['@type'] == 'paymentProviderOther' ? '${provider['url'] ?? ''}' : '';
+      final url = provider is Map && provider['@type'] == 'paymentProviderOther'
+          ? '${provider['url'] ?? ''}'
+          : '';
       return PaymentOffer(
         formId: id,
         title: title,
@@ -766,11 +834,14 @@ class TdlibChatGateway implements ChatGateway {
   }
 
   @override
-  Future<bool> payWithStars(ChatMessage message, PaymentOffer offer) => _payStars(_invoiceOf(message), offer);
+  Future<bool> payWithStars(ChatMessage message, PaymentOffer offer) =>
+      _payStars(_invoiceOf(message), offer);
 
   @override
-  Future<bool> payWithStarsBySlug(String slug, PaymentOffer offer) =>
-      _payStars(<String, dynamic>{'@type': 'inputInvoiceName', 'name': slug}, offer);
+  Future<bool> payWithStarsBySlug(String slug, PaymentOffer offer) => _payStars(
+    <String, dynamic>{'@type': 'inputInvoiceName', 'name': slug},
+    offer,
+  );
 
   Future<bool> _payStars(Map<String, dynamic> input, PaymentOffer offer) async {
     if (!offer.isStars) return false;
@@ -791,7 +862,11 @@ class TdlibChatGateway implements ChatGateway {
   }
 
   @override
-  Future<bool> sendPreparedMessage(int botUserId, String preparedId, int chatId) async {
+  Future<bool> sendPreparedMessage(
+    int botUserId,
+    String preparedId,
+    int chatId,
+  ) async {
     try {
       final p = await _request(<String, dynamic>{
         '@type': 'getPreparedInlineMessage',
@@ -818,7 +893,10 @@ class TdlibChatGateway implements ChatGateway {
   }
 
   @override
-  Future<bool> setEmojiStatusAccess(int botUserId, {required bool allowed}) async {
+  Future<bool> setEmojiStatusAccess(
+    int botUserId, {
+    required bool allowed,
+  }) async {
     try {
       await _request(<String, dynamic>{
         '@type': 'toggleBotCanManageEmojiStatus',
@@ -832,9 +910,14 @@ class TdlibChatGateway implements ChatGateway {
   }
 
   @override
-  Future<String?> setEmojiStatus(String customEmojiId, int durationSeconds) async {
+  Future<String?> setEmojiStatus(
+    String customEmojiId,
+    int durationSeconds,
+  ) async {
     try {
-      final until = durationSeconds > 0 ? DateTime.now().millisecondsSinceEpoch ~/ 1000 + durationSeconds : 0;
+      final until = durationSeconds > 0
+          ? DateTime.now().millisecondsSinceEpoch ~/ 1000 + durationSeconds
+          : 0;
       await _request(<String, dynamic>{
         '@type': 'setEmojiStatus',
         'emoji_status': <String, dynamic>{
@@ -848,17 +931,26 @@ class TdlibChatGateway implements ChatGateway {
       });
       return null;
     } on TdError catch (e) {
-      return e.message.toUpperCase().contains('PREMIUM') ? 'USER_DECLINED' : 'SERVER_ERROR';
+      return e.message.toUpperCase().contains('PREMIUM')
+          ? 'USER_DECLINED'
+          : 'SERVER_ERROR';
     }
   }
 
   @override
   Future<ReplyKeyboard?> replyKeyboard(int chatId) async {
     try {
-      final chat = await _request(<String, dynamic>{'@type': 'getChat', 'chat_id': chatId});
+      final chat = await _request(<String, dynamic>{
+        '@type': 'getChat',
+        'chat_id': chatId,
+      });
       final id = (chat['reply_markup_message_id'] as num?)?.toInt() ?? 0;
       if (id == 0) return null;
-      final m = await _request(<String, dynamic>{'@type': 'getMessage', 'chat_id': chatId, 'message_id': id});
+      final m = await _request(<String, dynamic>{
+        '@type': 'getMessage',
+        'chat_id': chatId,
+        'message_id': id,
+      });
       return mapReplyKeyboard(m['reply_markup']);
     } on TdError {
       return null;
@@ -866,7 +958,11 @@ class TdlibChatGateway implements ChatGateway {
   }
 
   @override
-  Future<void> sendWebAppData(int botUserId, String buttonText, String data) async {
+  Future<void> sendWebAppData(
+    int botUserId,
+    String buttonText,
+    String data,
+  ) async {
     await _request(<String, dynamic>{
       '@type': 'sendWebAppData',
       'bot_user_id': botUserId,
@@ -878,7 +974,10 @@ class TdlibChatGateway implements ChatGateway {
   @override
   Future<String?> usernameOf(int userId) async {
     try {
-      final u = await _request(<String, dynamic>{'@type': 'getUser', 'user_id': userId});
+      final u = await _request(<String, dynamic>{
+        '@type': 'getUser',
+        'user_id': userId,
+      });
       final names = u['usernames'];
       final active = names is Map ? names['active_usernames'] : null;
       return active is List && active.isNotEmpty ? '${active.first}' : null;
@@ -888,7 +987,11 @@ class TdlibChatGateway implements ChatGateway {
   }
 
   @override
-  Future<InlineAnswers?> inlineQuery(int chatId, int botUserId, String query) async {
+  Future<InlineAnswers?> inlineQuery(
+    int chatId,
+    int botUserId,
+    String query,
+  ) async {
     try {
       final r = await _request(<String, dynamic>{
         '@type': 'getInlineQueryResults',
@@ -905,7 +1008,10 @@ class TdlibChatGateway implements ChatGateway {
           if (e is! Map) continue;
           final id = e['id'];
           if (id == null) continue;
-          final type = '${e['@type'] ?? ''}'.replaceFirst('inlineQueryResult', '');
+          final type = '${e['@type'] ?? ''}'.replaceFirst(
+            'inlineQueryResult',
+            '',
+          );
           final title = '${e['title'] ?? ''}'.trim();
           out.add(
             InlineResult(
@@ -916,14 +1022,21 @@ class TdlibChatGateway implements ChatGateway {
           );
         }
       }
-      return InlineAnswers(queryId: '${r['inline_query_id'] ?? 0}', results: out);
+      return InlineAnswers(
+        queryId: '${r['inline_query_id'] ?? 0}',
+        results: out,
+      );
     } on TdError {
       return null;
     }
   }
 
   @override
-  Future<void> sendInlineResult(int chatId, String queryId, String resultId) async {
+  Future<void> sendInlineResult(
+    int chatId,
+    String queryId,
+    String resultId,
+  ) async {
     await _request(<String, dynamic>{
       '@type': 'sendInlineQueryResultMessage',
       'chat_id': chatId,
@@ -939,21 +1052,30 @@ class TdlibChatGateway implements ChatGateway {
   @override
   Future<void> closeWebApp(int launchId) async {
     try {
-      await _request(<String, dynamic>{'@type': 'closeWebApp', 'web_app_launch_id': launchId});
+      await _request(<String, dynamic>{
+        '@type': 'closeWebApp',
+        'web_app_launch_id': launchId,
+      });
     } on TdError {
       // already closed
     }
   }
 
   @override
-  Future<BotAnswer?> pressBotButton(ChatMessage message, BotButton button) async {
+  Future<BotAnswer?> pressBotButton(
+    ChatMessage message,
+    BotButton button,
+  ) async {
     if (button.kind != BotButtonKind.callback) return null;
     try {
       final r = await _request(<String, dynamic>{
         '@type': 'getCallbackQueryAnswer',
         'chat_id': message.chatId,
         'message_id': message.id,
-        'payload': <String, dynamic>{'@type': 'callbackQueryPayloadData', 'data': button.data},
+        'payload': <String, dynamic>{
+          '@type': 'callbackQueryPayloadData',
+          'data': button.data,
+        },
       });
       return BotAnswer(
         text: '${r['text'] ?? ''}',
@@ -994,7 +1116,10 @@ class TdlibChatGateway implements ChatGateway {
     final cached = _userNames[id];
     if (cached != null) return cached;
     try {
-      final u = await _request(<String, dynamic>{'@type': 'getUser', 'user_id': id});
+      final u = await _request(<String, dynamic>{
+        '@type': 'getUser',
+        'user_id': id,
+      });
       final name = '${u['first_name'] ?? ''} ${u['last_name'] ?? ''}'.trim();
       final un = u['usernames'];
       final active = un is Map ? un['active_usernames'] : null;
@@ -1085,10 +1210,14 @@ class TdlibChatGateway implements ChatGateway {
           final pos = u['position'];
           if (chat != null && pos is Map) {
             final list = <dynamic>[
-              ...(chat['positions'] is List ? chat['positions'] as List : const []),
+              ...(chat['positions'] is List
+                  ? chat['positions'] as List
+                  : const []),
             ];
             final type = (pos['list'] as Map?)?['@type'];
-            list.removeWhere((p) => p is Map && (p['list'] as Map?)?['@type'] == type);
+            list.removeWhere(
+              (p) => p is Map && (p['list'] as Map?)?['@type'] == type,
+            );
             list.add(pos);
             chat['positions'] = list;
             await _emitChat(id as int);
@@ -1140,11 +1269,15 @@ class TdlibChatGateway implements ChatGateway {
             if (u['positions'] != null) c['positions'] = u['positions'];
           });
         case 'updateChatIsMarkedAsUnread':
-          _patchChat(u['chat_id'], (c) => c['is_marked_as_unread'] = u['is_marked_as_unread']);
+          _patchChat(
+            u['chat_id'],
+            (c) => c['is_marked_as_unread'] = u['is_marked_as_unread'],
+          );
         case 'updateChatMessageAutoDeleteTime':
           _patchChat(
             u['chat_id'],
-            (c) => c['message_auto_delete_time'] = u['message_auto_delete_time'],
+            (c) =>
+                c['message_auto_delete_time'] = u['message_auto_delete_time'],
           );
         case 'updateMessageInteractionInfo':
         case 'updateMessageIsPinned':
@@ -1192,14 +1325,20 @@ class TdlibChatGateway implements ChatGateway {
             if (msg != null && !_events.isClosed) {
               final failed = u['@type'] == 'updateMessageSendFailed';
               _events.add(
-                MessageSettled(old, failed ? msg.copyWith(state: SendState.failed) : msg),
+                MessageSettled(
+                  old,
+                  failed ? msg.copyWith(state: SendState.failed) : msg,
+                ),
               );
             }
           }
         case 'updateDeleteMessages':
           final chatId = u['chat_id'];
           final ids = u['message_ids'];
-          if (chatId is int && ids is List && u['is_permanent'] == true && !_events.isClosed) {
+          if (chatId is int &&
+              ids is List &&
+              u['is_permanent'] == true &&
+              !_events.isClosed) {
             _events.add(MessagesDeleted(chatId, ids.whereType<int>().toList()));
           }
       }
@@ -1242,7 +1381,10 @@ class TdlibChatGateway implements ChatGateway {
         var chat = _chats[id];
         if (chat == null) {
           try {
-            chat = await _request(<String, dynamic>{'@type': 'getChat', 'chat_id': id});
+            chat = await _request(<String, dynamic>{
+              '@type': 'getChat',
+              'chat_id': id,
+            });
             _chats[id] = chat;
           } on TdError {
             continue;
@@ -1283,7 +1425,10 @@ class TdlibChatGateway implements ChatGateway {
         var chat = _chats[id];
         if (chat == null) {
           try {
-            chat = await _request(<String, dynamic>{'@type': 'getChat', 'chat_id': id});
+            chat = await _request(<String, dynamic>{
+              '@type': 'getChat',
+              'chat_id': id,
+            });
             _chats[id] = chat;
           } on TdError {
             continue;
@@ -1334,8 +1479,7 @@ class TdlibChatGateway implements ChatGateway {
         if (u == null) continue;
         final userId = (u['id'] as num?)?.toInt();
         if (userId == null) continue;
-        final name =
-            '${u['first_name'] ?? ''} ${u['last_name'] ?? ''}'.trim();
+        final name = '${u['first_name'] ?? ''} ${u['last_name'] ?? ''}'.trim();
         final names = (u['usernames'] as Map?)?['active_usernames'];
         final phone = u['phone_number'];
         out.add(
@@ -1380,7 +1524,10 @@ class TdlibChatGateway implements ChatGateway {
   @override
   Future<void> close(int chatId) async {
     try {
-      await _request(<String, dynamic>{'@type': 'closeChat', 'chat_id': chatId});
+      await _request(<String, dynamic>{
+        '@type': 'closeChat',
+        'chat_id': chatId,
+      });
     } on TdError {
       // ignore
     }
@@ -1418,7 +1565,8 @@ class TdlibChatGateway implements ChatGateway {
       final got = <Map<String, dynamic>>[
         if (list is List)
           for (final m in list)
-            if (m is Map && m['id'] != beforeMessageId) m.cast<String, dynamic>(),
+            if (m is Map && m['id'] != beforeMessageId)
+              m.cast<String, dynamic>(),
       ];
       if (got.length > best.length) best = got;
       // TDLib may answer from its local cache first; ask again for more.
@@ -1441,10 +1589,18 @@ class TdlibChatGateway implements ChatGateway {
 
   Map<String, dynamic>? _reply(int? id) => id == null
       ? null
-      : <String, dynamic>{'@type': 'inputMessageReplyToMessage', 'message_id': id};
+      : <String, dynamic>{
+          '@type': 'inputMessageReplyToMessage',
+          'message_id': id,
+        };
 
   @override
-  Future<ChatMessage> sendText(int chatId, String text, {int? replyTo, bool noLinkPreview = false}) async {
+  Future<ChatMessage> sendText(
+    int chatId,
+    String text, {
+    int? replyTo,
+    bool noLinkPreview = false,
+  }) async {
     final m = await _request(<String, dynamic>{
       '@type': 'sendMessage',
       'chat_id': chatId,
@@ -1586,7 +1742,11 @@ class TdlibChatGateway implements ChatGateway {
   }
 
   @override
-  Future<void> deleteMessages(int chatId, List<int> messageIds, {required bool revoke}) async {
+  Future<void> deleteMessages(
+    int chatId,
+    List<int> messageIds, {
+    required bool revoke,
+  }) async {
     await _request(<String, dynamic>{
       '@type': 'deleteMessages',
       'chat_id': chatId,
@@ -1638,7 +1798,12 @@ class TdlibChatGateway implements ChatGateway {
   }
 
   @override
-  Future<void> forward(int fromChatId, List<int> messageIds, int toChatId, {bool asCopy = false}) async {
+  Future<void> forward(
+    int fromChatId,
+    List<int> messageIds,
+    int toChatId, {
+    bool asCopy = false,
+  }) async {
     await _request(<String, dynamic>{
       '@type': 'forwardMessages',
       'chat_id': toChatId,
@@ -1682,8 +1847,16 @@ class TdlibChatGateway implements ChatGateway {
   }
 
   @override
-  Future<void> react(int chatId, int messageId, String emoji, {required bool add}) async {
-    final type = <String, dynamic>{'@type': 'reactionTypeEmoji', 'emoji': emoji};
+  Future<void> react(
+    int chatId,
+    int messageId,
+    String emoji, {
+    required bool add,
+  }) async {
+    final type = <String, dynamic>{
+      '@type': 'reactionTypeEmoji',
+      'emoji': emoji,
+    };
     await _request(
       add
           ? <String, dynamic>{
@@ -1743,7 +1916,10 @@ class TdlibChatGateway implements ChatGateway {
         var chat = _chats[id];
         if (chat == null) {
           try {
-            chat = await _request(<String, dynamic>{'@type': 'getChat', 'chat_id': id});
+            chat = await _request(<String, dynamic>{
+              '@type': 'getChat',
+              'chat_id': id,
+            });
             _chats[id] = chat;
           } on TdError {
             continue;
@@ -1788,7 +1964,10 @@ class TdlibChatGateway implements ChatGateway {
               '@type': 'draftMessage',
               'input_message_text': <String, dynamic>{
                 '@type': 'inputMessageText',
-                'text': <String, dynamic>{'@type': 'formattedText', 'text': text},
+                'text': <String, dynamic>{
+                  '@type': 'formattedText',
+                  'text': text,
+                },
                 'clear_draft': false,
               },
             },
@@ -1877,7 +2056,9 @@ class TdlibChatGateway implements ChatGateway {
       }, timeout: const Duration(minutes: 10));
       final local = r['local'];
       final done = local is Map && local['is_downloading_completed'] == true;
-      final path = local is Map && local['path'] is String ? local['path'] as String : '';
+      final path = local is Map && local['path'] is String
+          ? local['path'] as String
+          : '';
       if (done && path.isNotEmpty) return path;
       if (!wait) {
         // Start fetching in the background; the caller can ask again later.
@@ -2027,7 +2208,10 @@ class TdlibChatGateway implements ChatGateway {
   Future<Map<String, dynamic>> _chat(int chatId) async {
     final c = _chats[chatId];
     if (c != null) return c;
-    final chat = await _request(<String, dynamic>{'@type': 'getChat', 'chat_id': chatId});
+    final chat = await _request(<String, dynamic>{
+      '@type': 'getChat',
+      'chat_id': chatId,
+    });
     return _chats[chatId] = chat;
   }
 
@@ -2069,7 +2253,10 @@ class TdlibChatGateway implements ChatGateway {
     final title = '${chat['title'] ?? ''}';
     if (type is Map && type['@type'] == 'chatTypeSupergroup') {
       final id = type['supergroup_id'];
-      final g = await _request(<String, dynamic>{'@type': 'getSupergroup', 'supergroup_id': id});
+      final g = await _request(<String, dynamic>{
+        '@type': 'getSupergroup',
+        'supergroup_id': id,
+      });
       var full = <String, dynamic>{};
       try {
         full = await _request(<String, dynamic>{
@@ -2082,7 +2269,10 @@ class TdlibChatGateway implements ChatGateway {
       return ChatDetails(
         title: title,
         description: '${full['description'] ?? ''}',
-        memberCount: (full['member_count'] as num?)?.toInt() ?? (g['member_count'] as num?)?.toInt() ?? 0,
+        memberCount:
+            (full['member_count'] as num?)?.toInt() ??
+            (g['member_count'] as num?)?.toInt() ??
+            0,
         rights: rightsOf(g['status']),
         slowModeSeconds: (full['slow_mode_delay'] as num?)?.toInt() ?? 0,
         protectedContent: chat['has_protected_content'] == true,
@@ -2091,7 +2281,10 @@ class TdlibChatGateway implements ChatGateway {
     }
     if (type is Map && type['@type'] == 'chatTypeBasicGroup') {
       final id = type['basic_group_id'];
-      final g = await _request(<String, dynamic>{'@type': 'getBasicGroup', 'basic_group_id': id});
+      final g = await _request(<String, dynamic>{
+        '@type': 'getBasicGroup',
+        'basic_group_id': id,
+      });
       final full = await _request(<String, dynamic>{
         '@type': 'getBasicGroupFullInfo',
         'basic_group_id': id,
@@ -2100,7 +2293,9 @@ class TdlibChatGateway implements ChatGateway {
       return ChatDetails(
         title: title,
         description: '${full['description'] ?? ''}',
-        memberCount: (g['member_count'] as num?)?.toInt() ?? (members is List ? members.length : 0),
+        memberCount:
+            (g['member_count'] as num?)?.toInt() ??
+            (members is List ? members.length : 0),
         rights: rightsOf(g['status']),
         protectedContent: chat['has_protected_content'] == true,
         canToggleProtected: _isCreator(g['status']),
@@ -2141,7 +2336,11 @@ class TdlibChatGateway implements ChatGateway {
   @override
   Future<ShareSource?> openShare(ChatAttachment a) async {
     try {
-      return await _streamer.openShareFile(a.fileId, size: a.size, mime: a.mime);
+      return await _streamer.openShareFile(
+        a.fileId,
+        size: a.size,
+        mime: a.mime,
+      );
     } on Object {
       return null;
     }
@@ -2149,15 +2348,28 @@ class TdlibChatGateway implements ChatGateway {
 
   @override
   Future<FileProgress> fileProgress(int fileId) async {
-    final r = await _request(<String, dynamic>{'@type': 'getFile', 'file_id': fileId});
+    final r = await _request(<String, dynamic>{
+      '@type': 'getFile',
+      'file_id': fileId,
+    });
     final local = r['local'] is Map ? r['local'] as Map : const {};
-    final total = (r['size'] as num?)?.toInt() ?? (r['expected_size'] as num?)?.toInt() ?? 0;
+    final total =
+        (r['size'] as num?)?.toInt() ??
+        (r['expected_size'] as num?)?.toInt() ??
+        0;
     final done = local['is_downloading_completed'] == true;
     final path = local['path'] is String && (local['path'] as String).isNotEmpty
         ? local['path'] as String
         : null;
-    final downloaded = done ? total : (local['downloaded_size'] as num?)?.toInt() ?? 0;
-    return FileProgress(downloaded: downloaded, total: total, done: done, path: done ? path : null);
+    final downloaded = done
+        ? total
+        : (local['downloaded_size'] as num?)?.toInt() ?? 0;
+    return FileProgress(
+      downloaded: downloaded,
+      total: total,
+      done: done,
+      path: done ? path : null,
+    );
   }
 
   @override
@@ -2191,7 +2403,8 @@ class TdlibChatGateway implements ChatGateway {
     final kind = switch (type) {
       'chatActionTyping' => ChatActionKind.typing,
       'chatActionRecordingVoiceNote' => ChatActionKind.recordingVoice,
-      'chatActionRecordingVideo' || 'chatActionRecordingVideoNote' => ChatActionKind.recordingVideo,
+      'chatActionRecordingVideo' ||
+      'chatActionRecordingVideoNote' => ChatActionKind.recordingVideo,
       'chatActionUploadingPhoto' ||
       'chatActionUploadingVideo' ||
       'chatActionUploadingDocument' ||
@@ -2208,7 +2421,9 @@ class TdlibChatGateway implements ChatGateway {
     String? who;
     final chat = _chats[chatId];
     final ct = chat?['type'];
-    final isPrivate = ct is Map && (ct['@type'] == 'chatTypePrivate' || ct['@type'] == 'chatTypeSecret');
+    final isPrivate =
+        ct is Map &&
+        (ct['@type'] == 'chatTypePrivate' || ct['@type'] == 'chatTypeSecret');
     final sender = u['sender_id'];
     if (!isPrivate && sender is Map && sender['user_id'] is int) {
       try {
@@ -2261,10 +2476,16 @@ class TdlibChatGateway implements ChatGateway {
     final type = chat['type'];
     final uid = type is Map ? (type['user_id'] as num?)?.toInt() : null;
     if (uid == null) throw const TdError(400, 'Not a private chat');
-    final user = await _request(<String, dynamic>{'@type': 'getUser', 'user_id': uid});
+    final user = await _request(<String, dynamic>{
+      '@type': 'getUser',
+      'user_id': uid,
+    });
     Map<String, dynamic> full = const {};
     try {
-      full = await _request(<String, dynamic>{'@type': 'getUserFullInfo', 'user_id': uid});
+      full = await _request(<String, dynamic>{
+        '@type': 'getUserFullInfo',
+        'user_id': uid,
+      });
     } on TdError {
       // The basic data is still worth showing.
     }
@@ -2280,7 +2501,9 @@ class TdlibChatGateway implements ChatGateway {
     final bio = bioRaw is Map ? '${bioRaw['text'] ?? ''}' : '${bioRaw ?? ''}';
     final status = user['status'];
     final statusType = status is Map ? status['@type'] : null;
-    final wasOnline = status is Map ? (status['was_online'] as num?)?.toInt() : null;
+    final wasOnline = status is Map
+        ? (status['was_online'] as num?)?.toInt()
+        : null;
     final phone = '${user['phone_number'] ?? ''}';
     final ut = user['type'];
     return ContactProfile(
@@ -2291,7 +2514,10 @@ class TdlibChatGateway implements ChatGateway {
       bio: bio,
       presence: switch (statusType) {
         'userStatusOnline' => PresenceKind.online,
-        'userStatusOffline' => wasOnline != null && wasOnline > 0 ? PresenceKind.lastSeen : PresenceKind.hidden,
+        'userStatusOffline' =>
+          wasOnline != null && wasOnline > 0
+              ? PresenceKind.lastSeen
+              : PresenceKind.hidden,
         'userStatusRecently' => PresenceKind.recently,
         'userStatusLastWeek' => PresenceKind.lastWeek,
         'userStatusLastMonth' => PresenceKind.lastMonth,
@@ -2315,15 +2541,20 @@ class TdlibChatGateway implements ChatGateway {
     });
   }
 
-  MemberRole _role(Object? status) => switch (status is Map ? status['@type'] : null) {
-    'chatMemberStatusCreator' => MemberRole.owner,
-    'chatMemberStatusAdministrator' => MemberRole.admin,
-    'chatMemberStatusRestricted' => MemberRole.restricted,
-    _ => MemberRole.member,
-  };
+  MemberRole _role(Object? status) =>
+      switch (status is Map ? status['@type'] : null) {
+        'chatMemberStatusCreator' => MemberRole.owner,
+        'chatMemberStatusAdministrator' => MemberRole.admin,
+        'chatMemberStatusRestricted' => MemberRole.restricted,
+        _ => MemberRole.member,
+      };
 
   @override
-  Future<List<ChatMember>> members(int chatId, {String query = '', int limit = 200}) async {
+  Future<List<ChatMember>> members(
+    int chatId, {
+    String query = '',
+    int limit = 200,
+  }) async {
     final chat = await _chat(chatId);
     final type = chat['type'];
     List<dynamic> raw;
@@ -2333,7 +2564,10 @@ class TdlibChatGateway implements ChatGateway {
         'supergroup_id': type['supergroup_id'],
         'filter': query.isEmpty
             ? <String, dynamic>{'@type': 'supergroupMembersFilterRecent'}
-            : <String, dynamic>{'@type': 'supergroupMembersFilterSearch', 'query': query},
+            : <String, dynamic>{
+                '@type': 'supergroupMembersFilterSearch',
+                'query': query,
+              },
         'offset': 0,
         'limit': limit,
       });
@@ -2351,7 +2585,9 @@ class TdlibChatGateway implements ChatGateway {
     for (final m in raw) {
       if (m is! Map) continue;
       final sender = m['member_id'] is Map ? m['member_id'] as Map : null;
-      final uid = sender?['user_id'] is num ? (sender!['user_id'] as num).toInt() : (m['user_id'] as num?)?.toInt();
+      final uid = sender?['user_id'] is num
+          ? (sender!['user_id'] as num).toInt()
+          : (m['user_id'] as num?)?.toInt();
       if (uid == null) continue;
       String name;
       try {
@@ -2359,10 +2595,18 @@ class TdlibChatGateway implements ChatGateway {
       } on Object {
         name = '$uid';
       }
-      if (query.isNotEmpty && !name.toLowerCase().contains(query.toLowerCase())) {
+      if (query.isNotEmpty &&
+          !name.toLowerCase().contains(query.toLowerCase())) {
         continue;
       }
-      out.add(ChatMember(userId: uid, name: name, role: _role(m['status']), username: _userUsernames[uid]));
+      out.add(
+        ChatMember(
+          userId: uid,
+          name: name,
+          role: _role(m['status']),
+          username: _userUsernames[uid],
+        ),
+      );
       if (out.length >= limit) break;
     }
     return out;
@@ -2402,7 +2646,10 @@ class TdlibChatGateway implements ChatGateway {
       '@type': 'setChatMemberStatus',
       'chat_id': chatId,
       'member_id': _user(userId),
-      'status': <String, dynamic>{'@type': 'chatMemberStatusBanned', 'banned_until_date': 0},
+      'status': <String, dynamic>{
+        '@type': 'chatMemberStatusBanned',
+        'banned_until_date': 0,
+      },
     });
     if (!ban) await unbanMember(chatId, userId);
   }
@@ -2439,7 +2686,10 @@ class TdlibChatGateway implements ChatGateway {
   }
 
   @override
-  Future<({ChatSummary chat, ForumTopic topic})?> commentThread(int chatId, int messageId) async {
+  Future<({ChatSummary chat, ForumTopic topic})?> commentThread(
+    int chatId,
+    int messageId,
+  ) async {
     try {
       final r = await _request(<String, dynamic>{
         '@type': 'getMessageThread',
@@ -2462,7 +2712,10 @@ class TdlibChatGateway implements ChatGateway {
     final me = await _meId();
     if (me == null) return false;
     try {
-      final r = await _request(<String, dynamic>{'@type': 'canPostStory', 'chat_id': me});
+      final r = await _request(<String, dynamic>{
+        '@type': 'canPostStory',
+        'chat_id': me,
+      });
       return r['@type'] == 'canPostStoryResultOk';
     } on Object {
       return false;
@@ -2518,7 +2771,9 @@ class TdlibChatGateway implements ChatGateway {
           '@type': 'storyPrivacySettingsContacts',
           'except_user_ids': <int>[],
         },
-        StoryAudience.closeFriends => <String, dynamic>{'@type': 'storyPrivacySettingsCloseFriends'},
+        StoryAudience.closeFriends => <String, dynamic>{
+          '@type': 'storyPrivacySettingsCloseFriends',
+        },
       },
       'active_period': periodSeconds,
       'from_story_full_id': null,
@@ -2546,7 +2801,10 @@ class TdlibChatGateway implements ChatGateway {
               'rotation_angle': 0.0,
               'corner_radius_percentage': 20.0,
             },
-            'type': <String, dynamic>{'@type': 'inputStoryAreaTypeLink', 'url': linkUrl},
+            'type': <String, dynamic>{
+              '@type': 'inputStoryAreaTypeLink',
+              'url': linkUrl,
+            },
           },
         ],
       });
@@ -2598,7 +2856,10 @@ class TdlibChatGateway implements ChatGateway {
       if (id == 0) continue;
       var name = '$id';
       try {
-        final u = await _request(<String, dynamic>{'@type': 'getUser', 'user_id': id});
+        final u = await _request(<String, dynamic>{
+          '@type': 'getUser',
+          'user_id': id,
+        });
         final n = '${u['first_name'] ?? ''} ${u['last_name'] ?? ''}'.trim();
         if (n.isNotEmpty) name = n;
       } on Object {
@@ -2609,7 +2870,9 @@ class TdlibChatGateway implements ChatGateway {
           userId: id,
           name: name,
           bio: (e['bio'] as String?) ?? '',
-          date: DateTime.fromMillisecondsSinceEpoch(((e['date'] as num?)?.toInt() ?? 0) * 1000),
+          date: DateTime.fromMillisecondsSinceEpoch(
+            ((e['date'] as num?)?.toInt() ?? 0) * 1000,
+          ),
         ),
       );
     }
@@ -2617,7 +2880,11 @@ class TdlibChatGateway implements ChatGateway {
   }
 
   @override
-  Future<void> processJoinRequest(int chatId, int userId, {required bool approve}) async {
+  Future<void> processJoinRequest(
+    int chatId,
+    int userId, {
+    required bool approve,
+  }) async {
     await _request(<String, dynamic>{
       '@type': 'processChatJoinRequest',
       'chat_id': chatId,
@@ -2660,16 +2927,29 @@ class TdlibChatGateway implements ChatGateway {
     if (type is! Map || type['@type'] != 'chatTypePrivate') return const [];
     final uid = (type['user_id'] as num?)?.toInt();
     if (uid == null) return const [];
-    final user = await _request(<String, dynamic>{'@type': 'getUser', 'user_id': uid});
+    final user = await _request(<String, dynamic>{
+      '@type': 'getUser',
+      'user_id': uid,
+    });
     final ut = user['type'];
     if (ut is! Map || ut['@type'] != 'userTypeBot') return const [];
-    final full = await _request(<String, dynamic>{'@type': 'getUserFullInfo', 'user_id': uid});
+    final full = await _request(<String, dynamic>{
+      '@type': 'getUserFullInfo',
+      'user_id': uid,
+    });
     final info = full['bot_info'];
-    final raw = info is Map && info['commands'] is List ? info['commands'] as List : const [];
+    final raw = info is Map && info['commands'] is List
+        ? info['commands'] as List
+        : const [];
     return [
       for (final c in raw)
-        if (c is Map && c['command'] is String && (c['command'] as String).isNotEmpty)
-          BotCommand(command: c['command'] as String, description: '${c['description'] ?? ''}'),
+        if (c is Map &&
+            c['command'] is String &&
+            (c['command'] as String).isNotEmpty)
+          BotCommand(
+            command: c['command'] as String,
+            description: '${c['description'] ?? ''}',
+          ),
     ];
   }
 
@@ -2763,7 +3043,11 @@ class TdlibChatGateway implements ChatGateway {
   }
 
   @override
-  Future<void> setAdminRights(int chatId, int userId, AdminRights rights) async {
+  Future<void> setAdminRights(
+    int chatId,
+    int userId,
+    AdminRights rights,
+  ) async {
     await _request(<String, dynamic>{
       '@type': 'setChatMemberStatus',
       'chat_id': chatId,
@@ -2789,7 +3073,11 @@ class TdlibChatGateway implements ChatGateway {
   }
 
   @override
-  Future<ChatMessage> sendLocation(int chatId, double latitude, double longitude) async {
+  Future<ChatMessage> sendLocation(
+    int chatId,
+    double latitude,
+    double longitude,
+  ) async {
     final m = await _request(<String, dynamic>{
       '@type': 'sendMessage',
       'chat_id': chatId,
@@ -2810,13 +3098,20 @@ class TdlibChatGateway implements ChatGateway {
   }
 
   @override
-  Future<ChatMessage> sendVoiceNote(int chatId, String path, int seconds) async {
+  Future<ChatMessage> sendVoiceNote(
+    int chatId,
+    String path,
+    int seconds,
+  ) async {
     final m = await _request(<String, dynamic>{
       '@type': 'sendMessage',
       'chat_id': chatId,
       'input_message_content': <String, dynamic>{
         '@type': 'inputMessageVoiceNote',
-        'voice_note': <String, dynamic>{'@type': 'inputFileLocal', 'path': path},
+        'voice_note': <String, dynamic>{
+          '@type': 'inputFileLocal',
+          'path': path,
+        },
         'duration': seconds,
         'waveform': '',
         'caption': <String, dynamic>{'@type': 'formattedText', 'text': ''},
@@ -2829,13 +3124,20 @@ class TdlibChatGateway implements ChatGateway {
 
   static Map<String, dynamic> _folderName(String title) => <String, dynamic>{
     '@type': 'chatFolderName',
-    'text': <String, dynamic>{'@type': 'formattedText', 'text': title, 'entities': <Object>[]},
+    'text': <String, dynamic>{
+      '@type': 'formattedText',
+      'text': title,
+      'entities': <Object>[],
+    },
     'animate_custom_emoji': false,
   };
 
   /// Copies a folder as Telegram sent it, so fields this app does not know are kept.
   Future<Map<String, dynamic>> _folder(int id) async {
-    final f = await _request(<String, dynamic>{'@type': 'getChatFolder', 'chat_folder_id': id});
+    final f = await _request(<String, dynamic>{
+      '@type': 'getChatFolder',
+      'chat_folder_id': id,
+    });
     return Map<String, dynamic>.of(f);
   }
 
@@ -2888,10 +3190,15 @@ class TdlibChatGateway implements ChatGateway {
   }
 
   @override
-  Future<void> setChatInFolder(int folderId, int chatId, {required bool included}) async {
+  Future<void> setChatInFolder(
+    int folderId,
+    int chatId, {
+    required bool included,
+  }) async {
     final f = await _folder(folderId);
     List<int> ids(Object? v) => [
-      for (final x in v is List ? v : const []) if (x is num) x.toInt(),
+      for (final x in v is List ? v : const [])
+        if (x is num) x.toInt(),
     ];
     final inc = ids(f['included_chat_ids'])..remove(chatId);
     final pin = ids(f['pinned_chat_ids'])..remove(chatId);
@@ -2906,7 +3213,10 @@ class TdlibChatGateway implements ChatGateway {
 
   @override
   Future<MemberPermissions> memberPermissions(int chatId) async {
-    final chat = await _request(<String, dynamic>{'@type': 'getChat', 'chat_id': chatId});
+    final chat = await _request(<String, dynamic>{
+      '@type': 'getChat',
+      'chat_id': chatId,
+    });
     _chats[chatId] = chat;
     return permissionsFrom(chat['permissions']);
   }
@@ -2917,8 +3227,12 @@ class TdlibChatGateway implements ChatGateway {
     return MemberPermissions(
       sendMessages: b('can_send_basic_messages'),
       sendMedia:
-          b('can_send_photos') && b('can_send_videos') && b('can_send_documents') &&
-          b('can_send_audios') && b('can_send_voice_notes') && b('can_send_video_notes'),
+          b('can_send_photos') &&
+          b('can_send_videos') &&
+          b('can_send_documents') &&
+          b('can_send_audios') &&
+          b('can_send_voice_notes') &&
+          b('can_send_video_notes'),
       sendPolls: b('can_send_polls'),
       addLinkPreviews: b('can_add_link_previews'),
       inviteUsers: b('can_invite_users'),
@@ -2929,7 +3243,10 @@ class TdlibChatGateway implements ChatGateway {
 
   @override
   Future<void> setMemberPermissions(int chatId, MemberPermissions p) async {
-    final chat = await _request(<String, dynamic>{'@type': 'getChat', 'chat_id': chatId});
+    final chat = await _request(<String, dynamic>{
+      '@type': 'getChat',
+      'chat_id': chatId,
+    });
     final old = chat['permissions'] is Map
         ? Map<String, dynamic>.of(chat['permissions'] as Map<String, dynamic>)
         : <String, dynamic>{'@type': 'chatPermissions'};
@@ -2959,10 +3276,15 @@ class TdlibChatGateway implements ChatGateway {
 
   @override
   Future<void> setLowData(bool on) async {
-    final presets = await _request(<String, dynamic>{'@type': 'getAutoDownloadSettingsPresets'});
+    final presets = await _request(<String, dynamic>{
+      '@type': 'getAutoDownloadSettingsPresets',
+    });
     final settings = presets[on ? 'low' : 'medium'];
     if (settings is! Map) throw const TdError(500, 'No download presets');
-    for (final type in const ['networkTypeMobile', 'networkTypeMobileRoaming']) {
+    for (final type in const [
+      'networkTypeMobile',
+      'networkTypeMobileRoaming',
+    ]) {
       await _request(<String, dynamic>{
         '@type': 'setAutoDownloadSettings',
         'settings': settings,
@@ -2977,7 +3299,12 @@ class TdlibChatGateway implements ChatGateway {
   }
 
   @override
-  Future<ChatMessage> sendLiveLocation(int chatId, double lat, double lng, int seconds) async {
+  Future<ChatMessage> sendLiveLocation(
+    int chatId,
+    double lat,
+    double lng,
+    int seconds,
+  ) async {
     final m = await _request(<String, dynamic>{
       '@type': 'sendMessage',
       'chat_id': chatId,
@@ -2998,7 +3325,12 @@ class TdlibChatGateway implements ChatGateway {
   }
 
   @override
-  Future<void> updateLiveLocation(int chatId, int messageId, double lat, double lng) async {
+  Future<void> updateLiveLocation(
+    int chatId,
+    int messageId,
+    double lat,
+    double lng,
+  ) async {
     await _request(<String, dynamic>{
       '@type': 'editMessageLiveLocation',
       'chat_id': chatId,
@@ -3046,7 +3378,10 @@ class TdlibChatGateway implements ChatGateway {
 
   @override
   Future<List<StickerItem>> stickersOf(int setId) async {
-    final r = await _request(<String, dynamic>{'@type': 'getStickerSet', 'set_id': setId});
+    final r = await _request(<String, dynamic>{
+      '@type': 'getStickerSet',
+      'set_id': setId,
+    });
     final raw = r['stickers'] is List ? r['stickers'] as List : const [];
     final out = <StickerItem>[];
     for (final s in raw) {
@@ -3078,7 +3413,10 @@ class TdlibChatGateway implements ChatGateway {
       'chat_id': chatId,
       'input_message_content': <String, dynamic>{
         '@type': 'inputMessageSticker',
-        'sticker': <String, dynamic>{'@type': 'inputFileId', 'id': sticker.fileId},
+        'sticker': <String, dynamic>{
+          '@type': 'inputFileId',
+          'id': sticker.fileId,
+        },
         'width': sticker.width,
         'height': sticker.height,
         'emoji': sticker.emoji,
@@ -3119,7 +3457,10 @@ class TdlibChatGateway implements ChatGateway {
       'chat_id': chatId,
       'input_message_content': <String, dynamic>{
         '@type': 'inputMessageAnimation',
-        'animation': <String, dynamic>{'@type': 'inputFileId', 'id': gif.fileId},
+        'animation': <String, dynamic>{
+          '@type': 'inputFileId',
+          'id': gif.fileId,
+        },
         'added_sticker_file_ids': <int>[],
         'duration': gif.durationSeconds,
         'width': gif.width,
@@ -3131,7 +3472,11 @@ class TdlibChatGateway implements ChatGateway {
   }
 
   @override
-  Future<ChatMessage> sendDisappearingPhoto(int chatId, String path, int seconds) async {
+  Future<ChatMessage> sendDisappearingPhoto(
+    int chatId,
+    String path,
+    int seconds,
+  ) async {
     final dot = path.lastIndexOf('.');
     final ext = dot < 0 ? '' : path.substring(dot + 1).toLowerCase();
     final isVideo = const {'mp4', 'mov', 'mkv', 'webm', 'm4v'}.contains(ext);
@@ -3141,7 +3486,10 @@ class TdlibChatGateway implements ChatGateway {
     if (seconds < 0 || seconds > 60) throw const TdError(400, 'Bad timer');
     final selfDestruct = seconds == 0
         ? <String, dynamic>{'@type': 'messageSelfDestructTypeImmediately'}
-        : <String, dynamic>{'@type': 'messageSelfDestructTypeTimer', 'self_destruct_time': seconds};
+        : <String, dynamic>{
+            '@type': 'messageSelfDestructTypeTimer',
+            'self_destruct_time': seconds,
+          };
     if (isVideo) {
       final v = await _request(<String, dynamic>{
         '@type': 'sendMessage',

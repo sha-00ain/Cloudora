@@ -28,7 +28,9 @@ class GroupCallScreen extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final c = controller;
     final people = c.participants;
-    final status = c.phase == GroupCallPhase.connected ? _clock(c.seconds) : l.callConnecting;
+    final status = c.phase == GroupCallPhase.connected
+        ? _clock(c.seconds)
+        : l.callConnecting;
     return Material(
       key: const Key('group-call-screen'),
       color: scheme.surface,
@@ -56,7 +58,8 @@ class GroupCallScreen extends StatelessWidget {
                 ],
               ),
             ),
-            if (c.videoTiles.isNotEmpty || (c.cameraOn && c.cameraPreview != null))
+            if (c.videoTiles.isNotEmpty ||
+                (c.cameraOn && c.cameraPreview != null))
               SizedBox(
                 height: 170,
                 child: ListView(
@@ -80,7 +83,9 @@ class GroupCallScreen extends StatelessWidget {
                       _VideoTile(
                         key: Key('group-video-${t.endpoint}'),
                         frames: c.frameOf(t.endpoint),
-                        label: t.screen ? l.groupCallSharing(t.person.name) : t.person.name,
+                        label: t.screen
+                            ? l.groupCallSharing(t.person.name)
+                            : t.person.name,
                         wide: t.screen,
                       ),
                   ],
@@ -91,7 +96,8 @@ class GroupCallScreen extends StatelessWidget {
                   ? Center(child: Text(l.groupCallAlone))
                   : ListView.builder(
                       itemCount: people.length,
-                      itemBuilder: (context, i) => _PersonTile(person: people[i]),
+                      itemBuilder: (context, i) =>
+                          _PersonTile(person: people[i]),
                     ),
             ),
             if (c.notice != null)
@@ -105,7 +111,9 @@ class GroupCallScreen extends StatelessWidget {
                   GroupCallNotice.screenFailed => l.groupCallScreenFailed,
                   GroupCallNotice.videoNotAllowed => l.groupCallVideoNotAllowed,
                 }),
-                actions: [TextButton(onPressed: c.clearNotice, child: Text(l.linkDone))],
+                actions: [
+                  TextButton(onPressed: c.clearNotice, child: Text(l.linkDone)),
+                ],
               ),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
@@ -137,8 +145,12 @@ class GroupCallScreen extends StatelessWidget {
                   if (c.canShareScreen)
                     _Round(
                       key: const Key('group-call-screen-share'),
-                      icon: c.sharingScreen ? Icons.stop_screen_share : Icons.screen_share,
-                      label: c.sharingScreen ? l.groupCallShareStop : l.groupCallShare,
+                      icon: c.sharingScreen
+                          ? Icons.stop_screen_share
+                          : Icons.screen_share,
+                      label: c.sharingScreen
+                          ? l.groupCallShareStop
+                          : l.groupCallShare,
                       selected: c.sharingScreen,
                       onTap: () => unawaited(_toggleShare(context, c)),
                     ),
@@ -189,8 +201,13 @@ Future<void> _toggleShare(BuildContext context, GroupCallController c) async {
             for (final ShareWindow w in windows)
               SimpleDialogOption(
                 key: Key('group-share-window-${w.id}'),
-                onPressed: () => Navigator.pop(ctx, (window: w.id, audio: audio)),
-                child: Text(w.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                onPressed: () =>
+                    Navigator.pop(ctx, (window: w.id, audio: audio)),
+                child: Text(
+                  w.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
           ],
         ),
@@ -202,7 +219,12 @@ Future<void> _toggleShare(BuildContext context, GroupCallController c) async {
 }
 
 class _VideoTile extends StatefulWidget {
-  const _VideoTile({required this.frames, required this.label, required this.wide, super.key});
+  const _VideoTile({
+    required this.frames,
+    required this.label,
+    required this.wide,
+    super.key,
+  });
 
   final ValueListenable<RemoteFrame?> frames;
   final String label;
@@ -234,16 +256,22 @@ class _VideoTileState extends State<_VideoTile> {
     final f = widget.frames.value;
     if (f == null || _decoding) return;
     _decoding = true;
-    ui.decodeImageFromPixels(f.rgba, f.width, f.height, ui.PixelFormat.rgba8888, (img) {
-      _decoding = false;
-      if (!mounted) {
-        img.dispose();
-        return;
-      }
-      final old = _image;
-      setState(() => _image = img);
-      old?.dispose();
-    });
+    ui.decodeImageFromPixels(
+      f.rgba,
+      f.width,
+      f.height,
+      ui.PixelFormat.rgba8888,
+      (img) {
+        _decoding = false;
+        if (!mounted) {
+          img.dispose();
+          return;
+        }
+        final old = _image;
+        setState(() => _image = img);
+        old?.dispose();
+      },
+    );
   }
 
   @override
@@ -259,7 +287,11 @@ class _VideoTileState extends State<_VideoTile> {
             fit: StackFit.expand,
             children: [
               const ColoredBox(color: Colors.black),
-              if (img != null) RawImage(image: img, fit: widget.wide ? BoxFit.contain : BoxFit.cover),
+              if (img != null)
+                RawImage(
+                  image: img,
+                  fit: widget.wide ? BoxFit.contain : BoxFit.cover,
+                ),
               Positioned(
                 left: 6,
                 right: 6,
@@ -268,7 +300,11 @@ class _VideoTileState extends State<_VideoTile> {
                   widget.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white, fontSize: 12, shadows: [Shadow(blurRadius: 3)]),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    shadows: [Shadow(blurRadius: 3)],
+                  ),
                 ),
               ),
             ],
@@ -301,10 +337,17 @@ class _PersonTile extends StatelessWidget {
         ),
         child: CircleAvatar(
           backgroundColor: scheme.primaryContainer,
-          child: Text(name.characters.first.toUpperCase(), style: TextStyle(color: scheme.onPrimaryContainer)),
+          child: Text(
+            name.characters.first.toUpperCase(),
+            style: TextStyle(color: scheme.onPrimaryContainer),
+          ),
         ),
       ),
-      title: Text(person.isMe ? l.groupCallYou(name) : name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      title: Text(
+        person.isMe ? l.groupCallYou(name) : name,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
       trailing: Icon(
         person.muted ? Icons.mic_off : Icons.mic,
         color: person.speaking ? Colors.green : scheme.outline,
@@ -332,8 +375,11 @@ class _Round extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final background = color ?? (selected ? scheme.primary : scheme.surfaceContainerHighest);
-    final foreground = color != null ? Colors.white : (selected ? scheme.onPrimary : scheme.onSurface);
+    final background =
+        color ?? (selected ? scheme.primary : scheme.surfaceContainerHighest);
+    final foreground = color != null
+        ? Colors.white
+        : (selected ? scheme.onPrimary : scheme.onSurface);
     return Semantics(
       button: true,
       label: label,
@@ -346,7 +392,10 @@ class _Round extends StatelessWidget {
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: onTap,
-              child: Padding(padding: const EdgeInsets.all(18), child: Icon(icon, color: foreground, size: 28)),
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Icon(icon, color: foreground, size: 28),
+              ),
             ),
           ),
           const SizedBox(height: 6),

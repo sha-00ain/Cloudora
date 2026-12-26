@@ -55,7 +55,10 @@ class _TextReplacerPageState extends State<TextReplacerPage> {
                   key: const Key('replace-add'),
                   onPressed: () {
                     if (_from.text.isEmpty) return;
-                    settings.setReplacements([...rules, '${_from.text}=>${_to.text}']);
+                    settings.setReplacements([
+                      ...rules,
+                      '${_from.text}=>${_to.text}',
+                    ]);
                     _from.clear();
                     _to.clear();
                   },

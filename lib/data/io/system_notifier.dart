@@ -9,7 +9,12 @@ import 'package:window_manager/window_manager.dart';
 /// in tests, every call quietly does nothing.
 abstract interface class SystemNotifier {
   Future<void> requestPermission();
-  Future<void> show({required int id, required String title, required String body, bool call = false});
+  Future<void> show({
+    required int id,
+    required String title,
+    required String body,
+    bool call = false,
+  });
   Future<void> cancel(int id);
 }
 
@@ -32,8 +37,17 @@ class ChannelSystemNotifier implements SystemNotifier {
   Future<void> requestPermission() => _invoke('permission');
 
   @override
-  Future<void> show({required int id, required String title, required String body, bool call = false}) =>
-      _invoke('show', {'id': id, 'title': title, 'body': body, 'channel': call ? 'calls' : 'messages'});
+  Future<void> show({
+    required int id,
+    required String title,
+    required String body,
+    bool call = false,
+  }) => _invoke('show', {
+    'id': id,
+    'title': title,
+    'body': body,
+    'channel': call ? 'calls' : 'messages',
+  });
 
   @override
   Future<void> cancel(int id) => _invoke('cancel', {'id': id});
@@ -50,7 +64,10 @@ class DesktopSystemNotifier implements SystemNotifier {
 
   Future<void> _setup() async {
     if (_ready) return;
-    await localNotifier.setup(appName: 'Cloudora', shortcutPolicy: ShortcutPolicy.requireCreate);
+    await localNotifier.setup(
+      appName: 'Cloudora',
+      shortcutPolicy: ShortcutPolicy.requireCreate,
+    );
     _ready = true;
   }
 
@@ -58,7 +75,12 @@ class DesktopSystemNotifier implements SystemNotifier {
   Future<void> requestPermission() async {}
 
   @override
-  Future<void> show({required int id, required String title, required String body, bool call = false}) async {
+  Future<void> show({
+    required int id,
+    required String title,
+    required String body,
+    bool call = false,
+  }) async {
     try {
       await _setup();
       await _open.remove(id)?.close();
@@ -85,5 +107,6 @@ class DesktopSystemNotifier implements SystemNotifier {
 }
 
 /// The notifier for this platform (Android channel, Windows toasts).
-SystemNotifier platformSystemNotifier() =>
-    Platform.isWindows ? DesktopSystemNotifier() : const ChannelSystemNotifier();
+SystemNotifier platformSystemNotifier() => Platform.isWindows
+    ? DesktopSystemNotifier()
+    : const ChannelSystemNotifier();
