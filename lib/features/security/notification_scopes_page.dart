@@ -82,10 +82,7 @@ class _NotificationScopesPageState extends State<NotificationScopesPage> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(l.groupLoadFailed),
-                  TextButton(
-                    onPressed: () => unawaited(_load()),
-                    child: Text(l.tryAgain),
-                  ),
+                  TextButton(onPressed: () => unawaited(_load()), child: Text(l.tryAgain)),
                 ],
               ),
             )
@@ -100,10 +97,7 @@ class _NotificationScopesPageState extends State<NotificationScopesPage> {
                   ),
                 Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Text(
-                    l.scopeNote,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
+                  child: Text(l.scopeNote, style: Theme.of(context).textTheme.bodySmall),
                 ),
               ],
             ),

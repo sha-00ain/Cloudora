@@ -6,11 +6,7 @@ import '../../l10n/app_localizations.dart';
 
 /// Summary statistics of a group or channel (members, views, shares...).
 class ChatStatisticsPage extends StatefulWidget {
-  const ChatStatisticsPage({
-    required this.gateway,
-    required this.chat,
-    super.key,
-  });
+  const ChatStatisticsPage({required this.gateway, required this.chat, super.key});
 
   final ChatGateway gateway;
   final ChatSummary chat;
@@ -52,8 +48,7 @@ class _ChatStatisticsPageState extends State<ChatStatisticsPage> {
     _ => key.replaceAll('_', ' '),
   };
 
-  static String _num(double v) =>
-      v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
+  static String _num(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
 
   @override
   Widget build(BuildContext context) {
@@ -78,16 +73,11 @@ class _ChatStatisticsPageState extends State<ChatStatisticsPage> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Text(
-                          _num(r.value),
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
+                        Text(_num(r.value), style: Theme.of(context).textTheme.titleMedium),
                         Text(
                           '${r.growth >= 0 ? '+' : ''}${r.growth.toStringAsFixed(1)}%',
                           style: TextStyle(
-                            color: r.growth >= 0
-                                ? Colors.green
-                                : Theme.of(context).colorScheme.error,
+                            color: r.growth >= 0 ? Colors.green : Theme.of(context).colorScheme.error,
                           ),
                         ),
                       ],

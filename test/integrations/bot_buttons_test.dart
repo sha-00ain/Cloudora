@@ -8,33 +8,12 @@ void main() {
       '@type': 'replyMarkupInlineKeyboard',
       'rows': [
         [
-          {
-            'text': 'Yes',
-            'type': {
-              '@type': 'inlineKeyboardButtonTypeCallback',
-              'data': 'eQ==',
-            },
-          },
-          {
-            'text': 'Site',
-            'type': {
-              '@type': 'inlineKeyboardButtonTypeUrl',
-              'url': 'https://a.b',
-            },
-          },
+          {'text': 'Yes', 'type': {'@type': 'inlineKeyboardButtonTypeCallback', 'data': 'eQ=='}},
+          {'text': 'Site', 'type': {'@type': 'inlineKeyboardButtonTypeUrl', 'url': 'https://a.b'}},
         ],
         [
-          {
-            'text': 'App',
-            'type': {
-              '@type': 'inlineKeyboardButtonTypeWebApp',
-              'url': 'https://app',
-            },
-          },
-          {
-            'text': 'Pay',
-            'type': {'@type': 'inlineKeyboardButtonTypeBuy'},
-          },
+          {'text': 'App', 'type': {'@type': 'inlineKeyboardButtonTypeWebApp', 'url': 'https://app'}},
+          {'text': 'Pay', 'type': {'@type': 'inlineKeyboardButtonTypeBuy'}},
         ],
       ],
     });
@@ -43,15 +22,12 @@ void main() {
     expect(rows[0][0].data, 'eQ==');
     expect(rows[0][1].kind, BotButtonKind.url);
     expect(rows[1][0].kind, BotButtonKind.webApp);
-    expect(rows[1][1].kind, BotButtonKind.other);
+    expect(rows[1][1].kind, BotButtonKind.buy);
   });
 
   test('reply keyboards and nothing give no buttons', () {
     expect(mapBotButtons(null), isEmpty);
-    expect(
-      mapBotButtons({'@type': 'replyMarkupShowKeyboard', 'rows': []}),
-      isEmpty,
-    );
+    expect(mapBotButtons({'@type': 'replyMarkupShowKeyboard', 'rows': []}), isEmpty);
   });
 
   test('a reply keyboard is mapped key by key', () {
@@ -61,28 +37,13 @@ void main() {
       'input_field_placeholder': 'Pick',
       'rows': [
         [
-          {
-            'text': 'A',
-            'type': {'@type': 'keyboardButtonTypeText'},
-          },
-          {
-            'text': 'Call me',
-            'type': {'@type': 'keyboardButtonTypeRequestPhoneNumber'},
-          },
+          {'text': 'A', 'type': {'@type': 'keyboardButtonTypeText'}},
+          {'text': 'Call me', 'type': {'@type': 'keyboardButtonTypeRequestPhoneNumber'}},
         ],
         [
-          {
-            'text': 'Here',
-            'type': {'@type': 'keyboardButtonTypeRequestLocation'},
-          },
-          {
-            'text': 'App',
-            'type': {'@type': 'keyboardButtonTypeWebApp', 'url': 'https://app'},
-          },
-          {
-            'text': 'Poll',
-            'type': {'@type': 'keyboardButtonTypeRequestPoll'},
-          },
+          {'text': 'Here', 'type': {'@type': 'keyboardButtonTypeRequestLocation'}},
+          {'text': 'App', 'type': {'@type': 'keyboardButtonTypeWebApp', 'url': 'https://app'}},
+          {'text': 'Poll', 'type': {'@type': 'keyboardButtonTypeRequestPoll'}},
         ],
       ],
     })!;
@@ -101,13 +62,7 @@ void main() {
       '@type': 'replyMarkupInlineKeyboard',
       'rows': [
         [
-          {
-            'text': 'Share',
-            'type': {
-              '@type': 'inlineKeyboardButtonTypeSwitchInline',
-              'query': 'cats',
-            },
-          },
+          {'text': 'Share', 'type': {'@type': 'inlineKeyboardButtonTypeSwitchInline', 'query': 'cats'}},
         ],
       ],
     });

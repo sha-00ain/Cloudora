@@ -6,9 +6,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakePrivacy implements PrivacyGateway {
-  final values = {
-    for (final k in PrivacyKey.values) k: PrivacyAudience.everybody,
-  };
+  final values = {for (final k in PrivacyKey.values) k: PrivacyAudience.everybody};
   bool failWrites = false;
   int reads = 0;
 

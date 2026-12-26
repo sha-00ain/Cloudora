@@ -132,9 +132,7 @@ class _HomeShellState extends State<HomeShell> {
               gateway: chat,
               onUnread: (n) {
                 setState(() => _unread = n);
-                unawaited(
-                  AppScope.maybeOf(context)?.accounts?.rememberUnread(n),
-                );
+                unawaited(AppScope.maybeOf(context)?.accounts?.rememberUnread(n));
               },
             ),
           ),

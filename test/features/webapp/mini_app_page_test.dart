@@ -13,20 +13,14 @@ import '../../support/fake_chat_gateway.dart';
 
 void main() {
   advancedTests();
-  testWidgets('main button, back button and close follow the page', (
-    tester,
-  ) async {
+  testWidgets('main button, back button and close follow the page', (tester) async {
     final g = FakeChatGateway();
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: MiniAppPage(
-          session: const WebAppSession(
-            url: 'https://example.com/app',
-            launchId: 5,
-            title: 'Shop',
-          ),
+          session: const WebAppSession(url: 'https://example.com/app', launchId: 5, title: 'Shop'),
           gateway: g,
           theme: const {'text_color': 0xFFFFFF},
         ),
@@ -42,23 +36,17 @@ void main() {
     await tester.pump();
     expect(find.text('Pay'), findsOneWidget);
 
-    await dyn.handleMessage(
-      '{"type":"web_app_setup_back_button","data":{"is_visible":true}}',
-    );
+    await dyn.handleMessage('{"type":"web_app_setup_back_button","data":{"is_visible":true}}');
     await tester.pump();
     expect(find.byKey(const Key('miniapp-back')), findsOneWidget);
 
     await dyn.handleMessage('not json');
-    await dyn.handleMessage(
-      '{"type":"web_app_setup_main_button","data":{"is_visible":false}}',
-    );
+    await dyn.handleMessage('{"type":"web_app_setup_main_button","data":{"is_visible":false}}');
     await tester.pump();
     expect(find.byKey(const Key('miniapp-main')), findsNothing);
   });
 
-  testWidgets('closing the page tells Telegram to close the mini app', (
-    tester,
-  ) async {
+  testWidgets('closing the page tells Telegram to close the mini app', (tester) async {
     final g = FakeChatGateway();
     await tester.pumpWidget(
       MaterialApp(
@@ -69,11 +57,7 @@ void main() {
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => MiniAppPage(
-                  session: const WebAppSession(
-                    url: 'https://example.com',
-                    launchId: 9,
-                    title: 'x',
-                  ),
+                  session: const WebAppSession(url: 'https://example.com', launchId: 9, title: 'x'),
                   gateway: g,
                   theme: const {},
                 ),
@@ -136,15 +120,8 @@ class _Dev implements MiniAppDevice {
   @override
   Future<void> setFullscreen({required bool on}) async => fullscreen = on;
   @override
-  Future<void> lockOrientation({
-    required bool locked,
-    required bool landscape,
-  }) async => lockCalls.add(locked);
-  var fix = const DeviceFix(
-    latitude: 23.8,
-    longitude: 90.4,
-    horizontalAccuracy: 5,
-  );
+  Future<void> lockOrientation({required bool locked, required bool landscape}) async => lockCalls.add(locked);
+  var fix = const DeviceFix(latitude: 23.8, longitude: 90.4, horizontalAccuracy: 5);
   var locationOn = true;
   var settingsOpened = false;
   final downloads = <(Uri, String, bool)>[];
@@ -156,11 +133,7 @@ class _Dev implements MiniAppDevice {
   @override
   Future<void> openLocationSettings() async => settingsOpened = true;
   @override
-  Future<String?> download(
-    Uri url,
-    String fileName, {
-    bool temp = false,
-  }) async {
+  Future<String?> download(Uri url, String fileName, {bool temp = false}) async {
     downloads.add((url, fileName, temp));
     return downloadResult;
   }
@@ -179,11 +152,7 @@ Future<Future<void> Function(String)> _page(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: MiniAppPage(
-        session: const WebAppSession(
-          url: 'https://example.com',
-          launchId: 1,
-          title: 'Shop',
-        ),
+        session: const WebAppSession(url: 'https://example.com', launchId: 1, title: 'Shop'),
         gateway: gateway ?? FakeChatGateway(),
         botId: 7,
         buttonText: buttonText,
@@ -199,9 +168,7 @@ Future<Future<void> Function(String)> _page(
 }
 
 void advancedTests() {
-  testWidgets('popup shows the buttons and reports the one pressed', (
-    tester,
-  ) async {
+  testWidgets('popup shows the buttons and reports the one pressed', (tester) async {
     final events = <(String, Object?)>[];
     final h = await _page(tester, _Dev(_Bio()), events);
     unawaited(
@@ -231,9 +198,7 @@ void advancedTests() {
       '{"type":"web_app_invoke_custom_method","data":{"req_id":"2","method":"getStorageValues","params":{"keys":["a","b"]}}}',
     );
     expect(r()['result'], {'a': 'hello', 'b': ''});
-    await h(
-      '{"type":"web_app_invoke_custom_method","data":{"req_id":"3","method":"getStorageKeys","params":{}}}',
-    );
+    await h('{"type":"web_app_invoke_custom_method","data":{"req_id":"3","method":"getStorageKeys","params":{}}}');
     expect(r()['result'], ['a']);
     await h(
       '{"type":"web_app_invoke_custom_method","data":{"req_id":"4","method":"saveStorageValue","params":{"key":"bad key","value":"x"}}}',
@@ -242,9 +207,7 @@ void advancedTests() {
     await h(
       '{"type":"web_app_invoke_custom_method","data":{"req_id":"5","method":"deleteStorageValues","params":{"keys":["a"]}}}',
     );
-    await h(
-      '{"type":"web_app_invoke_custom_method","data":{"req_id":"6","method":"getStorageKeys","params":{}}}',
-    );
+    await h('{"type":"web_app_invoke_custom_method","data":{"req_id":"6","method":"getStorageKeys","params":{}}}');
     expect(r()['result'], <String>[]);
     expect(dev.secrets.map.keys, contains('miniapp.storage.7'));
   });
@@ -256,9 +219,7 @@ void advancedTests() {
     await h('{"type":"web_app_biometry_get_info"}');
     expect(r()['available'], true);
     expect(r()['access_granted'], false);
-    unawaited(
-      h('{"type":"web_app_biometry_request_access","data":{"reason":"login"}}'),
-    );
+    unawaited(h('{"type":"web_app_biometry_request_access","data":{"reason":"login"}}'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('bio-allow')));
     await tester.pumpAndSettle();
@@ -271,9 +232,7 @@ void advancedTests() {
     expect(r()['token'], 'abc');
   });
 
-  testWidgets('biometrics refuse without permission or on a failed check', (
-    tester,
-  ) async {
+  testWidgets('biometrics refuse without permission or on a failed check', (tester) async {
     final events = <(String, Object?)>[];
     final h = await _page(tester, _Dev(_Bio(ok: false)), events);
     Map<String, Object?> r() => events.last.$2! as Map<String, Object?>;
@@ -283,16 +242,12 @@ void advancedTests() {
     expect(r()['status'], 'failed');
   });
 
-  testWidgets('sensors stream while started, fail when unsupported', (
-    tester,
-  ) async {
+  testWidgets('sensors stream while started, fail when unsupported', (tester) async {
     final events = <(String, Object?)>[];
     final dev = _Dev(_Bio());
     addTearDown(dev.close);
     final h = await _page(tester, dev, events);
-    await h(
-      '{"type":"web_app_start_accelerometer","data":{"refresh_rate":100}}',
-    );
+    await h('{"type":"web_app_start_accelerometer","data":{"refresh_rate":100}}');
     expect(events.last.$1, 'accelerometer_started');
     dev.ctl.add([1.0, 2.0, 3.0]);
     await tester.pump();
@@ -304,9 +259,7 @@ void advancedTests() {
     expect(events.last.$1, 'gyroscope_failed');
   });
 
-  testWidgets('location: asks once per bot, then reports the position', (
-    tester,
-  ) async {
+  testWidgets('location: asks once per bot, then reports the position', (tester) async {
     final events = <(String, Object?)>[];
     final dev = _Dev(_Bio());
     final h = await _page(tester, dev, events);
@@ -340,9 +293,7 @@ void advancedTests() {
     expect((events.last.$2! as Map<String, Object?>)['available'], false);
   });
 
-  testWidgets('phone and write access go through the gateway after consent', (
-    tester,
-  ) async {
+  testWidgets('phone and write access go through the gateway after consent', (tester) async {
     final events = <(String, Object?)>[];
     final g = FakeChatGateway()
       ..phoneShared = true
@@ -373,15 +324,9 @@ void advancedTests() {
     final dev = _Dev(_Bio());
     final h = await _page(tester, dev, events);
     Map<String, Object?> r() => events.last.$2! as Map<String, Object?>;
-    await h(
-      '{"type":"web_app_request_file_download","data":{"url":"http://x.test/a.pdf","file_name":"a.pdf"}}',
-    );
+    await h('{"type":"web_app_request_file_download","data":{"url":"http://x.test/a.pdf","file_name":"a.pdf"}}');
     expect(r()['status'], 'cancelled');
-    unawaited(
-      h(
-        '{"type":"web_app_request_file_download","data":{"url":"https://x.test/a.pdf","file_name":"a.pdf"}}',
-      ),
-    );
+    unawaited(h('{"type":"web_app_request_file_download","data":{"url":"https://x.test/a.pdf","file_name":"a.pdf"}}'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('ask-allow')));
     await tester.pumpAndSettle();
@@ -391,9 +336,7 @@ void advancedTests() {
     expect(find.text('Saved to your Downloads folder.'), findsOneWidget);
   });
 
-  testWidgets('share to story downloads the media and opens the story editor', (
-    tester,
-  ) async {
+  testWidgets('share to story downloads the media and opens the story editor', (tester) async {
     final events = <(String, Object?)>[];
     final dev = _Dev(_Bio())..downloadResult = '/tmp/pic.jpg';
     final g = FakeChatGateway()..storiesAllowed = true;
@@ -413,83 +356,55 @@ void advancedTests() {
     expect(g.postedLinks.single, 'https://x.test/go');
   });
 
-  testWidgets('share to story is refused when stories are not allowed', (
-    tester,
-  ) async {
+  testWidgets('share to story is refused when stories are not allowed', (tester) async {
     final events = <(String, Object?)>[];
     final dev = _Dev(_Bio());
     final h = await _page(tester, dev, events, gateway: FakeChatGateway());
-    await h(
-      '{"type":"web_app_share_to_story","data":{"media_url":"https://x.test/p.png"}}',
-    );
+    await h('{"type":"web_app_share_to_story","data":{"media_url":"https://x.test/p.png"}}');
     await tester.pump();
     expect(dev.downloads, isEmpty);
-    expect(
-      find.text('Stories are not available for this account.'),
-      findsOneWidget,
-    );
+    expect(find.text('Stories are not available for this account.'), findsOneWidget);
   });
 
   testWidgets('closing behaviour asks before closing', (tester) async {
     final events = <(String, Object?)>[];
     final h = await _page(tester, _Dev(_Bio()), events);
-    await h(
-      '{"type":"web_app_setup_closing_behavior","data":{"need_confirmation":true}}',
-    );
+    await h('{"type":"web_app_setup_closing_behavior","data":{"need_confirmation":true}}');
     await tester.tap(find.byKey(const Key('miniapp-close')));
     await tester.pumpAndSettle();
-    expect(
-      find.text('Changes may not be saved. Close anyway?'),
-      findsOneWidget,
-    );
+    expect(find.text('Changes may not be saved. Close anyway?'), findsOneWidget);
     await tester.tap(find.byKey(const Key('ask-deny')));
     await tester.pumpAndSettle();
     expect(find.byType(MiniAppPage), findsOneWidget);
   });
 
-  testWidgets(
-    'invoice: stars payment after confirming, cancel and unknown slug',
-    (tester) async {
-      final events = <(String, Object?)>[];
-      final g = FakeChatGateway();
-      final h = await _page(tester, _Dev(_Bio()), events, gateway: g);
-      Map<String, Object?> r() => events.last.$2! as Map<String, Object?>;
-      await h('{"type":"web_app_open_invoice","data":{"slug":"abc"}}');
-      expect(events.last.$1, 'invoice_closed');
-      expect(r()['status'], 'failed');
-      g.slugOffer = const PaymentOffer(
-        formId: '1',
-        title: 'Hat',
-        description: 'A hat',
-        currency: 'XTR',
-        total: 5,
-        isStars: true,
-      );
-      unawaited(h('{"type":"web_app_open_invoice","data":{"slug":"abc"}}'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('invoice-cancel')));
-      await tester.pumpAndSettle();
-      expect(r()['status'], 'cancelled');
-      unawaited(h('{"type":"web_app_open_invoice","data":{"slug":"abc"}}'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('invoice-pay')));
-      await tester.pumpAndSettle();
-      expect(r()['status'], 'paid');
-      expect(g.slugPaid, ['abc']);
-    },
-  );
+  testWidgets('invoice: stars payment after confirming, cancel and unknown slug', (tester) async {
+    final events = <(String, Object?)>[];
+    final g = FakeChatGateway();
+    final h = await _page(tester, _Dev(_Bio()), events, gateway: g);
+    Map<String, Object?> r() => events.last.$2! as Map<String, Object?>;
+    await h('{"type":"web_app_open_invoice","data":{"slug":"abc"}}');
+    expect(events.last.$1, 'invoice_closed');
+    expect(r()['status'], 'failed');
+    g.slugOffer = const PaymentOffer(formId: '1', title: 'Hat', description: 'A hat', currency: 'XTR', total: 5, isStars: true);
+    unawaited(h('{"type":"web_app_open_invoice","data":{"slug":"abc"}}'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('invoice-cancel')));
+    await tester.pumpAndSettle();
+    expect(r()['status'], 'cancelled');
+    unawaited(h('{"type":"web_app_open_invoice","data":{"slug":"abc"}}'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('invoice-pay')));
+    await tester.pumpAndSettle();
+    expect(r()['status'], 'paid');
+    expect(g.slugPaid, ['abc']);
+  });
 
   testWidgets('prepared message goes to the chosen chat', (tester) async {
     final events = <(String, Object?)>[];
     final g = FakeChatGateway();
     final chat = summary(42, title: 'Ann');
-    final h = await _page(
-      tester,
-      _Dev(_Bio()),
-      events,
-      gateway: g,
-      pick: (_) async => chat,
-    );
+    final h = await _page(tester, _Dev(_Bio()), events, gateway: g, pick: (_) async => chat);
     Map<String, Object?> r() => events.last.$2! as Map<String, Object?>;
     await h('{"type":"web_app_send_prepared_message","data":{"id":"p1"}}');
     expect(events.last.$1, 'prepared_message_sent');
@@ -499,9 +414,7 @@ void advancedTests() {
     expect(r()['error'], 'MESSAGE_SEND_FAILED');
   });
 
-  testWidgets('prepared message without a chat picker is unsupported', (
-    tester,
-  ) async {
+  testWidgets('prepared message without a chat picker is unsupported', (tester) async {
     final events = <(String, Object?)>[];
     final h = await _page(tester, _Dev(_Bio()), events);
     await h('{"type":"web_app_send_prepared_message","data":{"id":"p1"}}');
@@ -519,24 +432,16 @@ void advancedTests() {
     await tester.pumpAndSettle();
     expect(r()['status'], 'allowed');
     expect(g.emojiAccess.single, (7, true));
-    await h(
-      '{"type":"web_app_set_emoji_status","data":{"custom_emoji_id":"abc"}}',
-    );
+    await h('{"type":"web_app_set_emoji_status","data":{"custom_emoji_id":"abc"}}');
     expect(r()['error'], 'SUGGESTED_EMOJI_INVALID');
-    unawaited(
-      h(
-        '{"type":"web_app_set_emoji_status","data":{"custom_emoji_id":"123","duration":60}}',
-      ),
-    );
+    unawaited(h('{"type":"web_app_set_emoji_status","data":{"custom_emoji_id":"123","duration":60}}'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('ask-allow')));
     await tester.pumpAndSettle();
     expect(events.last.$1, 'emoji_status_set');
     expect(g.emojiSet.single, ('123', 60));
     g.emojiError = 'USER_DECLINED';
-    unawaited(
-      h('{"type":"web_app_set_emoji_status","data":{"custom_emoji_id":"123"}}'),
-    );
+    unawaited(h('{"type":"web_app_set_emoji_status","data":{"custom_emoji_id":"123"}}'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('ask-allow')));
     await tester.pumpAndSettle();
@@ -559,28 +464,18 @@ void advancedTests() {
     await tester.pump();
     expect(dev.fullscreen, false);
     expect(find.byType(AppBar), findsOneWidget);
-    await h('{"type":"web_app_toggle_lockCallslock","data":{"locked":true}}');
+    await h('{"type":"web_app_toggle_orientation_lock","data":{"locked":true}}');
     expect(dev.lockCalls, [true]);
     dev.canFull = false;
     await h('{"type":"web_app_request_fullscreen"}');
     expect(r()['error'], 'UNSUPPORTED');
   });
 
-  testWidgets('settings button, home screen and keyboard-button data', (
-    tester,
-  ) async {
+  testWidgets('settings button, home screen and keyboard-button data', (tester) async {
     final events = <(String, Object?)>[];
     final g = FakeChatGateway();
-    final h = await _page(
-      tester,
-      _Dev(_Bio()),
-      events,
-      gateway: g,
-      buttonText: 'Order',
-    );
-    await h(
-      '{"type":"web_app_setup_settings_button","data":{"is_visible":true}}',
-    );
+    final h = await _page(tester, _Dev(_Bio()), events, gateway: g, buttonText: 'Order');
+    await h('{"type":"web_app_setup_settings_button","data":{"is_visible":true}}');
     await tester.pump();
     expect(find.byKey(const Key('miniapp-settings')), findsOneWidget);
     await tester.tap(find.byKey(const Key('miniapp-settings')));

@@ -15,10 +15,7 @@ void main() {
         PrivacyAudience.everybody,
       );
       expect(
-        PrivacyRules.audienceOf([
-          _rule('RestrictUsers'),
-          _rule('AllowContacts'),
-        ]),
+        PrivacyRules.audienceOf([_rule('RestrictUsers'), _rule('AllowContacts')]),
         PrivacyAudience.contacts,
       );
       expect(
@@ -30,9 +27,7 @@ void main() {
 
     test('rulesFor keeps per-user exceptions and ends with the base rule', () {
       final existing = [
-        _rule('AllowUsers', {
-          'user_ids': [1],
-        }),
+        _rule('AllowUsers', {'user_ids': [1]}),
         _rule('AllowContacts'),
       ];
       final out = PrivacyRules.rulesFor(PrivacyAudience.nobody, existing);
@@ -61,9 +56,13 @@ void main() {
     await gw.write(PrivacyKey.lastSeen, PrivacyAudience.everybody);
     final set = sent.last;
     expect(set['@type'], 'setUserPrivacySettingRules');
-    expect((set['setting'] as Map)['@type'], 'userPrivacySettingShowStatus');
-    expect(((set['rules'] as Map)['rules'] as List).last, {
-      '@type': 'userPrivacySettingRuleAllowAll',
-    });
+    expect(
+      (set['setting'] as Map)['@type'],
+      'userPrivacySettingShowStatus',
+    );
+    expect(
+      ((set['rules'] as Map)['rules'] as List).last,
+      {'@type': 'userPrivacySettingRuleAllowAll'},
+    );
   });
 }
