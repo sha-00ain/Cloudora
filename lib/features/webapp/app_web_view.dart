@@ -74,9 +74,7 @@ class _AppWebViewState extends State<AppWebView> {
         await c.initialize();
         await c.setPopupWindowPolicy(WebviewPopupWindowPolicy.deny);
         if (widget.bridge) {
-          await c.addScriptToExecuteOnDocumentCreated(
-            miniAppBridgeScript(windows: true),
-          );
+          await c.addScriptToExecuteOnDocumentCreated(miniAppBridgeScript(windows: true));
         }
         _sub = c.webMessage.listen((m) => widget.onMessage?.call('$m'));
         await c.loadUrl(widget.url);
@@ -87,10 +85,7 @@ class _AppWebViewState extends State<AppWebView> {
         late final WebViewController c;
         c = WebViewController()
           ..setJavaScriptMode(JavaScriptMode.unrestricted)
-          ..addJavaScriptChannel(
-            'CloudoraBridge',
-            onMessageReceived: (m) => widget.onMessage?.call(m.message),
-          )
+          ..addJavaScriptChannel('CloudoraBridge', onMessageReceived: (m) => widget.onMessage?.call(m.message))
           ..setNavigationDelegate(
             NavigationDelegate(
               onPageStarted: (_) {
@@ -117,8 +112,9 @@ class _AppWebViewState extends State<AppWebView> {
 
   @override
   Widget build(BuildContext context) {
-    if (_failed)
+    if (_failed) {
       return const Center(child: Icon(Icons.error_outline, size: 48));
+    }
     final w = _windows;
     if (w != null) return Webview(w);
     final a = _android;

@@ -22,10 +22,7 @@ class QuickRepliesPage extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              child: Text(
-                l.xqrHint,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
+              child: Text(l.xqrHint, style: Theme.of(context).textTheme.bodySmall),
             ),
             ListTile(
               key: const Key('qr-new'),
@@ -34,42 +31,25 @@ class QuickRepliesPage extends StatelessWidget {
               onTap: () async {
                 final name = await askText(context, title: l.xqrName);
                 if (name == null || name.isEmpty || !context.mounted) return;
-                final text = await askText(
-                  context,
-                  title: l.xqrText,
-                  maxLines: 4,
-                );
+                final text = await askText(context, title: l.xqrText, maxLines: 4);
                 if (text == null || text.isEmpty || !context.mounted) return;
-                if (await runExtras(
-                  context,
-                  () => gateway.createQuickReply(name, text),
-                )) {
+                if (await runExtras(context, () => gateway.createQuickReply(name, text))) {
                   await reload();
                 }
               },
             ),
             if (list.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(24),
-                child: Center(child: Text(l.xqrEmpty)),
-              ),
+              Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(l.xqrEmpty))),
             for (final q in list)
               ListTile(
                 key: Key('qr-${q.id}'),
                 leading: const Icon(Icons.bolt_outlined),
                 title: Text('/${q.name}'),
-                subtitle: Text(
-                  q.firstText,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                subtitle: Text(q.firstText, maxLines: 1, overflow: TextOverflow.ellipsis),
                 trailing: Text(l.xqrCount(q.count)),
                 onTap: () async {
                   await Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          QuickReplyPage(gateway: gateway, reply: q),
-                    ),
+                    MaterialPageRoute<void>(builder: (_) => QuickReplyPage(gateway: gateway, reply: q)),
                   );
                   await reload();
                 },
@@ -101,17 +81,9 @@ class QuickReplyPage extends StatelessWidget {
               tooltip: l.renameLabel,
               icon: const Icon(Icons.edit_outlined),
               onPressed: () async {
-                final name = await askText(
-                  context,
-                  title: l.xqrName,
-                  initial: reply.name,
-                );
+                final name = await askText(context, title: l.xqrName, initial: reply.name);
                 if (name == null || name.isEmpty || !context.mounted) return;
-                if (await runExtras(
-                      context,
-                      () => gateway.renameQuickReply(reply.id, name),
-                    ) &&
-                    context.mounted) {
+                if (await runExtras(context, () => gateway.renameQuickReply(reply.id, name)) && context.mounted) {
                   Navigator.pop(context);
                 }
               },
@@ -121,11 +93,7 @@ class QuickReplyPage extends StatelessWidget {
               tooltip: l.xqrDelete,
               icon: const Icon(Icons.delete_outline),
               onPressed: () async {
-                if (await runExtras(
-                      context,
-                      () => gateway.deleteQuickReply(reply.id),
-                    ) &&
-                    context.mounted) {
+                if (await runExtras(context, () => gateway.deleteQuickReply(reply.id)) && context.mounted) {
                   Navigator.pop(context);
                 }
               },
@@ -138,10 +106,7 @@ class QuickReplyPage extends StatelessWidget {
           onPressed: () async {
             final text = await askText(context, title: l.xqrText, maxLines: 4);
             if (text == null || text.isEmpty || !context.mounted) return;
-            if (await runExtras(
-              context,
-              () => gateway.addQuickReplyText(reply.name, text),
-            )) {
+            if (await runExtras(context, () => gateway.addQuickReplyText(reply.name, text))) {
               await reload();
             }
           },
@@ -156,10 +121,7 @@ class QuickReplyPage extends StatelessWidget {
                 trailing: IconButton(
                   icon: const Icon(Icons.close),
                   onPressed: () async {
-                    if (await runExtras(
-                      context,
-                      () => gateway.deleteQuickReplyMessage(reply.id, m.id),
-                    )) {
+                    if (await runExtras(context, () => gateway.deleteQuickReplyMessage(reply.id, m.id))) {
                       await reload();
                     }
                   },
@@ -173,11 +135,7 @@ class QuickReplyPage extends StatelessWidget {
 }
 
 /// Bottom sheet that lets the user pick a quick reply to send into [chatId].
-Future<void> showQuickReplyPicker(
-  BuildContext context,
-  TelegramExtrasGateway gateway,
-  int chatId,
-) async {
+Future<void> showQuickReplyPicker(BuildContext context, TelegramExtrasGateway gateway, int chatId) async {
   final l = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final picked = await showModalBottomSheet<QuickReply>(
@@ -187,10 +145,7 @@ Future<void> showQuickReplyPicker(
       child: AsyncBody<List<QuickReply>>(
         load: gateway.quickReplies,
         builder: (context, list, _) => list.isEmpty
-            ? Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(l.xqrEmpty),
-              )
+            ? Padding(padding: const EdgeInsets.all(24), child: Text(l.xqrEmpty))
             : ListView(
                 shrinkWrap: true,
                 children: [
@@ -199,11 +154,7 @@ Future<void> showQuickReplyPicker(
                       key: Key('qr-pick-${q.id}'),
                       leading: const Icon(Icons.bolt_outlined),
                       title: Text('/${q.name}'),
-                      subtitle: Text(
-                        q.firstText,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      subtitle: Text(q.firstText, maxLines: 1, overflow: TextOverflow.ellipsis),
                       onTap: () => Navigator.pop(context, q),
                     ),
                 ],
@@ -212,10 +163,7 @@ Future<void> showQuickReplyPicker(
     ),
   );
   if (picked == null || !context.mounted) return;
-  if (await runExtras(
-    context,
-    () => gateway.sendQuickReply(chatId, picked.id),
-  )) {
+  if (await runExtras(context, () => gateway.sendQuickReply(chatId, picked.id))) {
     messenger.showSnackBar(SnackBar(content: Text(l.xqrSent)));
   }
 }

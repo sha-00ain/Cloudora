@@ -13,8 +13,12 @@ class MediaViewer extends StatefulWidget {
     required this.source,
     required this.audio,
     this.onCompleted,
+    this.onProgress,
     super.key,
   });
+
+  /// Playback position and total length, as they change.
+  final void Function(Duration position, Duration total)? onProgress;
 
   /// A local file path or a `http://127.0.0.1` streaming URL.
   final String source;
@@ -51,6 +55,9 @@ class _MediaViewerState extends State<MediaViewer> {
       _player.stream.completed.listen((done) {
         if (done) widget.onCompleted?.call();
       }),
+    );
+    _subs.add(
+      _player.stream.position.listen((pos) => widget.onProgress?.call(pos, _player.state.duration)),
     );
     _player.open(Media(widget.source));
   }

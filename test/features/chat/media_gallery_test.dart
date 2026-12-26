@@ -16,12 +16,7 @@ ChatMessage photo(int id) => ChatMessage(
   date: DateTime(2026, 1, 1, 12, id),
   kind: MessageKind.photo,
   text: '',
-  attachment: ChatAttachment(
-    fileId: id,
-    name: 'p$id.jpg',
-    size: 10,
-    mime: 'image/jpeg',
-  ),
+  attachment: ChatAttachment(fileId: id, name: 'p$id.jpg', size: 10, mime: 'image/jpeg'),
 );
 
 Widget host(Widget child) => MaterialApp(
@@ -31,21 +26,13 @@ Widget host(Widget child) => MaterialApp(
 );
 
 void main() {
-  testWidgets('arrow keys, buttons and the preview strip change the picture', (
-    tester,
-  ) async {
+  testWidgets('arrow keys, buttons and the preview strip change the picture', (tester) async {
     tester.view.physicalSize = const Size(900, 1200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final g = FakeChatGateway();
     await tester.pumpWidget(
-      host(
-        MediaGalleryPage(
-          gateway: g,
-          items: [photo(1), photo(2), photo(3), photo(4)],
-          initialIndex: 1,
-        ),
-      ),
+      host(MediaGalleryPage(gateway: g, items: [photo(1), photo(2), photo(3), photo(4)], initialIndex: 1)),
     );
     await tester.pumpAndSettle();
     expect(find.text('2 / 4'), findsOneWidget);
@@ -73,9 +60,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final g = FakeChatGateway();
-    await tester.pumpWidget(
-      host(MediaGalleryPage(gateway: g, items: [photo(7)], initialIndex: 0)),
-    );
+    await tester.pumpWidget(host(MediaGalleryPage(gateway: g, items: [photo(7)], initialIndex: 0)));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('gallery-strip')), findsNothing);
     await tester.tap(find.byKey(const Key('gallery-download')));

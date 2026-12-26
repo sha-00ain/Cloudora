@@ -58,3 +58,7 @@ New dependencies to watch in the first CI log: local_notifier, webview_flutter, 
 
 ## 35z5
 Mini-app popups, cloud storage, biometrics, sensors added (unverified, not compiled). Orientation is tilt-from-gravity only (no compass). Still open: killed-app push, bot reply keyboards, card-token payments, phone drawer panel, mini-app location/contact/file-download.
+
+35z5b: mini-app location/phone/download/share-to-story and the story viewer added (unverified). Story link sticker may need Premium; falls back to a plain story.
+
+35z6: reply keyboards, invoices, prepared messages, emoji status, fullscreen. Not built: killed-app push (Telegram needs its own FCM key; the only route is a web-push relay, see docs/NOTIFICATIONS.md), web_app_switch_inline_query, card-token payment forms, request_poll/request_user/request_chat keyboard keys.

@@ -96,18 +96,8 @@ abstract interface class ChatGateway {
     int topicId = 0,
   });
 
-  Future<ChatMessage> sendText(
-    int chatId,
-    String text, {
-    int? replyTo,
-    bool noLinkPreview = false,
-  });
-  Future<ChatMessage> sendFile(
-    int chatId,
-    String path, {
-    String caption = '',
-    int? replyTo,
-  });
+  Future<ChatMessage> sendText(int chatId, String text, {int? replyTo, bool noLinkPreview = false});
+  Future<ChatMessage> sendFile(int chatId, String path, {String caption = '', int? replyTo});
 
   /// Changes the text of a message the user sent. Returns the new version.
   Future<ChatMessage> editText(int chatId, int messageId, String text);
@@ -128,11 +118,7 @@ abstract interface class ChatGateway {
 
   /// Deletes messages; [revoke] removes them for everyone, otherwise only
   /// from this account.
-  Future<void> deleteMessages(
-    int chatId,
-    List<int> messageIds, {
-    required bool revoke,
-  });
+  Future<void> deleteMessages(int chatId, List<int> messageIds, {required bool revoke});
 
   /// Downloads a file to Telegram's cache and returns its local path, or null
   /// when it could not be fetched.
@@ -162,12 +148,7 @@ abstract interface class ChatGateway {
 
   /// Forwards messages to another chat.
   /// Forwards messages; with [asCopy] they arrive without "Forwarded from".
-  Future<void> forward(
-    int fromChatId,
-    List<int> messageIds,
-    int toChatId, {
-    bool asCopy = false,
-  });
+  Future<void> forward(int fromChatId, List<int> messageIds, int toChatId, {bool asCopy = false});
 
   /// Pins or unpins a message in its chat (needs the right to do so there).
   /// The latest pinned message of the chat, or `null`.
@@ -176,12 +157,7 @@ abstract interface class ChatGateway {
   Future<void> setMessagePinned(int chatId, int messageId, bool pinned);
 
   /// Adds or removes the user's emoji reaction on a message.
-  Future<void> react(
-    int chatId,
-    int messageId,
-    String emoji, {
-    required bool add,
-  });
+  Future<void> react(int chatId, int messageId, String emoji, {required bool add});
 
   /// Moves a chat to the archive or back to the main list.
   Future<void> setArchived(int chatId, bool archived);
@@ -267,11 +243,7 @@ abstract interface class ChatGateway {
   Future<void> cancelDownload(int fileId);
 
   /// Members of a group or channel (first [limit]; [query] filters by name).
-  Future<List<ChatMember>> members(
-    int chatId, {
-    String query = '',
-    int limit = 200,
-  });
+  Future<List<ChatMember>> members(int chatId, {String query = '', int limit = 200});
 
   /// Leaves a group or channel.
   Future<void> leave(int chatId);
@@ -293,10 +265,7 @@ abstract interface class ChatGateway {
 
   /// Where the comments of a channel post live: the linked discussion group
   /// and the thread (root message) inside it. `null` when comments are off.
-  Future<({ChatSummary chat, ForumTopic topic})?> commentThread(
-    int chatId,
-    int messageId,
-  );
+  Future<({ChatSummary chat, ForumTopic topic})?> commentThread(int chatId, int messageId);
 
   /// Summary numbers of a group or channel (admins only; throws when refused).
   Future<List<StatRow>> chatStatistics(int chatId);
@@ -305,11 +274,7 @@ abstract interface class ChatGateway {
   Future<List<JoinRequest>> joinRequests(int chatId);
 
   /// Lets a waiting person in, or turns them away.
-  Future<void> processJoinRequest(
-    int chatId,
-    int userId, {
-    required bool approve,
-  });
+  Future<void> processJoinRequest(int chatId, int userId, {required bool approve});
 
   /// A new invite link for the chat (needs the right to invite).
   Future<String> createInviteLink(int chatId);
@@ -336,11 +301,7 @@ abstract interface class ChatGateway {
   Future<void> setAdminRights(int chatId, int userId, AdminRights rights);
 
   /// Sends a location pin (not live).
-  Future<ChatMessage> sendLocation(
-    int chatId,
-    double latitude,
-    double longitude,
-  );
+  Future<ChatMessage> sendLocation(int chatId, double latitude, double longitude);
 
   /// Sends a voice note recorded to [path] (Ogg Opus, [seconds] long).
   Future<ChatMessage> sendVoiceNote(int chatId, String path, int seconds);
@@ -350,11 +311,7 @@ abstract interface class ChatGateway {
   Future<void> createFolder(String title, List<int> chatIds);
   Future<void> renameFolder(int folderId, String title);
   Future<void> deleteFolder(int folderId);
-  Future<void> setChatInFolder(
-    int folderId,
-    int chatId, {
-    required bool included,
-  });
+  Future<void> setChatInFolder(int folderId, int chatId, {required bool included});
 
   /// Default permissions of the members of a group.
   Future<MemberPermissions> memberPermissions(int chatId);
@@ -367,18 +324,8 @@ abstract interface class ChatGateway {
   Future<void> clearImportedContacts();
 
   /// Live location: [seconds] is how long it stays live (60 to 86400).
-  Future<ChatMessage> sendLiveLocation(
-    int chatId,
-    double lat,
-    double lng,
-    int seconds,
-  );
-  Future<void> updateLiveLocation(
-    int chatId,
-    int messageId,
-    double lat,
-    double lng,
-  );
+  Future<ChatMessage> sendLiveLocation(int chatId, double lat, double lng, int seconds);
+  Future<void> updateLiveLocation(int chatId, int messageId, double lat, double lng);
   Future<void> stopLiveLocation(int chatId, int messageId);
 
   /// Installed sticker sets, the stickers of one, and sending one.
@@ -392,11 +339,7 @@ abstract interface class ChatGateway {
 
   /// Sends a photo that disappears after viewing: [seconds] 0 = view once,
   /// otherwise 1-60 seconds. Telegram allows this in one-to-one chats only.
-  Future<ChatMessage> sendDisappearingPhoto(
-    int chatId,
-    String path,
-    int seconds,
-  );
+  Future<ChatMessage> sendDisappearingPhoto(int chatId, String path, int seconds);
 
   /// The command menu of the bot in a private chat; empty for people and
   /// for chats that are not with a bot.
@@ -458,10 +401,35 @@ abstract interface class ChatGateway {
     required StoryAudience audience,
     required int periodSeconds,
     required bool keepOnProfile,
+    String linkUrl = '',
   });
 
   /// Tells the poster the story was seen (skipped in ghost mode).
   Future<void> markStorySeen(int chatId, int storyId);
+
+  /// Deletes a story the account may delete.
+  Future<void> deleteStory(int chatId, int storyId);
+
+  /// Reacts to a story; a null [emoji] removes the reaction.
+  Future<void> reactToStory(int chatId, int storyId, String? emoji);
+
+  /// Sends a private reply to a story.
+  Future<void> replyToStory(int chatId, int storyId, String text);
+
+  /// Who saw one of your stories.
+  Future<List<StoryViewer>> storyViewers(int chatId, int storyId);
+
+  /// Keeps a story on the profile (or takes it off).
+  Future<void> pinStory(int chatId, int storyId, {required bool pinned});
+
+  /// Moves a poster's stories to the hidden list (or back to the main bar).
+  Future<void> hideStories(int chatId, {required bool hidden});
+
+  /// Sends the account's own phone number to a bot (a mini app asked for it).
+  Future<bool> shareMyPhone(int botUserId);
+
+  /// Lets a bot write to this account (a mini app asked for it).
+  Future<bool> allowBotWrite(int botUserId);
 
   /// Installs the sticker sets with these short names; returns how many.
   Future<int> restoreStickerSets(List<String> names);
@@ -491,6 +459,29 @@ abstract interface class ChatGateway {
 
   /// Pays a Stars invoice; true when Telegram confirms the payment.
   Future<bool> payWithStars(ChatMessage message, PaymentOffer offer);
+
+  /// The invoice behind a `t.me/$slug` link (a mini app's `openInvoice`).
+  Future<PaymentOffer?> paymentOfferBySlug(String slug);
+
+  Future<bool> payWithStarsBySlug(String slug, PaymentOffer offer);
+
+  /// Sends a message a bot prepared (a mini app's "share message") to [chatId].
+  Future<bool> sendPreparedMessage(int botUserId, String preparedId, int chatId);
+
+  /// Lets a bot manage the account's emoji status.
+  Future<bool> setEmojiStatusAccess(int botUserId, {required bool allowed});
+
+  /// Sets the account's emoji status; null on success, else an error code.
+  Future<String?> setEmojiStatus(String customEmojiId, int durationSeconds);
+
+  /// The reply keyboard a bot has put up in this chat, if any.
+  Future<ReplyKeyboard?> replyKeyboard(int chatId);
+
+  /// Result of a keyboard-button mini app (`web_app_data_send`).
+  Future<void> sendWebAppData(int botUserId, String buttonText, String data);
+
+  /// Public @username of a user, without the @.
+  Future<String?> usernameOf(int userId);
 
   /// Asks an inline bot (`@bot query`) for results to send into [chatId].
   Future<InlineAnswers?> inlineQuery(int chatId, int botUserId, String query);

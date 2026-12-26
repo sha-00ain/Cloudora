@@ -28,8 +28,7 @@ class DownloadItem {
   String? path;
   String? savedTo;
 
-  double? get fraction =>
-      size <= 0 ? null : (downloaded / size).clamp(0.0, 1.0);
+  double? get fraction => size <= 0 ? null : (downloaded / size).clamp(0.0, 1.0);
 }
 
 /// The list behind the Downloads page: what is being fetched from Telegram
@@ -47,10 +46,8 @@ class DownloadManager extends ChangeNotifier {
 
   /// The shared manager of [gateway].
   static DownloadManager of(ChatGateway gateway) =>
-      _byGateway[gateway] ??= DownloadManager(
-        gateway,
-        stateFile: _defaultStateFile,
-      )..unawaitedRestore();
+      _byGateway[gateway] ??= DownloadManager(gateway, stateFile: _defaultStateFile)
+        ..unawaitedRestore();
 
   final ChatGateway gateway;
   final Duration pollEvery;
@@ -62,8 +59,7 @@ class DownloadManager extends ChangeNotifier {
 
   static Future<Directory?> _defaultDownloadsDir() async {
     try {
-      return await getDownloadsDirectory() ??
-          await getExternalStorageDirectory();
+      return await getDownloadsDirectory() ?? await getExternalStorageDirectory();
     } on Object {
       return null;
     }
@@ -92,9 +88,7 @@ class DownloadManager extends ChangeNotifier {
       if (data is! List || _disposed) return;
       final resume = <DownloadItem>[];
       for (final raw in data) {
-        if (raw is! Map ||
-            raw['fileId'] is! int ||
-            _items.containsKey(raw['fileId'])) {
+        if (raw is! Map || raw['fileId'] is! int || _items.containsKey(raw['fileId'])) {
           continue;
         }
         final kindIndex = raw['kind'] is int ? raw['kind'] as int : 0;
@@ -102,12 +96,10 @@ class DownloadManager extends ChangeNotifier {
           fileId: raw['fileId'] as int,
           name: '${raw['name'] ?? ''}',
           size: raw['size'] is int ? raw['size'] as int : 0,
-          kind: MessageKind
-              .values[kindIndex.clamp(0, MessageKind.values.length - 1)],
+          kind: MessageKind.values[kindIndex.clamp(0, MessageKind.values.length - 1)],
         );
         final st = raw['state'] is int ? raw['state'] as int : 0;
-        item.state =
-            DownloadState.values[st.clamp(0, DownloadState.values.length - 1)];
+        item.state = DownloadState.values[st.clamp(0, DownloadState.values.length - 1)];
         item.path = raw['path'] as String?;
         item.savedTo = raw['savedTo'] as String?;
         _items[item.fileId] = item;
@@ -184,12 +176,7 @@ class DownloadManager extends ChangeNotifier {
   Future<void> start(ChatAttachment a, MessageKind kind) async {
     final existing = _items[a.fileId];
     if (existing != null && existing.state == DownloadState.downloading) return;
-    final item = DownloadItem(
-      fileId: a.fileId,
-      name: a.name,
-      size: a.size,
-      kind: kind,
-    );
+    final item = DownloadItem(fileId: a.fileId, name: a.name, size: a.size, kind: kind);
     _items.remove(a.fileId);
     _items[a.fileId] = item;
     notifyListeners();
@@ -260,10 +247,7 @@ class DownloadManager extends ChangeNotifier {
       final dir = await _downloadsDir();
       if (dir == null) return null;
       await dir.create(recursive: true);
-      var target = p.join(
-        dir.path,
-        item.name.isEmpty ? p.basename(src) : item.name,
-      );
+      var target = p.join(dir.path, item.name.isEmpty ? p.basename(src) : item.name);
       var n = 1;
       while (await File(target).exists()) {
         final base = p.basenameWithoutExtension(item.name);
@@ -290,9 +274,7 @@ class DownloadManager extends ChangeNotifier {
 
   Future<void> _poll() async {
     var changed = false;
-    for (final item in _items.values.where(
-      (i) => i.state == DownloadState.downloading,
-    )) {
+    for (final item in _items.values.where((i) => i.state == DownloadState.downloading)) {
       try {
         final pr = await gateway.fileProgress(item.fileId);
         if (pr.downloaded != item.downloaded) {

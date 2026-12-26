@@ -10,8 +10,7 @@ const _markers = <String, String>{
   '`': 'code',
 };
 
-String _escape(String s) =>
-    s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+String _escape(String s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 /// Turns marker text into the HTML TDLib's `parseTextEntities` reads, or
 /// returns `null` when the text has no complete marker pair (then it is sent
@@ -42,9 +41,7 @@ String? markersToHtml(String text) {
     }
     final tag = _markers[hit]!;
     // Mono text is literal; the other kinds may contain a nested marker.
-    final body = hit == '`'
-        ? _escape(inner)
-        : (markersToHtml(inner) ?? _escape(inner));
+    final body = hit == '`' ? _escape(inner) : (markersToHtml(inner) ?? _escape(inner));
     out.write('<$tag>$body</$tag>');
     any = true;
     i = close + hit.length;
@@ -54,23 +51,13 @@ String? markersToHtml(String text) {
 
 /// Wraps the selected part of [text] with [marker] (or inserts an empty pair
 /// at the cursor). Returns the new text and the new selection.
-({String text, int start, int end}) applyMarker(
-  String text,
-  int start,
-  int end,
-  String marker,
-) {
+({String text, int start, int end}) applyMarker(String text, int start, int end, String marker) {
   final a = start < end ? start : end;
   final b = start < end ? end : start;
   if (a < 0) {
     final t = '$text$marker$marker';
-    return (
-      text: t,
-      start: text.length + marker.length,
-      end: text.length + marker.length,
-    );
+    return (text: t, start: text.length + marker.length, end: text.length + marker.length);
   }
-  final t =
-      '${text.substring(0, a)}$marker${text.substring(a, b)}$marker${text.substring(b)}';
+  final t = '${text.substring(0, a)}$marker${text.substring(a, b)}$marker${text.substring(b)}';
   return (text: t, start: a + marker.length, end: b + marker.length);
 }

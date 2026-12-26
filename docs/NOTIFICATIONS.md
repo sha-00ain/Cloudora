@@ -16,3 +16,7 @@ and "Stay connected" is off), nothing arrives until you open the app. Telegram's
 Firebase Cloud Messaging; see the owner steps given in the chat that delivered this file. Windows
 shows a toast for new messages and incoming calls while Cloudora runs (also minimised to the tray),
 the same model as Telegram Desktop, which has no push either.
+
+## Why a Firebase project of your own does not give push
+
+Telegram's API docs say the GCM/FCM application key must be set in Telegram's own application settings for the api_id, so only Telegram's servers can push to FCM tokens that belong to *their* Firebase project. A token from your Firebase project cannot be used by Telegram. The only third-party route is Web Push (token type 10): Telegram posts an encrypted message to an HTTPS endpoint you control; a small relay (for example a Cloud Function using your service account) would forward it to the phone through FCM, and the app would decrypt it in a background service. That needs native Android code (FirebaseMessagingService, Gradle changes), a relay with billing enabled and RFC 8291 decryption, none of which can be checked here without building, so it is not included. The "Stay connected" service is the supported way for now.

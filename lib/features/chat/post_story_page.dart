@@ -8,7 +8,21 @@ import '../files/file_picker_port.dart';
 
 /// Pick a photo or video, choose who sees it and for how long, and post it.
 class PostStoryPage extends StatefulWidget {
-  const PostStoryPage({required this.gateway, this.picker, super.key});
+  const PostStoryPage({
+    required this.gateway,
+    this.picker,
+    this.initialPath,
+    this.initialCaption = '',
+    this.linkUrl = '',
+    super.key,
+  });
+
+  /// A file and caption already chosen (for example by a mini app).
+  final String? initialPath;
+  final String initialCaption;
+
+  /// A link to put on the story (shown as a link sticker when Telegram allows).
+  final String linkUrl;
 
   final ChatGateway gateway;
 
@@ -28,16 +42,20 @@ class _PostStoryPageState extends State<PostStoryPage> {
   bool _busy = false;
 
   @override
+  void initState() {
+    super.initState();
+    _path = widget.initialPath;
+    _caption.text = widget.initialCaption.length > 200 ? widget.initialCaption.substring(0, 200) : widget.initialCaption;
+  }
+
+  @override
   void dispose() {
     _caption.dispose();
     super.dispose();
   }
 
   Future<void> _pick() async {
-    final picker =
-        widget.picker ??
-        AppScope.maybeOf(context)?.filePicker ??
-        const PlatformFilePicker();
+    final picker = widget.picker ?? AppScope.maybeOf(context)?.filePicker ?? const PlatformFilePicker();
     final paths = await picker.pickFiles();
     if (paths.isNotEmpty && mounted) setState(() => _path = paths.first);
   }
@@ -56,6 +74,7 @@ class _PostStoryPageState extends State<PostStoryPage> {
         audience: _audience,
         periodSeconds: _period,
         keepOnProfile: _keep,
+        linkUrl: widget.linkUrl,
       );
       messenger.showSnackBar(SnackBar(content: Text(l.storyPosted)));
       nav.pop(true);
@@ -92,18 +111,9 @@ class _PostStoryPageState extends State<PostStoryPage> {
             initialValue: _audience,
             decoration: InputDecoration(labelText: l.storyWhoSees),
             items: [
-              DropdownMenuItem(
-                value: StoryAudience.everyone,
-                child: Text(l.storyAudEveryone),
-              ),
-              DropdownMenuItem(
-                value: StoryAudience.contacts,
-                child: Text(l.storyAudContacts),
-              ),
-              DropdownMenuItem(
-                value: StoryAudience.closeFriends,
-                child: Text(l.storyAudCloseFriends),
-              ),
+              DropdownMenuItem(value: StoryAudience.everyone, child: Text(l.storyAudEveryone)),
+              DropdownMenuItem(value: StoryAudience.contacts, child: Text(l.storyAudContacts)),
+              DropdownMenuItem(value: StoryAudience.closeFriends, child: Text(l.storyAudCloseFriends)),
             ],
             onChanged: (v) => setState(() => _audience = v ?? _audience),
           ),
@@ -113,8 +123,7 @@ class _PostStoryPageState extends State<PostStoryPage> {
             initialValue: _period,
             decoration: InputDecoration(labelText: l.storyDuration),
             items: [
-              for (final h in [6, 12, 24, 48])
-                DropdownMenuItem(value: h * 3600, child: Text(l.storyHours(h))),
+              for (final h in [6, 12, 24, 48]) DropdownMenuItem(value: h * 3600, child: Text(l.storyHours(h))),
             ],
             onChanged: (v) => setState(() => _period = v ?? _period),
           ),
@@ -130,11 +139,7 @@ class _PostStoryPageState extends State<PostStoryPage> {
             key: const Key('story-post'),
             onPressed: _path == null || _busy ? null : _post,
             child: _busy
-                ? const SizedBox(
-                    height: 18,
-                    width: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
+                ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
                 : Text(l.storyPost),
           ),
         ],

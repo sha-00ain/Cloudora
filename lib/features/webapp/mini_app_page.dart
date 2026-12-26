@@ -8,7 +8,9 @@ import '../../data/io/external_launcher.dart';
 import '../../domain/chat/chat_gateway.dart';
 import '../../domain/chat/chat_models.dart';
 import '../../l10n/app_localizations.dart';
+import '../chat/post_story_page.dart';
 import 'app_web_view.dart';
+import 'in_app_browser_page.dart';
 import 'mini_app_device.dart';
 
 /// Telegram's `themeParameters` built from the app's colours.
@@ -47,8 +49,17 @@ class MiniAppPage extends StatefulWidget {
     this.launcher,
     this.device,
     this.onEvent,
+    this.buttonText = '',
+    this.pickChat,
     super.key,
   });
+
+  /// Set when the page was opened from a reply-keyboard button: the page may
+  /// then send its result back with `web_app_data_send`.
+  final String buttonText;
+
+  /// Lets the user choose a chat (for "share message").
+  final Future<ChatSummary?> Function(BuildContext context)? pickChat;
 
   /// The bot that owns this mini app; storage and biometrics are kept per bot.
   final int botId;
@@ -77,6 +88,12 @@ class _MiniAppPageState extends State<MiniAppPage> {
   Color? _mainColor;
   Color? _mainTextColor;
   late Map<String, int> _theme;
+  var _confirmClose = false;
+  var _full = false;
+  var _settingsButton = false;
+  var _orientationLocked = false;
+  Color? _headerColor;
+  Color? _bgColor;
   late final MiniAppDevice _device = widget.device ?? SystemMiniAppDevice();
   final _sensors = <String, StreamSubscription<List<double>>>{};
 
@@ -90,6 +107,10 @@ class _MiniAppPageState extends State<MiniAppPage> {
 
   @override
   void dispose() {
+    if (_full) unawaited(_device.setFullscreen(on: false));
+    if (_orientationLocked) {
+      unawaited(_device.lockOrientation(locked: false, landscape: false));
+    }
     for (final s in _sensors.values) {
       unawaited(s.cancel());
     }
@@ -100,8 +121,7 @@ class _MiniAppPageState extends State<MiniAppPage> {
 
   Future<void> _send(String type, Object? data) async {
     widget.onEvent?.call(type, data);
-    final js =
-        'window.Telegram && Telegram.WebView && Telegram.WebView.receiveEvent(${jsonEncode(type)}, ${jsonEncode(data)});';
+    final js = 'window.Telegram && Telegram.WebView && Telegram.WebView.receiveEvent(${jsonEncode(type)}, ${jsonEncode(data)});';
     await _web?.runJs(js);
   }
 
@@ -126,25 +146,17 @@ class _MiniAppPageState extends State<MiniAppPage> {
     final map = data is Map ? data : const <String, Object?>{};
     switch (type) {
       case 'web_app_request_theme':
-        await _send('theme_changed', {
-          'theme_params': {
-            for (final e in _theme.entries) e.key: _hex(e.value),
-          },
-        });
+        await _send('theme_changed', {'theme_params': {for (final e in _theme.entries) e.key: _hex(e.value)}});
       case 'web_app_request_viewport':
         final h = MediaQuery.of(context).size.height;
-        await _send('viewport_changed', {
-          'height': h,
-          'is_state_stable': true,
-          'is_expanded': true,
-        });
+        await _send('viewport_changed', {'height': h, 'is_state_stable': true, 'is_expanded': true});
       case 'web_app_request_safe_area' || 'web_app_request_content_safe_area':
-        await _send(
-          type == 'web_app_request_safe_area'
-              ? 'safe_area_changed'
-              : 'content_safe_area_changed',
-          {'top': 0, 'bottom': 0, 'left': 0, 'right': 0},
-        );
+        await _send(type == 'web_app_request_safe_area' ? 'safe_area_changed' : 'content_safe_area_changed', {
+          'top': 0,
+          'bottom': 0,
+          'left': 0,
+          'right': 0,
+        });
       case 'web_app_close':
         if (mounted) Navigator.of(context).pop();
       case 'web_app_setup_back_button':
@@ -166,9 +178,7 @@ class _MiniAppPageState extends State<MiniAppPage> {
       case 'web_app_open_tg_link':
         final path = '${map['path_full'] ?? ''}';
         if (path.isNotEmpty) {
-          await _launcher.open(
-            Uri.parse('https://t.me/${path.replaceFirst(RegExp('^/'), '')}'),
-          );
+          await _launcher.open(Uri.parse('https://t.me/${path.replaceFirst(RegExp('^/'), '')}'));
         }
       case 'web_app_trigger_haptic_feedback':
         unawaited(HapticFeedback.selectionClick());
@@ -196,7 +206,284 @@ class _MiniAppPageState extends State<MiniAppPage> {
         _stopSensor('gyroscope');
       case 'web_app_stop_device_orientation':
         _stopSensor('device_orientation');
+      case 'web_app_check_location':
+        await _locationInfo();
+      case 'web_app_request_location':
+        await _locationRequest();
+      case 'web_app_open_location_settings':
+        await _device.secrets.delete(_locKey);
+        await _device.openLocationSettings();
+      case 'web_app_request_phone':
+        await _requestPhone();
+      case 'web_app_request_write_access':
+        await _requestWrite();
+      case 'web_app_request_file_download':
+        await _download(map);
+      case 'web_app_share_to_story':
+        await _shareToStory(map);
+      case 'web_app_read_text_from_clipboard':
+        final c = await Clipboard.getData(Clipboard.kTextPlain);
+        await _send('clipboard_text_received', {'req_id': '${map['req_id'] ?? ''}', 'data': c?.text});
+      case 'web_app_open_invoice':
+        await _openInvoice('${map['slug'] ?? ''}');
+      case 'web_app_send_prepared_message':
+        await _sendPrepared('${map['id'] ?? ''}');
+      case 'web_app_request_emoji_status_access':
+        await _emojiAccess();
+      case 'web_app_set_emoji_status':
+        await _emojiSet(map);
+      case 'web_app_request_fullscreen':
+        await _fullscreen(on: true);
+      case 'web_app_exit_fullscreen':
+        await _fullscreen(on: false);
+      case 'web_app_toggle_orientation_lock':
+        final lock = map['locked'] == true;
+        final land = MediaQuery.of(context).size.width > MediaQuery.of(context).size.height;
+        _orientationLocked = lock;
+        await _device.lockOrientation(locked: lock, landscape: land);
+      case 'web_app_check_home_screen':
+        await _send('home_screen_checked', {'status': 'unsupported'});
+      case 'web_app_add_to_home_screen':
+        await _send('home_screen_failed', {'error': 'UNSUPPORTED'});
+      case 'web_app_hide_keyboard':
+        FocusManager.instance.primaryFocus?.unfocus();
+      case 'web_app_setup_settings_button':
+        if (mounted) {
+          setState(() => _settingsButton = map['is_visible'] == true);
+        }
+      case 'web_app_data_send':
+        final text = '${map['data'] ?? ''}';
+        if (widget.buttonText.isNotEmpty && text.isNotEmpty && text.length <= 4096) {
+          try {
+            await widget.gateway.sendWebAppData(widget.botId, widget.buttonText, text);
+          } on Object {
+            return _snack(AppLocalizations.of(context).botButtonFailed);
+          }
+          if (mounted) Navigator.of(context).pop();
+        }
+      case 'web_app_setup_closing_behavior':
+        _confirmClose = map['need_confirmation'] == true;
+      case 'web_app_set_header_color':
+        if (mounted) setState(() => _headerColor = _keyedColor(map));
+      case 'web_app_set_background_color':
+        if (mounted) setState(() => _bgColor = _parseColor(map['color']));
     }
+  }
+
+  // ---- invoices, prepared messages, emoji status, fullscreen --------------------
+
+  Future<void> _openInvoice(String slug) async {
+    Future<void> done(String status) => _send('invoice_closed', {'slug': slug, 'status': status});
+    if (slug.isEmpty) return done('failed');
+    final l = AppLocalizations.of(context);
+    final offer = await widget.gateway.paymentOfferBySlug(slug);
+    if (offer == null || !mounted) return done('failed');
+    if (!offer.isStars && offer.providerUrl.isEmpty) return done('failed');
+    final price = offer.isStars ? '${offer.total} \u2605' : '${(offer.total / 100).toStringAsFixed(2)} ${offer.currency}';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(offer.title),
+        content: Text('${offer.description}\n\n$price'),
+        actions: [
+          TextButton(key: const Key('invoice-cancel'), onPressed: () => Navigator.pop(ctx, false), child: Text(l.cancel)),
+          FilledButton(
+            key: const Key('invoice-pay'),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(offer.isStars ? l.payNow(price) : l.payContinue),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return done('cancelled');
+    if (offer.isStars) {
+      return done(await widget.gateway.payWithStarsBySlug(slug, offer) ? 'paid' : 'failed');
+    }
+    if (!mounted) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => InAppBrowserPage(url: offer.providerUrl, title: offer.title)),
+    );
+    await done('pending');
+  }
+
+  Future<void> _sendPrepared(String id) async {
+    Future<void> fail(String e) => _send('prepared_message_failed', {'error': e});
+    final pick = widget.pickChat;
+    if (id.isEmpty || pick == null) return fail('UNSUPPORTED');
+    final chat = await pick(context);
+    if (chat == null) return fail('USER_DECLINED');
+    final ok = await widget.gateway.sendPreparedMessage(widget.botId, id, chat.id);
+    if (!ok) return fail('MESSAGE_SEND_FAILED');
+    await _send('prepared_message_sent', null);
+  }
+
+  Future<void> _emojiAccess() async {
+    final l = AppLocalizations.of(context);
+    final ok = await _ask(l.miniAppEmojiAsk) && await widget.gateway.setEmojiStatusAccess(widget.botId, allowed: true);
+    await _send('emoji_status_access_requested', {'status': ok ? 'allowed' : 'cancelled'});
+  }
+
+  Future<void> _emojiSet(Map<dynamic, dynamic> map) async {
+    final id = '${map['custom_emoji_id'] ?? ''}';
+    final secs = map['duration'] is num ? (map['duration'] as num).toInt() : 0;
+    if (id.isEmpty || !RegExp(r'^\d{1,25}$').hasMatch(id)) {
+      return _send('emoji_status_failed', {'error': 'SUGGESTED_EMOJI_INVALID'});
+    }
+    if (!await _ask(AppLocalizations.of(context).miniAppEmojiSetAsk)) {
+      return _send('emoji_status_failed', {'error': 'USER_DECLINED'});
+    }
+    final err = await widget.gateway.setEmojiStatus(id, secs);
+    if (err == null) return _send('emoji_status_set', null);
+    await _send('emoji_status_failed', {'error': err});
+  }
+
+  Future<void> _fullscreen({required bool on}) async {
+    if (!_device.canFullscreen) {
+      return _send('fullscreen_failed', {'error': 'UNSUPPORTED'});
+    }
+    if (on && _full) {
+      return _send('fullscreen_failed', {'error': 'ALREADY_FULLSCREEN'});
+    }
+    if (!on && !_full) {
+      return _send('fullscreen_changed', {'is_fullscreen': false});
+    }
+    await _device.setFullscreen(on: on);
+    if (mounted) setState(() => _full = on);
+    await _send('fullscreen_changed', {'is_fullscreen': on});
+  }
+
+  Color? _keyedColor(Map<dynamic, dynamic> map) {
+    final key = switch ('${map['color_key']}') {
+      'bg_color' => 'background_color',
+      'secondary_bg_color' => 'secondary_background_color',
+      _ => null,
+    };
+    if (key != null && _theme[key] != null) {
+      return Color(0xFF000000 | _theme[key]!);
+    }
+    return _parseColor(map['color']);
+  }
+
+  Future<bool> _ask(String text) async {
+    if (!mounted) return false;
+    final l = AppLocalizations.of(context);
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(widget.session.title),
+        content: Text(text),
+        actions: [
+          TextButton(key: const Key('ask-deny'), onPressed: () => Navigator.of(ctx).pop(false), child: Text(l.miniAppDeny)),
+          FilledButton(key: const Key('ask-allow'), onPressed: () => Navigator.of(ctx).pop(true), child: Text(l.miniAppAllow)),
+        ],
+      ),
+    );
+    return yes == true;
+  }
+
+  void _snack(String text) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    }
+  }
+
+  /// Close button / back gesture: asks first when the page wants that.
+  Future<void> _requestClose() async {
+    if (_confirmClose && !await _ask(AppLocalizations.of(context).miniAppCloseAsk)) {
+      return;
+    }
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  // ---- location ----------------------------------------------------------------
+
+  String get _locKey => 'miniapp.loc.${widget.botId}';
+
+  Future<void> _locationInfo() async {
+    final state = await _device.secrets.read(_locKey);
+    await _send('location_checked', {
+      'available': await _device.locationAvailable(),
+      'access_requested': state != null,
+      'access_granted': state == 'granted',
+    });
+  }
+
+  Future<void> _locationRequest() async {
+    var state = await _device.secrets.read(_locKey);
+    if (state == null) {
+      final yes = await _ask(AppLocalizations.of(context).miniAppLocationAsk);
+      state = yes ? 'granted' : 'denied';
+      await _device.secrets.write(_locKey, state);
+    }
+    final fix = state == 'granted' ? await _device.location() : null;
+    if (fix == null) return _send('location_requested', {'available': false});
+    await _send('location_requested', {
+      'available': true,
+      'latitude': fix.latitude,
+      'longitude': fix.longitude,
+      'altitude': fix.altitude,
+      'course': fix.course,
+      'speed': fix.speed,
+      'horizontal_accuracy': fix.horizontalAccuracy,
+      'vertical_accuracy': fix.verticalAccuracy,
+      'course_accuracy': fix.courseAccuracy,
+      'speed_accuracy': fix.speedAccuracy,
+    });
+  }
+
+  // ---- contact / write access ----------------------------------------------------
+
+  Future<void> _requestPhone() async {
+    final ok = await _ask(AppLocalizations.of(context).miniAppPhoneAsk) && await widget.gateway.shareMyPhone(widget.botId);
+    await _send('phone_requested', {'status': ok ? 'sent' : 'cancelled'});
+  }
+
+  Future<void> _requestWrite() async {
+    final ok = await _ask(AppLocalizations.of(context).miniAppWriteAsk) && await widget.gateway.allowBotWrite(widget.botId);
+    await _send('write_access_requested', {'status': ok ? 'allowed' : 'cancelled'});
+  }
+
+  // ---- files and stories ---------------------------------------------------------
+
+  Future<void> _download(Map<dynamic, dynamic> map) async {
+    final url = Uri.tryParse('${map['url'] ?? ''}');
+    final name = '${map['file_name'] ?? ''}';
+    final l = AppLocalizations.of(context);
+    if (url == null || url.scheme != 'https' || name.isEmpty || !await _ask('${l.miniAppDownloadAsk}\n$name')) {
+      return _send('file_download_requested', {'status': 'cancelled'});
+    }
+    await _send('file_download_requested', {'status': 'downloading'});
+    final path = await _device.download(url, name);
+    _snack(path == null ? l.miniAppDownloadFailed : l.miniAppDownloadDone);
+  }
+
+  Future<void> _shareToStory(Map<dynamic, dynamic> map) async {
+    final l = AppLocalizations.of(context);
+    final url = Uri.tryParse('${map['media_url'] ?? ''}');
+    if (url == null || url.scheme != 'https') return;
+    bool can;
+    try {
+      can = await widget.gateway.canPostStory();
+    } on Object {
+      can = false;
+    }
+    if (!can) return _snack(l.miniAppStoryUnavailable);
+    final ext = RegExp(r'\.(jpe?g|png|webp|mp4|mov|webm|m4v)$', caseSensitive: false).firstMatch(url.path)?.group(0) ?? '.jpg';
+    final path = await _device.download(url, 'share-${DateTime.now().millisecondsSinceEpoch}$ext', temp: true);
+    if (path == null) return _snack(l.miniAppDownloadFailed);
+    final link = map['widget_link'];
+    final linkUrl = link is Map ? '${link['url'] ?? ''}' : '';
+    if (!mounted) return;
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => PostStoryPage(
+          gateway: widget.gateway,
+          initialPath: path,
+          initialCaption: '${map['text'] ?? ''}',
+          linkUrl: linkUrl,
+        ),
+      ),
+    );
   }
 
   // ---- popups ----------------------------------------------------------
@@ -212,13 +499,12 @@ class _MiniAppPageState extends State<MiniAppPage> {
     ];
     if (buttons.isEmpty) buttons.add(const {'id': '', 'type': 'close'});
     if (message.isEmpty || message.length > 256 || title.length > 64) return;
-    String label(Map<dynamic, dynamic> b) =>
-        switch ('${b['type'] ?? 'default'}') {
-          'ok' => l.popupOk,
-          'close' => l.closeLabel,
-          'cancel' => l.cancel,
-          _ => '${b['text'] ?? ''}',
-        };
+    String label(Map<dynamic, dynamic> b) => switch ('${b['type'] ?? 'default'}') {
+      'ok' => l.popupOk,
+      'close' => l.closeLabel,
+      'cancel' => l.cancel,
+      _ => '${b['text'] ?? ''}',
+    };
     final picked = await showDialog<Map<dynamic, dynamic>>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -229,9 +515,7 @@ class _MiniAppPageState extends State<MiniAppPage> {
             TextButton(
               key: Key('popup-button-$i'),
               style: '${buttons[i]['type']}' == 'destructive'
-                  ? TextButton.styleFrom(
-                      foregroundColor: Theme.of(ctx).colorScheme.error,
-                    )
+                  ? TextButton.styleFrom(foregroundColor: Theme.of(ctx).colorScheme.error)
                   : null,
               onPressed: () => Navigator.of(ctx).pop(buttons[i]),
               child: Text(label(buttons[i])),
@@ -239,12 +523,7 @@ class _MiniAppPageState extends State<MiniAppPage> {
         ],
       ),
     );
-    await _send(
-      'popup_closed',
-      picked == null
-          ? <String, Object?>{}
-          : {'button_id': '${picked['id'] ?? ''}'},
-    );
+    await _send('popup_closed', picked == null ? <String, Object?>{} : {'button_id': '${picked['id'] ?? ''}'});
   }
 
   // ---- cloud storage (per bot, kept on this phone) -----------------------
@@ -270,10 +549,8 @@ class _MiniAppPageState extends State<MiniAppPage> {
     final id = '${map['req_id'] ?? ''}';
     final method = '${map['method'] ?? ''}';
     final p = map['params'] is Map ? map['params'] as Map : const {};
-    Future<void> ok(Object? result) =>
-        _send('custom_method_invoked', {'req_id': id, 'result': result});
-    Future<void> fail(String e) =>
-        _send('custom_method_invoked', {'req_id': id, 'error': e});
+    Future<void> ok(Object? result) => _send('custom_method_invoked', {'req_id': id, 'result': result});
+    Future<void> fail(String e) => _send('custom_method_invoked', {'req_id': id, 'error': e});
     List<String>? keys() {
       final k = p['keys'];
       if (k is! List || k.isEmpty || k.length > 1024) return null;
@@ -333,8 +610,7 @@ class _MiniAppPageState extends State<MiniAppPage> {
     return {};
   }
 
-  Future<void> _saveBio(Map<String, Object?> s) =>
-      _device.secrets.write(_bioKey, jsonEncode(s));
+  Future<void> _saveBio(Map<String, Object?> s) => _device.secrets.write(_bioKey, jsonEncode(s));
 
   Future<void> _bioInfo() async {
     final avail = await _device.biometrics.available();
@@ -360,27 +636,16 @@ class _MiniAppPageState extends State<MiniAppPage> {
         context: context,
         builder: (ctx) => AlertDialog(
           title: Text(widget.session.title),
-          content: Text(
-            reason.isEmpty ? l.miniAppBioAsk : '${l.miniAppBioAsk}\n\n$reason',
-          ),
+          content: Text(reason.isEmpty ? l.miniAppBioAsk : '${l.miniAppBioAsk}\n\n$reason'),
           actions: [
-            TextButton(
-              key: const Key('bio-deny'),
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: Text(l.miniAppBioDeny),
-            ),
-            FilledButton(
-              key: const Key('bio-allow'),
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: Text(l.miniAppBioAllow),
-            ),
+            TextButton(key: const Key('bio-deny'), onPressed: () => Navigator.of(ctx).pop(false), child: Text(l.miniAppDeny)),
+            FilledButton(key: const Key('bio-allow'), onPressed: () => Navigator.of(ctx).pop(true), child: Text(l.miniAppAllow)),
           ],
         ),
       );
       s['requested'] = true;
       s['granted'] = allow == true;
-      s['device'] ??=
-          '${widget.botId}-${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}';
+      s['device'] ??= '${widget.botId}-${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}';
       await _saveBio(s);
     }
     await _bioInfo();
@@ -396,10 +661,7 @@ class _MiniAppPageState extends State<MiniAppPage> {
       return _send('biometry_auth_requested', {'status': 'failed'});
     }
     final token = '${s['token'] ?? ''}';
-    await _send('biometry_auth_requested', {
-      'status': 'authorized',
-      if (token.isNotEmpty) 'token': token,
-    });
+    await _send('biometry_auth_requested', {'status': 'authorized', if (token.isNotEmpty) 'token': token});
   }
 
   Future<void> _bioToken(Map<dynamic, dynamic> map) async {
@@ -415,9 +677,7 @@ class _MiniAppPageState extends State<MiniAppPage> {
     if (token.isEmpty) {
       s.remove('token');
       await _saveBio(s);
-      return _send('biometry_token_updated', {
-        'status': had ? 'removed' : 'failed',
-      });
+      return _send('biometry_token_updated', {'status': had ? 'removed' : 'failed'});
     }
     s['token'] = token;
     await _saveBio(s);
@@ -431,11 +691,7 @@ class _MiniAppPageState extends State<MiniAppPage> {
     Map<dynamic, dynamic> map,
     Stream<List<double>>? Function(Duration) open,
   ) {
-    final rate =
-        (map['refresh_rate'] is num
-                ? (map['refresh_rate'] as num).toInt()
-                : 1000)
-            .clamp(20, 1000);
+    final rate = (map['refresh_rate'] is num ? (map['refresh_rate'] as num).toInt() : 1000).clamp(20, 1000);
     final stream = open(Duration(milliseconds: rate));
     if (stream == null) {
       unawaited(_send('${name}_failed', {'error': 'UNSUPPORTED'}));
@@ -473,8 +729,25 @@ class _MiniAppPageState extends State<MiniAppPage> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return Scaffold(
-      appBar: AppBar(
+    return PopScope(
+      canPop: !_confirmClose,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_requestClose());
+      },
+      child: Scaffold(
+      backgroundColor: _bgColor,
+      appBar: _full
+          ? null
+          : AppBar(
+        backgroundColor: _headerColor,
+        actions: [
+          if (_settingsButton)
+            IconButton(
+              key: const Key('miniapp-settings'),
+              icon: const Icon(Icons.settings_outlined),
+              onPressed: () => unawaited(_send('settings_button_pressed', null)),
+            ),
+        ],
         title: Text(widget.session.title),
         leading: _backVisible
             ? IconButton(
@@ -486,11 +759,20 @@ class _MiniAppPageState extends State<MiniAppPage> {
                 key: const Key('miniapp-close'),
                 tooltip: l.closeLabel,
                 icon: const Icon(Icons.close),
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: () => unawaited(_requestClose()),
               ),
       ),
       body: Column(
         children: [
+          if (_full)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: IconButton(
+                key: const Key('miniapp-exit-full'),
+                icon: const Icon(Icons.fullscreen_exit),
+                onPressed: () => unawaited(_fullscreen(on: false)),
+              ),
+            ),
           Expanded(
             child: AppWebView.supported
                 ? AppWebView(
@@ -510,13 +792,8 @@ class _MiniAppPageState extends State<MiniAppPage> {
                   width: double.infinity,
                   child: FilledButton(
                     key: const Key('miniapp-main'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: _mainColor,
-                      foregroundColor: _mainTextColor,
-                    ),
-                    onPressed: _mainActive
-                        ? () => unawaited(_send('main_button_pressed', null))
-                        : null,
+                    style: FilledButton.styleFrom(backgroundColor: _mainColor, foregroundColor: _mainTextColor),
+                    onPressed: _mainActive ? () => unawaited(_send('main_button_pressed', null)) : null,
                     child: Text(_mainText),
                   ),
                 ),
@@ -524,6 +801,7 @@ class _MiniAppPageState extends State<MiniAppPage> {
             ),
         ],
       ),
+    ),
     );
   }
 }

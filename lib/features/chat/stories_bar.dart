@@ -8,6 +8,7 @@ import '../../domain/chat/chat_models.dart';
 import '../../l10n/app_localizations.dart';
 import 'chat_media.dart';
 import 'post_story_page.dart';
+import 'story_viewer_page.dart';
 
 /// Row of people and channels with stories, above the chat list. Hidden when
 /// nobody has a story or Telegram could not be asked.
@@ -62,9 +63,7 @@ class _StoriesBarState extends State<StoriesBar> {
               borderRadius: BorderRadius.circular(12),
               onTap: () async {
                 await Navigator.of(context).push<bool>(
-                  MaterialPageRoute(
-                    builder: (_) => PostStoryPage(gateway: widget.gateway),
-                  ),
+                  MaterialPageRoute(builder: (_) => PostStoryPage(gateway: widget.gateway)),
                 );
                 unawaited(_load());
               },
@@ -107,9 +106,7 @@ class _StoriesBarState extends State<StoriesBar> {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: c.hasUnseen
-                              ? scheme.primary
-                              : scheme.outlineVariant,
+                          color: c.hasUnseen ? scheme.primary : scheme.outlineVariant,
                           width: 2,
                         ),
                       ),
@@ -121,12 +118,7 @@ class _StoriesBarState extends State<StoriesBar> {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      c.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelSmall,
-                    ),
+                    Text(c.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelSmall),
                   ],
                 ),
               ),
@@ -137,13 +129,9 @@ class _StoriesBarState extends State<StoriesBar> {
   }
 }
 
-/// Opens the stories of [chat] in the media viewer. Unless ghost mode is on,
+/// Opens the stories of [chat] in the story viewer. Unless ghost mode is on,
 /// the poster is told they were seen.
-Future<void> openStories(
-  BuildContext context,
-  ChatGateway gateway,
-  StoryChat chat,
-) async {
+Future<void> openStories(BuildContext context, ChatGateway gateway, StoryChat chat) async {
   final l = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final ghost = AppScope.maybeOf(context)?.settings.ghostNoRead == true;
@@ -157,32 +145,11 @@ Future<void> openStories(
     messenger.showSnackBar(SnackBar(content: Text(l.storiesNone)));
     return;
   }
-  final messages = [
-    for (final s in items)
-      ChatMessage(
-        id: s.id,
-        chatId: s.chatId,
-        senderName: chat.title,
-        outgoing: false,
-        date: s.date,
-        kind: s.isVideo ? MessageKind.video : MessageKind.photo,
-        text: s.caption,
-        attachment: ChatAttachment(
-          fileId: s.fileId,
-          name: 'story-${s.id}${s.isVideo ? '.mp4' : '.jpg'}',
-          size: 0,
-          mime: s.isVideo ? 'video/mp4' : 'image/jpeg',
-          previewFileId: s.isVideo ? null : s.fileId,
-        ),
-      ),
-  ];
-  if (!ghost) {
-    for (final s in items) {
-      unawaited(
-        gateway.markStorySeen(s.chatId, s.id).catchError((Object _) {}),
-      );
-    }
-  }
   if (!context.mounted) return;
-  await openAttachment(context, gateway, messages.first, siblings: messages);
+  await Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (_) => StoryViewerPage(gateway: gateway, chat: chat, items: items, ghost: ghost),
+    ),
+  );
 }

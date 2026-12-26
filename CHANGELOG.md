@@ -125,6 +125,11 @@
 ## 35z5
 - Mini apps: popups (`web_app_open_popup`), per-bot cloud storage (kept in the phone's secure storage), biometrics (fingerprint/face via the OS; token kept in secure storage), accelerometer / gyroscope / device orientation (Android; Windows answers UNSUPPORTED). New dependency: `sensors_plus`.
 - Fixes from the analyze log: `WebsitesGateway` pattern in devices page; unused test import.
+- Mini apps: location (per-bot consent), phone-number and write-access requests, file download (https, asks first, saved to Downloads), share-to-story (opens the story editor with the media, caption and link sticker), clipboard read, close confirmation, header/background colour.
+- Stories: new full-screen viewer (progress bars, auto-advance, tap/hold/swipe, reactions, private replies, save, hide, and for your own stories: viewers list, delete, keep on profile).
+- 35z6: mini apps now also do invoices (`web_app_open_invoice`, Stars pay; other providers open their page), "share message" (`web_app_send_prepared_message`), emoji status, fullscreen, orientation lock, settings button, home-screen query (answers unsupported), keyboard-button data (`web_app_data_send`).
+- Bot reply keyboards (text, phone, location, mini-app keys; one-time keyboards hide) and `switch_inline` buttons (fill `@bot query` in the composer of the current chat).
+- Story viewer: real progress for video stories.
 
 ## 0.9.0 (release candidate) - Phases 21 to 31 in one release
 
