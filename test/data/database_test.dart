@@ -71,7 +71,9 @@ void main() {
     test('a database from a newer app version is refused untouched', () {
       final path = p.join(dir.path, 'future.db');
       final raw = sqlite3.open(path);
-      raw.execute('PRAGMA user_version = ${CloudoraDatabase.currentVersion + 1}');
+      raw.execute(
+        'PRAGMA user_version = ${CloudoraDatabase.currentVersion + 1}',
+      );
       raw.close();
 
       expect(

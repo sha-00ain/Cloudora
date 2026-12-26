@@ -23,7 +23,9 @@ class CloudoraMark extends StatelessWidget {
           borderRadius: BorderRadius.circular(size * 0.28),
         ),
         child: Icon(
-          AppEdition.current.hasChat ? Icons.forum_rounded : Icons.cloud_outlined,
+          AppEdition.current.hasChat
+              ? Icons.forum_rounded
+              : Icons.cloud_outlined,
           size: size * 0.58,
           color: scheme.onPrimary,
         ),

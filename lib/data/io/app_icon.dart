@@ -31,8 +31,9 @@ const appIconChoices = <AppIconChoice>[
 /// Switches the launcher icon by enabling one activity-alias. Does nothing on
 /// platforms without the native side (Windows, tests).
 class AppIconService {
-  const AppIconService({MethodChannel channel = const MethodChannel('cloudora/icon')})
-    : _channel = channel;
+  const AppIconService({
+    MethodChannel channel = const MethodChannel('cloudora/icon'),
+  }) : _channel = channel;
 
   final MethodChannel _channel;
 
@@ -50,7 +51,10 @@ class AppIconService {
 
   Future<bool> set(String id) async {
     try {
-      return await _channel.invokeMethod<bool>('set', <String, Object?>{'name': id}) ?? false;
+      return await _channel.invokeMethod<bool>('set', <String, Object?>{
+            'name': id,
+          }) ??
+          false;
     } on MissingPluginException {
       return false;
     } on PlatformException {
