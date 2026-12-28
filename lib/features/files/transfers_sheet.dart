@@ -66,7 +66,8 @@ class TransfersSheet extends StatelessWidget {
                   ),
                 ),
                 _controls(context, l),
-                if (!TransferSummary.of(items).isIdle) _summary(context, l, items),
+                if (!TransferSummary.of(items).isIdle)
+                  _summary(context, l, items),
                 if (items.isEmpty)
                   Padding(
                     padding: const EdgeInsets.all(Gaps.lg),
@@ -78,8 +79,10 @@ class TransfersSheet extends StatelessWidget {
                       shrinkWrap: true,
                       itemCount: items.length,
                       separatorBuilder: (_, _) => const Divider(height: 1),
-                      itemBuilder: (context, i) =>
-                          _TransferTile(transfer: items[i], controller: controller),
+                      itemBuilder: (context, i) => _TransferTile(
+                        transfer: items[i],
+                        controller: controller,
+                      ),
                     ),
                   ),
               ],
@@ -105,7 +108,9 @@ extension on TransfersSheet {
             size: 18,
           ),
           label: Text(
-            controller.queuePaused ? l.transferResumeQueue : l.transferPauseQueue,
+            controller.queuePaused
+                ? l.transferResumeQueue
+                : l.transferPauseQueue,
           ),
           selected: controller.queuePaused,
           onSelected: controller.setQueuePaused,
@@ -114,7 +119,9 @@ extension on TransfersSheet {
           FilterChip(
             key: const Key('transfers-wifi-only'),
             avatar: const Icon(Icons.wifi, size: 18),
-            label: Text(controller.waitingForWifi ? l.wifiOnlyWaiting : l.wifiOnly),
+            label: Text(
+              controller.waitingForWifi ? l.wifiOnlyWaiting : l.wifiOnly,
+            ),
             selected: controller.wifiOnly,
             onSelected: controller.setWifiOnly,
           ),
@@ -123,9 +130,11 @@ extension on TransfersSheet {
           key: const Key('transfers-parallel'),
           showSelectedIcon: false,
           segments: [
-            for (var n = TransferManager.minParallel;
-                n <= TransferManager.maxParallel;
-                n++)
+            for (
+              var n = TransferManager.minParallel;
+              n <= TransferManager.maxParallel;
+              n++
+            )
               ButtonSegment(value: n, label: Text('$n')),
           ],
           selected: {controller.parallelLimit},

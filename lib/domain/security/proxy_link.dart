@@ -33,7 +33,8 @@ ProxyLink? parseProxyLink(String input) {
   } else if ((uri.scheme == 'https' || uri.scheme == 'http') &&
       (uri.host == 't.me' || uri.host == 'telegram.me') &&
       uri.pathSegments.length == 1 &&
-      (uri.pathSegments.first == 'proxy' || uri.pathSegments.first == 'socks')) {
+      (uri.pathSegments.first == 'proxy' ||
+          uri.pathSegments.first == 'socks')) {
     kindName = uri.pathSegments.first;
   } else {
     return null;
@@ -45,7 +46,12 @@ ProxyLink? parseProxyLink(String input) {
   if (kindName == 'proxy') {
     final secret = q['secret'] ?? '';
     if (secret.isEmpty) return null;
-    return ProxyLink(server: server, port: port, kind: ProxyKind.mtproto, secret: secret);
+    return ProxyLink(
+      server: server,
+      port: port,
+      kind: ProxyKind.mtproto,
+      secret: secret,
+    );
   }
   return ProxyLink(
     server: server,

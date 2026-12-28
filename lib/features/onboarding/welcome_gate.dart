@@ -79,7 +79,9 @@ class WelcomeDialog extends StatelessWidget {
               const SizedBox(height: Gaps.xs),
               Text(
                 l.firstRunThanks,
-                style: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.primary),
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: theme.colorScheme.primary,
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: Gaps.md),
@@ -91,7 +93,9 @@ class WelcomeDialog extends StatelessWidget {
               const SizedBox(height: Gaps.sm),
               AppVersionText(
                 key: const Key('welcome-version'),
-                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.outline),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.outline,
+                ),
               ),
               const SizedBox(height: Gaps.lg),
               SizedBox(

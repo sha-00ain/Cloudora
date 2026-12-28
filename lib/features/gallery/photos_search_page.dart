@@ -32,7 +32,8 @@ class _PhotosSearchPageState extends State<PhotosSearchPage> {
     final q = _query.trim().toLowerCase();
     if (q.isEmpty) return const [];
     bool matches(DeviceMedia m) {
-      if (m.name.toLowerCase().contains(q) || m.folder.toLowerCase().contains(q)) {
+      if (m.name.toLowerCase().contains(q) ||
+          m.folder.toLowerCase().contains(q)) {
         return true;
       }
       final d = m.modified;
@@ -41,7 +42,10 @@ class _PhotosSearchPageState extends State<PhotosSearchPage> {
           DateFormat.MMMEd(locale).format(d).toLowerCase().contains(q);
     }
 
-    return [for (final m in b.controller.items) if (matches(m)) m];
+    return [
+      for (final m in b.controller.items)
+        if (matches(m)) m,
+    ];
   }
 
   @override
@@ -69,15 +73,21 @@ class _PhotosSearchPageState extends State<PhotosSearchPage> {
               Expanded(
                 child: searching
                     ? (results.isEmpty
-                          ? Center(child: Text(l.galleryNoMatches, key: const Key('search-empty')))
+                          ? Center(
+                              child: Text(
+                                l.galleryNoMatches,
+                                key: const Key('search-empty'),
+                              ),
+                            )
                           : GridView.builder(
                               key: const Key('search-results'),
                               padding: const EdgeInsets.all(Gaps.sm),
-                              gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                                maxCrossAxisExtent: tile,
-                                mainAxisSpacing: 2,
-                                crossAxisSpacing: 2,
-                              ),
+                              gridDelegate:
+                                  SliverGridDelegateWithMaxCrossAxisExtent(
+                                    maxCrossAxisExtent: tile,
+                                    mainAxisSpacing: 2,
+                                    crossAxisSpacing: 2,
+                                  ),
                               itemCount: results.length,
                               itemBuilder: (context, i) => MediaTile(
                                 media: results[i],
@@ -85,7 +95,11 @@ class _PhotosSearchPageState extends State<PhotosSearchPage> {
                                 onLongPress: () {},
                                 onTap: () => Navigator.of(context).push(
                                   MaterialPageRoute<void>(
-                                    builder: (_) => MediaListPage(title: _query, bundle: bundle, items: results),
+                                    builder: (_) => MediaListPage(
+                                      title: _query,
+                                      bundle: bundle,
+                                      items: results,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -108,7 +122,9 @@ class _PhotosSearchPageState extends State<PhotosSearchPage> {
                             ),
                           ),
                           const SizedBox(height: Gaps.sm),
-                          for (final k in CollectionKind.values.where((k) => k != CollectionKind.trash))
+                          for (final k in CollectionKind.values.where(
+                            (k) => k != CollectionKind.trash,
+                          ))
                             ListTile(
                               key: Key('search-${k.name}'),
                               contentPadding: EdgeInsets.zero,
@@ -130,7 +146,12 @@ class _PhotosSearchPageState extends State<PhotosSearchPage> {
               SafeArea(
                 top: false,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(Gaps.md, Gaps.xs, Gaps.md, Gaps.md),
+                  padding: const EdgeInsets.fromLTRB(
+                    Gaps.md,
+                    Gaps.xs,
+                    Gaps.md,
+                    Gaps.md,
+                  ),
                   child: TextField(
                     key: const Key('photos-search-field'),
                     controller: _text,
@@ -139,7 +160,10 @@ class _PhotosSearchPageState extends State<PhotosSearchPage> {
                     decoration: InputDecoration(
                       hintText: l.searchPhotosHint,
                       filled: true,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(28), borderSide: BorderSide.none),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(28),
+                        borderSide: BorderSide.none,
+                      ),
                       suffixIcon: _query.isEmpty
                           ? null
                           : IconButton(

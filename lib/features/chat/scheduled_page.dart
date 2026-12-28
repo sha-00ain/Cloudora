@@ -74,7 +74,9 @@ class _ScheduledPageState extends State<ScheduledPage> {
               ),
               Expanded(
                 child: ListView(
-                  children: [for (final m in c.scheduledMessages) _tile(context, l, m)],
+                  children: [
+                    for (final m in c.scheduledMessages) _tile(context, l, m),
+                  ],
                 ),
               ),
             ],

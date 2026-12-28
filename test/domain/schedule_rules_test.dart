@@ -5,14 +5,29 @@ void main() {
   final now = DateTime(2026, 11, 9, 10, 30);
 
   test('accepts a time between one minute and one year ahead', () {
-    expect(ScheduleRules.isValid(now.add(const Duration(minutes: 1)), now), isTrue);
-    expect(ScheduleRules.isValid(now.add(const Duration(days: 365)), now), isTrue);
+    expect(
+      ScheduleRules.isValid(now.add(const Duration(minutes: 1)), now),
+      isTrue,
+    );
+    expect(
+      ScheduleRules.isValid(now.add(const Duration(days: 365)), now),
+      isTrue,
+    );
   });
 
   test('refuses past, too-close and too-far times', () {
-    expect(ScheduleRules.isValid(now.subtract(const Duration(hours: 1)), now), isFalse);
-    expect(ScheduleRules.isValid(now.add(const Duration(seconds: 30)), now), isFalse);
-    expect(ScheduleRules.isValid(now.add(const Duration(days: 366)), now), isFalse);
+    expect(
+      ScheduleRules.isValid(now.subtract(const Duration(hours: 1)), now),
+      isFalse,
+    );
+    expect(
+      ScheduleRules.isValid(now.add(const Duration(seconds: 30)), now),
+      isFalse,
+    );
+    expect(
+      ScheduleRules.isValid(now.add(const Duration(days: 366)), now),
+      isFalse,
+    );
   });
 
   test('the suggestion is the next full hour and always valid', () {

@@ -96,10 +96,18 @@ class _GalleryHostState extends State<GalleryHost> {
   Future<List<FileRecord>> _loadCloud(FilesController drive) async {
     final files = drive.services.files;
     final images = await files.query(
-      const FileQuery(anyFolder: true, category: FileCategory.image, limit: 5000),
+      const FileQuery(
+        anyFolder: true,
+        category: FileCategory.image,
+        limit: 5000,
+      ),
     );
     final videos = await files.query(
-      const FileQuery(anyFolder: true, category: FileCategory.video, limit: 5000),
+      const FileQuery(
+        anyFolder: true,
+        category: FileCategory.video,
+        limit: 5000,
+      ),
     );
     return [...images, ...videos];
   }
@@ -109,7 +117,8 @@ class _GalleryHostState extends State<GalleryHost> {
     final scope = AppScope.of(context);
     final runner = _hub?.value;
     final drive = _hub?.drive.value;
-    final ready = runner != null &&
+    final ready =
+        runner != null &&
         drive != null &&
         scope.mediaScanner != null &&
         scope.galleryPrefs != null;
@@ -164,7 +173,8 @@ class _GalleryHostState extends State<GalleryHost> {
   }
 
   @override
-  Widget build(BuildContext context) => _Scope(bundle: _bundle, child: widget.child);
+  Widget build(BuildContext context) =>
+      _Scope(bundle: _bundle, child: widget.child);
 }
 
 /// "Loading…" while the bundle is not ready.
@@ -177,7 +187,11 @@ class GalleryLoading extends StatelessWidget {
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        children: [const CircularProgressIndicator(), const SizedBox(height: 16), Text(l.galleryLoading)],
+        children: [
+          const CircularProgressIndicator(),
+          const SizedBox(height: 16),
+          Text(l.galleryLoading),
+        ],
       ),
     );
   }

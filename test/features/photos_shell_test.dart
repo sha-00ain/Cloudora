@@ -17,7 +17,11 @@ class _Store implements SettingsStore {
   Future<void> save(Map<String, Object?> values) async => data = Map.of(values);
 }
 
-const _account = AccountInfo(displayName: 'Ada L', username: 'ada', phoneNumber: '+8801712345678');
+const _account = AccountInfo(
+  displayName: 'Ada L',
+  username: 'ada',
+  phoneNumber: '+8801712345678',
+);
 
 void _surface(WidgetTester tester) {
   tester.view.physicalSize = const Size(800, 2400);
@@ -40,38 +44,53 @@ Future<_Store> _open(WidgetTester tester) async {
 
 void main() {
   test('pinned collections: defaults, none, and a chosen list', () {
-    expect(pinnedCollections(''), [CollectionKind.favorites, CollectionKind.screenshots, CollectionKind.trash]);
+    expect(pinnedCollections(''), [
+      CollectionKind.favorites,
+      CollectionKind.screenshots,
+      CollectionKind.trash,
+    ]);
     expect(pinnedCollections('-'), isEmpty);
-    expect(pinnedCollections('videos,bogus,trash'), [CollectionKind.videos, CollectionKind.trash]);
+    expect(pinnedCollections('videos,bogus,trash'), [
+      CollectionKind.videos,
+      CollectionKind.trash,
+    ]);
   });
 
-  testWidgets('the top bar has the plus button and the profile picture, and a floating bar with search', (tester) async {
-    _surface(tester);
-    await _open(tester);
-    expect(find.byKey(const Key('top-create')), findsOneWidget);
-    expect(find.byKey(const Key('top-avatar')), findsOneWidget);
-    expect(find.byKey(const Key('floating-nav')), findsOneWidget);
-    expect(find.byKey(const Key('nav-search')), findsOneWidget);
-    expect(find.text('Photos'), findsOneWidget);
-    expect(find.text('Collections'), findsOneWidget);
-    expect(find.text('Drive'), findsOneWidget);
-  });
+  testWidgets(
+    'the top bar has the plus button and the profile picture, and a floating bar with search',
+    (tester) async {
+      _surface(tester);
+      await _open(tester);
+      expect(find.byKey(const Key('top-create')), findsOneWidget);
+      expect(find.byKey(const Key('top-avatar')), findsOneWidget);
+      expect(find.byKey(const Key('floating-nav')), findsOneWidget);
+      expect(find.byKey(const Key('nav-search')), findsOneWidget);
+      expect(find.text('Photos'), findsOneWidget);
+      expect(find.text('Collections'), findsOneWidget);
+      expect(find.text('Drive'), findsOneWidget);
+    },
+  );
 
-  testWidgets('the profile picture opens the account popup with the main pages', (tester) async {
-    _surface(tester);
-    await _open(tester);
-    await tester.tap(find.byKey(const Key('top-avatar')));
-    await tester.pumpAndSettle();
-    expect(find.text('Ada L'), findsOneWidget);
-    expect(find.byKey(const Key('sheet-profile')), findsOneWidget);
-    expect(find.byKey(const Key('sheet-photos-settings')), findsOneWidget);
-    expect(find.byKey(const Key('sheet-settings')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('sheet-close')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('sheet-profile')), findsNothing);
-  });
+  testWidgets(
+    'the profile picture opens the account popup with the main pages',
+    (tester) async {
+      _surface(tester);
+      await _open(tester);
+      await tester.tap(find.byKey(const Key('top-avatar')));
+      await tester.pumpAndSettle();
+      expect(find.text('Ada L'), findsOneWidget);
+      expect(find.byKey(const Key('sheet-profile')), findsOneWidget);
+      expect(find.byKey(const Key('sheet-photos-settings')), findsOneWidget);
+      expect(find.byKey(const Key('sheet-settings')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('sheet-close')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('sheet-profile')), findsNothing);
+    },
+  );
 
-  testWidgets('Photos view saves the chosen layout and switches', (tester) async {
+  testWidgets('Photos view saves the chosen layout and switches', (
+    tester,
+  ) async {
     _surface(tester);
     final store = await _open(tester);
     await tester.tap(find.byKey(const Key('top-avatar')));
@@ -96,11 +115,20 @@ void main() {
     expect(find.byKey(const Key('create-backup-now')), findsOneWidget);
   });
 
-  testWidgets('search says it is not available without the photo library', (tester) async {
+  testWidgets('search says it is not available without the photo library', (
+    tester,
+  ) async {
     _surface(tester);
     await _open(tester);
     await tester.tap(find.byKey(const Key('nav-search')));
     await tester.pumpAndSettle();
-    expect(find.text(AppLocalizations.of(tester.element(find.byType(Scaffold).last)).galleryNotAvailable), findsOneWidget);
+    expect(
+      find.text(
+        AppLocalizations.of(
+          tester.element(find.byType(Scaffold).last),
+        ).galleryNotAvailable,
+      ),
+      findsOneWidget,
+    );
   });
 }

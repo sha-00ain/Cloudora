@@ -126,16 +126,19 @@ void main() {
       expect(s.inDecoyMode, isFalse);
     });
 
-    test('the decoy must differ from the passcode and survives a change', () async {
-      await s.setPasscode('4321');
-      await expectLater(s.setDecoy('4321'), throwsArgumentError);
-      await expectLater(s.setDecoy('12'), throwsArgumentError);
-      await s.setDecoy('1111');
-      await s.setPasscode('2222');
-      expect(s.hasDecoy, isTrue);
-      await s.setPasscode('1111'); // equals the decoy -> decoy is dropped
-      expect(s.hasDecoy, isFalse);
-    });
+    test(
+      'the decoy must differ from the passcode and survives a change',
+      () async {
+        await s.setPasscode('4321');
+        await expectLater(s.setDecoy('4321'), throwsArgumentError);
+        await expectLater(s.setDecoy('12'), throwsArgumentError);
+        await s.setDecoy('1111');
+        await s.setPasscode('2222');
+        expect(s.hasDecoy, isTrue);
+        await s.setPasscode('1111'); // equals the decoy -> decoy is dropped
+        expect(s.hasDecoy, isFalse);
+      },
+    );
 
     test('the decoy can be removed, and is gone after a reload', () async {
       await s.setPasscode('4321');
@@ -152,18 +155,21 @@ void main() {
       await expectLater(s.hideChat(1), throwsStateError);
     });
 
-    test('hidden chats are concealed until the passcode reveals them', () async {
-      await s.setPasscode('4321');
-      await s.hideChat(7);
-      expect(s.isConcealed(7), isTrue);
-      expect(s.isConcealed(8), isFalse);
-      expect(await s.revealHidden('0000'), isFalse);
-      expect(s.isConcealed(7), isTrue);
-      expect(await s.revealHidden('4321'), isTrue);
-      expect(s.isConcealed(7), isFalse);
-      s.concealHidden();
-      expect(s.isConcealed(7), isTrue);
-    });
+    test(
+      'hidden chats are concealed until the passcode reveals them',
+      () async {
+        await s.setPasscode('4321');
+        await s.hideChat(7);
+        expect(s.isConcealed(7), isTrue);
+        expect(s.isConcealed(8), isFalse);
+        expect(await s.revealHidden('0000'), isFalse);
+        expect(s.isConcealed(7), isTrue);
+        expect(await s.revealHidden('4321'), isTrue);
+        expect(s.isConcealed(7), isFalse);
+        s.concealHidden();
+        expect(s.isConcealed(7), isTrue);
+      },
+    );
 
     test('locking conceals hidden chats again', () async {
       await s.setPasscode('4321');
@@ -206,12 +212,15 @@ void main() {
       expect(r.hiddenChats, isEmpty);
     });
 
-    test('turning the passcode off forgets hidden chats and the decoy', () async {
-      await s.setPasscode('4321');
-      await s.hideChat(7);
-      await s.clear();
-      expect(s.isConcealed(7), isFalse);
-      expect(s.hiddenChatIds, isEmpty);
-    });
+    test(
+      'turning the passcode off forgets hidden chats and the decoy',
+      () async {
+        await s.setPasscode('4321');
+        await s.hideChat(7);
+        await s.clear();
+        expect(s.isConcealed(7), isFalse);
+        expect(s.hiddenChatIds, isEmpty);
+      },
+    );
   });
 }

@@ -78,7 +78,9 @@ class _LockScreenState extends State<LockScreen> {
     super.initState();
     if (widget.service.biometricEnabled) {
       // Ask once the first frame is up so the prompt has a window to attach to.
-      WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_biometric()));
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => unawaited(_biometric()),
+      );
     }
   }
 
@@ -114,7 +116,11 @@ class _LockScreenState extends State<LockScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.lock_outline, size: 48, color: theme.colorScheme.primary),
+                Icon(
+                  Icons.lock_outline,
+                  size: 48,
+                  color: theme.colorScheme.primary,
+                ),
                 const SizedBox(height: Gaps.md),
                 Text(l.passcodeEnter, style: theme.textTheme.titleMedium),
                 const SizedBox(height: Gaps.sm),

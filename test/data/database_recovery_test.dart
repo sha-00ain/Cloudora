@@ -74,7 +74,10 @@ void main() {
     setUp(() => h = IndexHarness());
     tearDown(() => h.dispose());
 
-    Future<Map<String, dynamic>> me(int id) async => {'@type': 'user', 'id': id};
+    Future<Map<String, dynamic>> me(int id) async => {
+      '@type': 'user',
+      'id': id,
+    };
 
     test('first sign-in binds without clearing existing data', () async {
       await h.addFile('a.txt');

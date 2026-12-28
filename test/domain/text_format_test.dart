@@ -13,7 +13,10 @@ void main() {
     test('pairs become tags and the rest is escaped', () {
       expect(markersToHtml('**hi**'), '<b>hi</b>');
       expect(markersToHtml('a < b **x** & c'), 'a &lt; b <b>x</b> &amp; c');
-      expect(markersToHtml('__i__ ~~s~~ ^^u^^ ||p||'), '<i>i</i> <s>s</s> <u>u</u> <tg-spoiler>p</tg-spoiler>');
+      expect(
+        markersToHtml('__i__ ~~s~~ ^^u^^ ||p||'),
+        '<i>i</i> <s>s</s> <u>u</u> <tg-spoiler>p</tg-spoiler>',
+      );
     });
 
     test('kinds nest, mono is literal', () {

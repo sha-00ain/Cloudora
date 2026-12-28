@@ -64,7 +64,10 @@ void main() {
         _m('/x/Camera/c.jpg', DateTime(2026, 11, 5, 9)),
       ];
       final s = GalleryLogic.groupByDay(items);
-      expect(s.map((e) => e.day), [DateTime(2026, 11, 7), DateTime(2026, 11, 5)]);
+      expect(s.map((e) => e.day), [
+        DateTime(2026, 11, 7),
+        DateTime(2026, 11, 5),
+      ]);
       expect(s.first.items.map((e) => e.name), ['b.jpg', 'a.jpg']);
     });
 
@@ -114,8 +117,10 @@ void main() {
     w('DCIM/Camera/.trashed-1-b.jpg');
     w('DCIM/Camera/notes.txt');
     w('DCIM/Camera/empty.jpg', '');
-    final found = await IoMediaScanner(['${root.path}/DCIM', '${root.path}/nope'])
-        .scan();
+    final found = await IoMediaScanner([
+      '${root.path}/DCIM',
+      '${root.path}/nope',
+    ]).scan();
     expect(found.map((m) => m.name).toSet(), {'a.jpg', 'v.mp4'});
     expect(found.firstWhere((m) => m.name == 'v.mp4').kind, MediaKind.video);
   });

@@ -4,7 +4,8 @@ import 'td_transport.dart';
 /// [SecurityGateway] over TDLib: `getActiveSessions`, `terminateSession`,
 /// `terminateAllOtherSessions`, `getBlockedMessageSenders`,
 /// `setMessageSenderBlockList`, `getPasswordState`, `setPassword`.
-class TdlibSecurityGateway implements SecurityGateway, AccountToolsGateway, WebsitesGateway {
+class TdlibSecurityGateway
+    implements SecurityGateway, AccountToolsGateway, WebsitesGateway {
   TdlibSecurityGateway({required TdLongRequest request}) : _request = request;
 
   final TdLongRequest _request;
@@ -22,7 +23,9 @@ class TdlibSecurityGateway implements SecurityGateway, AccountToolsGateway, Webs
     if (m.contains('PASSWORD_HASH_INVALID') || m.contains('PASSWORD_INVALID')) {
       return SecurityError.wrongPassword;
     }
-    if (m.contains('NEW_PASSWORD') || m.contains('HINT') || m.contains('EMAIL')) {
+    if (m.contains('NEW_PASSWORD') ||
+        m.contains('HINT') ||
+        m.contains('EMAIL')) {
       return SecurityError.invalidInput;
     }
     return SecurityError.unknown;
@@ -35,16 +38,18 @@ class TdlibSecurityGateway implements SecurityGateway, AccountToolsGateway, Webs
   /// Parses a TDLib `session` object.
   static DeviceSession parseSession(Map<String, dynamic> s) {
     String text(String k) => '${s[k] ?? ''}'.trim();
-    final app = [text('application_name'), text('application_version')]
-        .where((e) => e.isNotEmpty)
-        .join(' ');
-    final device = [text('device_model'), text('system_version')]
-        .where((e) => e.isNotEmpty)
-        .join(', ');
-    final place = [text('location'), text('country')]
-        .where((e) => e.isNotEmpty)
-        .toSet()
-        .join(', ');
+    final app = [
+      text('application_name'),
+      text('application_version'),
+    ].where((e) => e.isNotEmpty).join(' ');
+    final device = [
+      text('device_model'),
+      text('system_version'),
+    ].where((e) => e.isNotEmpty).join(', ');
+    final place = [
+      text('location'),
+      text('country'),
+    ].where((e) => e.isNotEmpty).toSet().join(', ');
     return DeviceSession(
       id: '${s['id']}',
       isCurrent: s['is_current'] == true,
@@ -75,7 +80,10 @@ class TdlibSecurityGateway implements SecurityGateway, AccountToolsGateway, Webs
 
   @override
   Future<void> terminateSession(String id) async {
-    await _send(<String, dynamic>{'@type': 'terminateSession', 'session_id': id});
+    await _send(<String, dynamic>{
+      '@type': 'terminateSession',
+      'session_id': id,
+    });
   }
 
   @override
@@ -90,7 +98,10 @@ class TdlibSecurityGateway implements SecurityGateway, AccountToolsGateway, Webs
       final botId = (w['bot_user_id'] as num?)?.toInt() ?? 0;
       if (botId != 0 && !bots.containsKey(botId)) {
         try {
-          final u = await _send(<String, dynamic>{'@type': 'getUser', 'user_id': botId});
+          final u = await _send(<String, dynamic>{
+            '@type': 'getUser',
+            'user_id': botId,
+          });
           bots[botId] = '${u['first_name'] ?? ''}'.trim();
         } on Object {
           bots[botId] = '';
@@ -113,7 +124,10 @@ class TdlibSecurityGateway implements SecurityGateway, AccountToolsGateway, Webs
 
   @override
   Future<void> disconnectWebsite(String id) async {
-    await _send(<String, dynamic>{'@type': 'disconnectWebsite', 'website_id': int.tryParse(id) ?? 0});
+    await _send(<String, dynamic>{
+      '@type': 'disconnectWebsite',
+      'website_id': int.tryParse(id) ?? 0,
+    });
   }
 
   @override
@@ -143,7 +157,10 @@ class TdlibSecurityGateway implements SecurityGateway, AccountToolsGateway, Webs
       if (id == null) continue;
       var name = '$id';
       try {
-        final u = await _send(<String, dynamic>{'@type': 'getUser', 'user_id': id});
+        final u = await _send(<String, dynamic>{
+          '@type': 'getUser',
+          'user_id': id,
+        });
         final n = '${u['first_name'] ?? ''} ${u['last_name'] ?? ''}'.trim();
         if (n.isNotEmpty) name = n;
       } on SecurityException {

@@ -34,38 +34,56 @@ void main() {
   setUp(() {
     h = IndexHarness();
     gw = FakeGateway();
-    svc = ShareService(files: h.files, folders: h.folders, gateway: gw, batchSize: 2);
+    svc = ShareService(
+      files: h.files,
+      folders: h.folders,
+      gateway: gw,
+      batchSize: 2,
+    );
   });
   tearDown(() => h.dispose());
 
   test('sends the chosen files to each chat, in message order', () async {
     final a = await h.addFile('a.txt', message: 30);
     final b = await h.addFile('b.txt', message: 10);
-    final out = await svc.share(fileIds: [a.id, b.id], targets: [_alice, _team]);
+    final out = await svc.share(
+      fileIds: [a.id, b.id],
+      targets: [_alice, _team],
+    );
     expect(out.files, 2);
     expect(out.deliveredTo, [_alice, _team]);
-    expect(gw.calls.map((c) => '${c.$2}->${c.$3}'), ['[10, 30]->1', '[10, 30]->2']);
+    expect(gw.calls.map((c) => '${c.$2}->${c.$3}'), [
+      '[10, 30]->1',
+      '[10, 30]->2',
+    ]);
   });
 
-  test('a folder includes every level; trashed and missing files are skipped', () async {
-    final top = await h.folders.create(name: 'top');
-    final sub = await h.folders.create(parentId: top.id, name: 'sub');
-    await h.addFile('x.txt', folderId: top.id, message: 1);
-    await h.addFile('y.txt', folderId: sub.id, message: 2);
-    final gone = await h.addFile('gone.txt', folderId: sub.id, message: 3);
-    await h.files.setState(gone.id, FileState.missing);
-    final bin = await h.addFile('bin.txt', folderId: top.id, message: 4);
-    await h.files.trash(bin.id);
-    await h.addFile('other.txt', message: 5); // outside the folder
+  test(
+    'a folder includes every level; trashed and missing files are skipped',
+    () async {
+      final top = await h.folders.create(name: 'top');
+      final sub = await h.folders.create(parentId: top.id, name: 'sub');
+      await h.addFile('x.txt', folderId: top.id, message: 1);
+      await h.addFile('y.txt', folderId: sub.id, message: 2);
+      final gone = await h.addFile('gone.txt', folderId: sub.id, message: 3);
+      await h.files.setState(gone.id, FileState.missing);
+      final bin = await h.addFile('bin.txt', folderId: top.id, message: 4);
+      await h.files.trash(bin.id);
+      await h.addFile('other.txt', message: 5); // outside the folder
 
-    final files = await svc.collect(folderIds: [top.id]);
-    expect(files.map((f) => f.name), ['x.txt', 'y.txt']);
-  });
+      final files = await svc.collect(folderIds: [top.id]);
+      expect(files.map((f) => f.name), ['x.txt', 'y.txt']);
+    },
+  );
 
   test('a file in a chosen folder and chosen directly is sent once', () async {
     final d = await h.folders.create(name: 'd');
     final f = await h.addFile('f.txt', folderId: d.id, message: 7);
-    final out = await svc.share(fileIds: [f.id], folderIds: [d.id], targets: [_alice]);
+    final out = await svc.share(
+      fileIds: [f.id],
+      folderIds: [d.id],
+      targets: [_alice],
+    );
     expect(out.files, 1);
     expect(gw.calls.single.$2, [7]);
   });

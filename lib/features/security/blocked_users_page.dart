@@ -57,7 +57,12 @@ class _BlockedUsersPageState extends State<BlockedUsersPage> {
             child: Text(l.securityBlockedFailed),
           )
         else if (users == null)
-          const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
+          const Center(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: CircularProgressIndicator(),
+            ),
+          )
         else if (users.isEmpty)
           Padding(
             padding: const EdgeInsets.all(Gaps.lg),

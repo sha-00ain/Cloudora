@@ -165,12 +165,13 @@ CREATE TABLE file_tags (
     }
     try {
       final dir = File(path).parent;
-      final old = dir
-          .listSync()
-          .whereType<File>()
-          .where((f) => RegExp(r'\.corrupt-\d+$').hasMatch(f.path))
-          .toList()
-        ..sort((a, b) => a.path.compareTo(b.path));
+      final old =
+          dir
+              .listSync()
+              .whereType<File>()
+              .where((f) => RegExp(r'\.corrupt-\d+$').hasMatch(f.path))
+              .toList()
+            ..sort((a, b) => a.path.compareTo(b.path));
       for (final f in old.take(old.length > 3 ? old.length - 3 : 0)) {
         f.deleteSync();
       }

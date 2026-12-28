@@ -78,7 +78,9 @@ void main() {
       if (_code.isNotEmpty) {
         await gateway.submitCode(_code);
         await gateway.states
-            .firstWhere((s) => s is AuthAuthorized || s is AuthWaitingForPassword)
+            .firstWhere(
+              (s) => s is AuthAuthorized || s is AuthWaitingForPassword,
+            )
             .timeout(const Duration(seconds: 30));
       }
     },

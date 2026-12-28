@@ -25,18 +25,23 @@ void main() {
   });
 
   test('text replacer rules are applied in order and bad rules dropped', () {
-    final c = SettingsController()..setReplacements(['brb=>be right back', 'nonsense', '=>x']);
+    final c = SettingsController()
+      ..setReplacements(['brb=>be right back', 'nonsense', '=>x']);
     expect(c.replacements, ['brb=>be right back']);
     expect(c.applyReplacements('ok brb'), 'ok be right back');
     c.dispose();
   });
 
   test('proxy links are read, other links are refused', () {
-    final mt = parseProxyLink('https://t.me/proxy?server=1.2.3.4&port=443&secret=abcd');
+    final mt = parseProxyLink(
+      'https://t.me/proxy?server=1.2.3.4&port=443&secret=abcd',
+    );
     expect(mt?.kind, ProxyKind.mtproto);
     expect(mt?.port, 443);
     expect(mt?.secret, 'abcd');
-    final s5 = parseProxyLink('tg://socks?server=h.example&port=1080&user=u&pass=p');
+    final s5 = parseProxyLink(
+      'tg://socks?server=h.example&port=1080&user=u&pass=p',
+    );
     expect(s5?.kind, ProxyKind.socks5);
     expect(s5?.username, 'u');
     expect(parseProxyLink('vmess://abc'), isNull);
@@ -71,7 +76,9 @@ void main() {
   test('the fake gateway serves topics and stories', () async {
     final g = FakeChatGateway()
       ..topics = [const ForumTopic(id: 3, title: 'General', general: true)]
-      ..storyChats = [const StoryChat(chatId: 9, title: 'Ann', hasUnseen: true)];
+      ..storyChats = [
+        const StoryChat(chatId: 9, title: 'Ann', hasUnseen: true),
+      ];
     expect((await g.forumTopics(1)).single.title, 'General');
     expect((await g.activeStories()).single.hasUnseen, isTrue);
   });

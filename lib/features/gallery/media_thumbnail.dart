@@ -20,14 +20,20 @@ class MediaThumbnail extends StatelessWidget {
       color: scheme.surfaceContainerHighest,
       child: Center(
         child: Icon(
-          media.kind == MediaKind.video ? Icons.movie_outlined : Icons.image_outlined,
+          media.kind == MediaKind.video
+              ? Icons.movie_outlined
+              : Icons.image_outlined,
           color: scheme.outline,
         ),
       ),
     );
     if (media.kind == MediaKind.video) {
       return FutureBuilder<String?>(
-        future: VideoThumbnailer.instance.thumbFor(media.path, media.modified, size),
+        future: VideoThumbnailer.instance.thumbFor(
+          media.path,
+          media.modified,
+          size,
+        ),
         builder: (context, snap) {
           final path = snap.data;
           if (path == null) return placeholder;
