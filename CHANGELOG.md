@@ -1,5 +1,14 @@
 # Changelog
 
+### Phase 35z11 - Rust desktop client (start)
+
+- New **`rust/`** workspace: a Windows desktop Cloudora written in Rust, aimed at a small binary and low RAM. The Flutter app is unchanged; Drive-edition work is paused.
+- `rust/core` (no third-party crates): JSON, TDLib loader (`LoadLibraryW`/`dlopen`), request/reply client, login state machine, chat-list and open-chat model (only 200 messages kept in RAM), local-time formatting. 28 unit tests.
+- `rust/app`: Slint UI with the software renderer (no GPU context). Phone/code/2FA login, chat list, conversation, send text, log out. Responsive: one pane under 720 px.
+- New manual workflow **Rust client** (`rust.yml`): fmt, clippy `-D warnings`, tests, then the Windows build that reuses the pinned `tdjson.dll`. Reports exe and zip size.
+- See `docs/RUST_CLIENT.md` for scope, verification status and what is missing.
+- **Second pass (same zip):** Telegram-Desktop-style UI (menu + search column, avatars, unread badges, header with online/last-seen/member count, day separators, bubbles, info panel, settings). Photos shown inline; files, video and voice open with the default app; send photos and files. In-chat search and chat-list search. QR-code login. Windows toast notifications. English and Bangla. Seven themes: Telegram Day and Night plus five of our own (Aurora, Ocean, Forest, Sunset, Graphite), contrast-tested. Core now has 59 unit tests.
+
 ### Phase 35z3 - Later list, part 2 (continued)
 
 - **Mini apps now run inside Cloudora** (WebView2 on Windows, system WebView on Android) with Telegram's `Telegram.WebApp` bridge: theme, main button, back button, close, links, haptics. Opened from a bot's menu button or an inline "web app" button.
@@ -121,6 +130,12 @@
 - Wired to behaviour: text size, corners, list lines, swipe gesture, send with Enter, smooth transitions. The other new switches are stored on the device only.
 - Not built: anti-recall, protected-content bypass, spoofed Premium, video/group calls, passkeys, Windows background backup (see docs).
 
+
+## 35z10
+- Cloudora Drive front page redone like Google Photos: top bar (logo + "Backup is on/off", "+", profile picture with the account popup), floating bottom bar (Photos, Collections, Drive) with a round Search button, a floating date pill with a "Photos view" menu, and the thicker fast scrollbar.
+- New pages: Backup status (switch, what is not backed up, gear for detailed settings), Photos view (layout / dates / backup marks), Collections (pinned shortcuts with Edit, folders of this device, smart collections), Search (tip, quick collections, search field at the bottom).
+- The Profile tab is gone (profile, Photos view, Backup settings and Settings are in the account popup). The Telegram part (full edition) is unchanged.
+- Test fixes: bot-button kind, story viewer timing, reply-keyboard widget leak, fullscreen test string, settings "Off" count.
 
 ## 35z5
 - Mini apps: popups (`web_app_open_popup`), per-bot cloud storage (kept in the phone's secure storage), biometrics (fingerprint/face via the OS; token kept in secure storage), accelerometer / gyroscope / device orientation (Android; Windows answers UNSUPPORTED). New dependency: `sensors_plus`.

@@ -30,9 +30,11 @@ Future<void> _pumpApp(WidgetTester tester, FakeAuthGateway gateway) async {
   await tester.pumpAndSettle();
 }
 
-/// The signed-in shell opens on the Drive tab; the profile is one tap away.
+/// The signed-in shell opens on the Drive tab; the profile is behind the picture at the top.
 Future<void> _openProfile(WidgetTester tester) async {
-  await tester.tap(find.text('Profile'));
+  await tester.tap(find.byKey(const Key('top-avatar')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const Key('sheet-profile')));
   await tester.pumpAndSettle();
 }
 
@@ -53,9 +55,7 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
   });
 
-  testWidgets('welcome screen has branding, disclosure and a connect action', (
-    tester,
-  ) async {
+  testWidgets('welcome screen has branding, disclosure and a connect action', (tester) async {
     _surface(tester);
     await _pumpApp(tester, FakeAuthGateway());
     expect(find.text('Cloudora Drive'), findsWidgets);
@@ -66,9 +66,7 @@ void main() {
     expect(find.textContaining('GB'), findsNothing);
   });
 
-  testWidgets('full flow: phone, code, two-step password, home, sign out', (
-    tester,
-  ) async {
+  testWidgets('full flow: phone, code, two-step password, home, sign out', (tester) async {
     _surface(tester);
     final gateway = FakeAuthGateway();
     gateway.onSuccess = (call, arg) {
@@ -121,6 +119,8 @@ void main() {
     expect(find.text('Test User'), findsOneWidget);
     expect(find.text('@testuser'), findsOneWidget);
     expect(find.text('online'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Drive'));
     await tester.pumpAndSettle();
     expect(find.text('Planned'), findsOneWidget);
@@ -139,9 +139,7 @@ void main() {
     );
   });
 
-  testWidgets('offline sign-out explains the remaining remote session', (
-    tester,
-  ) async {
+  testWidgets('offline sign-out explains the remaining remote session', (tester) async {
     _surface(tester);
     final gateway = FakeAuthGateway(initial: const AuthAuthorized(_account))
       ..logoutResult = LogoutResult.localDeletedRemoteUnconfirmed;
@@ -158,9 +156,7 @@ void main() {
     expect(find.textContaining('may still be listed'), findsOneWidget);
   });
 
-  testWidgets('wrong code shows a friendly message and stays on the step', (
-    tester,
-  ) async {
+  testWidgets('wrong code shows a friendly message and stays on the step', (tester) async {
     _surface(tester);
     final gateway = FakeAuthGateway(initial: _codeState)
       ..failNext = const AuthFailure(AuthFailureKind.invalidCode);
@@ -170,10 +166,7 @@ void main() {
     await tester.tap(find.text('Verify'));
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('That code is not correct. Check it and try again.'),
-      findsOneWidget,
-    );
+    expect(find.text('That code is not correct. Check it and try again.'), findsOneWidget);
     expect(find.text('Enter the login code'), findsOneWidget);
   });
 
@@ -193,24 +186,16 @@ void main() {
   testWidgets('flood wait message includes the delay', (tester) async {
     _surface(tester);
     final gateway = FakeAuthGateway(initial: _codeState)
-      ..failNext = const AuthFailure(
-        AuthFailureKind.floodWait,
-        retryAfterSeconds: 45,
-      );
+      ..failNext = const AuthFailure(AuthFailureKind.floodWait, retryAfterSeconds: 45);
     await _pumpApp(tester, gateway);
 
     await tester.enterText(find.byType(TextField), '12345');
     await tester.tap(find.text('Verify'));
     await tester.pumpAndSettle();
-    expect(
-      find.text('Too many attempts. Try again in 45 seconds.'),
-      findsOneWidget,
-    );
+    expect(find.text('Too many attempts. Try again in 45 seconds.'), findsOneWidget);
   });
 
-  testWidgets('"use a different number" cancels the pending login', (
-    tester,
-  ) async {
+  testWidgets('"use a different number" cancels the pending login', (tester) async {
     _surface(tester);
     final gateway = FakeAuthGateway(initial: _codeState);
     gateway.onSuccess = (call, _) {
@@ -229,23 +214,18 @@ void main() {
       tester,
       FakeAuthGateway(initial: const AuthWaitingForPassword()),
     );
-    expect(
-      tester.widget<TextField>(find.byType(TextField)).obscureText,
-      isTrue,
-    );
+    expect(tester.widget<TextField>(find.byType(TextField)).obscureText, isTrue);
     await tester.tap(find.byTooltip('Show password'));
     await tester.pump();
-    expect(
-      tester.widget<TextField>(find.byType(TextField)).obscureText,
-      isFalse,
-    );
+    expect(tester.widget<TextField>(find.byType(TextField)).obscureText, isFalse);
   });
 
-  testWidgets('missing API credentials are explained, not hidden', (
-    tester,
-  ) async {
+  testWidgets('missing API credentials are explained, not hidden', (tester) async {
     _surface(tester);
-    await _pumpApp(tester, FakeAuthGateway(initial: const AuthNotConfigured()));
+    await _pumpApp(
+      tester,
+      FakeAuthGateway(initial: const AuthNotConfigured()),
+    );
     expect(find.text('Telegram API credentials are missing'), findsOneWidget);
   });
 
@@ -257,10 +237,7 @@ void main() {
       ),
     );
     await _pumpApp(tester, gateway);
-    expect(
-      find.text('The Telegram engine could not be loaded on this device.'),
-      findsOneWidget,
-    );
+    expect(find.text('The Telegram engine could not be loaded on this device.'), findsOneWidget);
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(gateway.calls.where((c) => c == 'initialize'), hasLength(2));
@@ -293,9 +270,7 @@ void main() {
     expect(find.text('Waiting for network'), findsOneWidget);
   });
 
-  testWidgets('wide windows use a navigation rail, narrow ones a bottom bar', (
-    tester,
-  ) async {
+  testWidgets('wide windows use a navigation rail, narrow ones a bottom bar', (tester) async {
     final gateway = FakeAuthGateway(initial: const AuthAuthorized(_account));
 
     _surface(tester, width: 1200, height: 800);
@@ -338,9 +313,7 @@ void main() {
     expect(gateway.calls, contains('cancel'));
   });
 
-  testWidgets('e-mail step validates the address and submits it', (
-    tester,
-  ) async {
+  testWidgets('e-mail step validates the address and submits it', (tester) async {
     _surface(tester);
     final gateway = FakeAuthGateway(initial: const AuthWaitingForEmail());
     await _pumpApp(tester, gateway);
@@ -374,9 +347,7 @@ void main() {
 
   testWidgets('sign-up step needs a first name and registers', (tester) async {
     _surface(tester);
-    final gateway = FakeAuthGateway(
-      initial: const AuthWaitingForRegistration(),
-    );
+    final gateway = FakeAuthGateway(initial: const AuthWaitingForRegistration());
     await _pumpApp(tester, gateway);
     expect(find.text('Create your account'), findsWidgets);
     await tester.tap(find.text('Create account'));

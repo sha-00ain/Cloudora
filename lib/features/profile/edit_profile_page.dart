@@ -134,9 +134,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                   child: Text(
                     _error!,
                     key: const Key('profile-error'),
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
+                    style: TextStyle(color: Theme.of(context).colorScheme.error),
                   ),
                 ),
             ],

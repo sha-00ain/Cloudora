@@ -1,0 +1,8 @@
+[package]
+name = "cloudora-core"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Dependency-free core of the Cloudora Rust client: JSON, TDLib loader, session state."
+
+[dependencies]

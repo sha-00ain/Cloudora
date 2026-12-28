@@ -17,8 +17,7 @@ class ConnectivityNetworkWatcher implements NetworkWatcher {
   final Connectivity _connectivity;
 
   static bool isUnmetered(List<ConnectivityResult> r) =>
-      r.contains(ConnectivityResult.wifi) ||
-      r.contains(ConnectivityResult.ethernet);
+      r.contains(ConnectivityResult.wifi) || r.contains(ConnectivityResult.ethernet);
 
   @override
   Future<bool> onUnmetered() async {
@@ -30,6 +29,5 @@ class ConnectivityNetworkWatcher implements NetworkWatcher {
   }
 
   @override
-  Stream<bool> get changes =>
-      _connectivity.onConnectivityChanged.map(isUnmetered);
+  Stream<bool> get changes => _connectivity.onConnectivityChanged.map(isUnmetered);
 }

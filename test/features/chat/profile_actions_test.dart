@@ -28,9 +28,7 @@ void main() {
     testWidgets('add to contacts asks for a name and saves it', (tester) async {
       tall(tester);
       final g = FakeChatGateway()..contactValue = profile();
-      await tester.pumpWidget(
-        host(ContactInfoPage(gateway: g, chat: summary(1, userId: 5))),
-      );
+      await tester.pumpWidget(host(ContactInfoPage(gateway: g, chat: summary(1, userId: 5))));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('contact-add')));
       await tester.pumpAndSettle();
@@ -44,9 +42,7 @@ void main() {
     testWidgets('delete contact asks first', (tester) async {
       tall(tester);
       final g = FakeChatGateway()..contactValue = profile(isContact: true);
-      await tester.pumpWidget(
-        host(ContactInfoPage(gateway: g, chat: summary(1, userId: 5))),
-      );
+      await tester.pumpWidget(host(ContactInfoPage(gateway: g, chat: summary(1, userId: 5))));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('contact-remove')));
       await tester.pumpAndSettle();
@@ -59,9 +55,7 @@ void main() {
     testWidgets('delete chat asks first and then deletes', (tester) async {
       tall(tester);
       final g = FakeChatGateway()..contactValue = profile();
-      await tester.pumpWidget(
-        host(ContactInfoPage(gateway: g, chat: summary(1, userId: 5))),
-      );
+      await tester.pumpWidget(host(ContactInfoPage(gateway: g, chat: summary(1, userId: 5))));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('contact-delete-chat')));
       await tester.pumpAndSettle();
@@ -78,9 +72,7 @@ void main() {
     testWidgets('mute offers durations', (tester) async {
       tall(tester);
       final g = FakeChatGateway()..contactValue = profile();
-      await tester.pumpWidget(
-        host(ContactInfoPage(gateway: g, chat: summary(1, userId: 5))),
-      );
+      await tester.pumpWidget(host(ContactInfoPage(gateway: g, chat: summary(1, userId: 5))));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('contact-mute')));
       await tester.pumpAndSettle();
@@ -128,38 +120,18 @@ void main() {
     test('links, mentions, mail and phones', () {
       const text = 'see example.com @ann mail a@b.c +880 17';
       expect(
-        entityTarget(
-          const TextEntity(kind: EntityKind.url, offset: 4, length: 11),
-          text,
-        ),
+        entityTarget(const TextEntity(kind: EntityKind.url, offset: 4, length: 11), text),
         Uri.parse('https://example.com'),
       );
       expect(
-        entityTarget(
-          const TextEntity(kind: EntityKind.mention, offset: 16, length: 4),
-          text,
-        ),
+        entityTarget(const TextEntity(kind: EntityKind.mention, offset: 16, length: 4), text),
         Uri.parse('https://t.me/ann'),
       );
       expect(
-        entityTarget(
-          const TextEntity(
-            kind: EntityKind.textUrl,
-            offset: 0,
-            length: 3,
-            url: 'https://x.org',
-          ),
-          text,
-        ),
+        entityTarget(const TextEntity(kind: EntityKind.textUrl, offset: 0, length: 3, url: 'https://x.org'), text),
         Uri.parse('https://x.org'),
       );
-      expect(
-        entityTarget(
-          const TextEntity(kind: EntityKind.bold, offset: 0, length: 3),
-          text,
-        ),
-        isNull,
-      );
+      expect(entityTarget(const TextEntity(kind: EntityKind.bold, offset: 0, length: 3), text), isNull);
     });
   });
 }

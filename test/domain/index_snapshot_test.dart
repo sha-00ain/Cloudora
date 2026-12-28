@@ -54,112 +54,97 @@ void main() {
     expect(decoded.encode(), original.encode());
   });
 
-  test(
-    'disaster recovery: fresh index + reconcile + import restores layout',
-    () async {
-      await arrange();
-      final text = (await service.export()).encode();
+  test('disaster recovery: fresh index + reconcile + import restores layout', () async {
+    await arrange();
+    final text = (await service.export()).encode();
 
-      final fresh = IndexHarness();
-      addTearDown(fresh.dispose);
-      // Reinstall: Telegram still has the files; they are first indexed flat.
-      for (final m in [1, 2, 3]) {
-        await fresh.addFile('file$m.bin', message: m);
-      }
-      final report = await IndexSnapshotService(
-        folders: fresh.folders,
-        files: fresh.files,
-      ).import(IndexSnapshot.decode(text));
+    final fresh = IndexHarness();
+    addTearDown(fresh.dispose);
+    // Reinstall: Telegram still has the files; they are first indexed flat.
+    for (final m in [1, 2, 3]) {
+      await fresh.addFile('file$m.bin', message: m);
+    }
+    final report = await IndexSnapshotService(
+      folders: fresh.folders,
+      files: fresh.files,
+    ).import(IndexSnapshot.decode(text));
 
-      expect(report.filesPlaced, 3);
-      expect(report.filesUnmatched, 0);
-      final plan = (await fresh.files.byRemote(
-        const RemoteKey(IndexHarness.chatId, 1),
-      ))!;
-      expect(plan.name, 'plan.pdf');
-      expect(await fresh.folders.pathOf(plan.folderId!), ['Work', '2026']);
-      final old = (await fresh.files.byRemote(
-        const RemoteKey(IndexHarness.chatId, 3),
-      ))!;
-      expect(old.isTrashed, isTrue);
-      expect((await fresh.folders.all()).map((f) => f.name), contains('Empty'));
-    },
-  );
+    expect(report.filesPlaced, 3);
+    expect(report.filesUnmatched, 0);
+    final plan = (await fresh.files.byRemote(
+      const RemoteKey(IndexHarness.chatId, 1),
+    ))!;
+    expect(plan.name, 'plan.pdf');
+    expect(await fresh.folders.pathOf(plan.folderId!), ['Work', '2026']);
+    final old = (await fresh.files.byRemote(
+      const RemoteKey(IndexHarness.chatId, 3),
+    ))!;
+    expect(old.isTrashed, isTrue);
+    expect((await fresh.folders.all()).map((f) => f.name), contains('Empty'));
+  });
 
-  test(
-    'entries without a matching record are reported, not invented',
-    () async {
-      await arrange();
-      final fresh = IndexHarness();
-      addTearDown(fresh.dispose);
-      final report = await IndexSnapshotService(
-        folders: fresh.folders,
-        files: fresh.files,
-      ).import(await service.export());
-      expect(report.filesUnmatched, 3);
-      expect(await fresh.files.all(), isEmpty);
-    },
-  );
+  test('entries without a matching record are reported, not invented', () async {
+    await arrange();
+    final fresh = IndexHarness();
+    addTearDown(fresh.dispose);
+    final report = await IndexSnapshotService(
+      folders: fresh.folders,
+      files: fresh.files,
+    ).import(await service.export());
+    expect(report.filesUnmatched, 3);
+    expect(await fresh.files.all(), isEmpty);
+  });
 
-  test(
-    'import never needs a remote object: a clashing name is renamed',
-    () async {
-      final d = await h.folders.create(name: 'd');
-      await h.addFile('same.txt', folderId: d.id, message: 1);
-      final other = await h.addFile('other.txt', message: 2);
-      final snapshot = IndexSnapshot(
-        createdAt: DateTime.utc(2026),
-        folders: const ['/d'],
-        files: const [
-          SnapshotFile(
-            chatId: IndexHarness.chatId,
-            messageId: 2,
-            folderPath: '/d',
-            name: 'same.txt',
-            trashed: false,
-          ),
-        ],
-      );
-      final report = await service.import(snapshot);
-      expect(report.nameConflicts, 1);
-      final moved = (await h.files.get(other.id))!;
-      expect(moved.folderId, d.id);
-      expect(moved.name, 'same (2).txt');
-      expect(
-        (await h.files.list(d.id)).map((f) => f.name),
-        contains('same.txt'),
-      );
-    },
-  );
+  test('import never needs a remote object: a clashing name is renamed', () async {
+    final d = await h.folders.create(name: 'd');
+    await h.addFile('same.txt', folderId: d.id, message: 1);
+    final other = await h.addFile('other.txt', message: 2);
+    final snapshot = IndexSnapshot(
+      createdAt: DateTime.utc(2026),
+      folders: const ['/d'],
+      files: const [
+        SnapshotFile(
+          chatId: IndexHarness.chatId,
+          messageId: 2,
+          folderPath: '/d',
+          name: 'same.txt',
+          trashed: false,
+        ),
+      ],
+    );
+    final report = await service.import(snapshot);
+    expect(report.nameConflicts, 1);
+    final moved = (await h.files.get(other.id))!;
+    expect(moved.folderId, d.id);
+    expect(moved.name, 'same (2).txt');
+    expect((await h.files.list(d.id)).map((f) => f.name), contains('same.txt'));
+  });
 
-  test(
-    'moving into a folder where the name is taken keeps both files',
-    () async {
-      final a = await h.addFile('a.txt', message: 1);
-      final b = await h.addFile('b.txt', message: 2);
-      final d = await h.folders.create(name: 'd');
-      final dFile = await h.addFile('b.txt', folderId: d.id, message: 3);
-      final snapshot = IndexSnapshot(
-        createdAt: DateTime.utc(2026),
-        folders: const ['/d'],
-        files: const [
-          SnapshotFile(
-            chatId: IndexHarness.chatId,
-            messageId: 1,
-            folderPath: '/d',
-            name: 'b.txt',
-            trashed: false,
-          ),
-        ],
-      );
-      await service.import(snapshot);
-      final movedA = (await h.files.get(a.id))!;
-      expect(movedA.folderId, d.id);
-      expect(movedA.name, 'b (2).txt');
-      expect((await h.files.get(b.id))!.name, 'b.txt');
-      expect((await h.files.get(dFile.id))!.name, 'b.txt');
-    },
-  );
+  test('moving into a folder where the name is taken keeps both files', () async {
+    final a = await h.addFile('a.txt', message: 1);
+    final b = await h.addFile('b.txt', message: 2);
+    final d = await h.folders.create(name: 'd');
+    final dFile = await h.addFile('b.txt', folderId: d.id, message: 3);
+    final snapshot = IndexSnapshot(
+      createdAt: DateTime.utc(2026),
+      folders: const ['/d'],
+      files: const [
+        SnapshotFile(
+          chatId: IndexHarness.chatId,
+          messageId: 1,
+          folderPath: '/d',
+          name: 'b.txt',
+          trashed: false,
+        ),
+      ],
+    );
+    await service.import(snapshot);
+    final movedA = (await h.files.get(a.id))!;
+    expect(movedA.folderId, d.id);
+    expect(movedA.name, 'b (2).txt');
+    expect((await h.files.get(b.id))!.name, 'b.txt');
+    expect((await h.files.get(dFile.id))!.name, 'b.txt');
+  });
 
   SnapshotFile entry(int message, String path, String name) => SnapshotFile(
     chatId: IndexHarness.chatId,
@@ -175,17 +160,14 @@ void main() {
     files: files,
   );
 
-  test(
-    'rename-then-move when the old name is taken at the destination',
-    () async {
-      final d = await h.folders.create(name: 'd');
-      await h.addFile('x.txt', folderId: d.id, message: 2);
-      final a = await h.addFile('x.txt', message: 1);
-      await service.import(snapshotOf([entry(1, '/d', 'y.txt')]));
-      final after = (await h.files.get(a.id))!;
-      expect((after.folderId, after.name), (d.id, 'y.txt'));
-    },
-  );
+  test('rename-then-move when the old name is taken at the destination', () async {
+    final d = await h.folders.create(name: 'd');
+    await h.addFile('x.txt', folderId: d.id, message: 2);
+    final a = await h.addFile('x.txt', message: 1);
+    await service.import(snapshotOf([entry(1, '/d', 'y.txt')]));
+    final after = (await h.files.get(a.id))!;
+    expect((after.folderId, after.name), (d.id, 'y.txt'));
+  });
 
   test('parks under a temporary name when both folders clash', () async {
     final d = await h.folders.create(name: 'd');
@@ -219,14 +201,8 @@ void main() {
       'no version': {...good}..remove('version'),
       'bad date': {...good, 'created_at': 'nope'},
       'folders not list': {...good, 'folders': 'x'},
-      'relative folder': {
-        ...good,
-        'folders': ['Docs'],
-      },
-      'file not map': {
-        ...good,
-        'files': [1],
-      },
+      'relative folder': {...good, 'folders': ['Docs']},
+      'file not map': {...good, 'files': [1]},
       'bad file path': {
         ...good,
         'files': [

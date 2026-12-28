@@ -41,10 +41,7 @@ class BackupPage extends StatelessWidget {
                       onChanged: (v) {
                         settings.setPref('backup.background', v);
                         unawaited(
-                          BackgroundKeeper.androidService(
-                            v && r.config.enabled,
-                            'Cloudora backup',
-                          ),
+                          BackgroundKeeper.androidService(v && r.config.enabled, 'Cloudora backup'),
                         );
                       },
                     );
@@ -60,16 +57,14 @@ class BackupPage extends StatelessWidget {
                         title: Text(l.backupTray),
                         subtitle: Text(l.backupTrayNote),
                         value: DesktopBackground.instance.tray,
-                        onChanged: (v) =>
-                            unawaited(DesktopBackground.instance.setTray(v)),
+                        onChanged: (v) => unawaited(DesktopBackground.instance.setTray(v)),
                       ),
                       SwitchListTile(
                         key: const Key('backup-startup'),
                         title: Text(l.backupStartup),
                         subtitle: Text(l.backupStartupNote),
                         value: DesktopBackground.instance.startup,
-                        onChanged: (v) =>
-                            unawaited(DesktopBackground.instance.setStartup(v)),
+                        onChanged: (v) => unawaited(DesktopBackground.instance.setStartup(v)),
                       ),
                     ],
                   ),
@@ -92,10 +87,7 @@ class BackupPage extends StatelessWidget {
                 title: Text(l.backupWindowTitle),
                 subtitle: Text(
                   r.config.hasWindow
-                      ? l.backupWindowValue(
-                          r.config.windowStartHour!,
-                          r.config.windowEndHour!,
-                        )
+                      ? l.backupWindowValue(r.config.windowStartHour!, r.config.windowEndHour!)
                       : l.backupWindowAnytime,
                 ),
                 trailing: r.config.hasWindow
@@ -109,19 +101,13 @@ class BackupPage extends StatelessWidget {
                   final from = await showTimePicker(
                     context: context,
                     helpText: l.backupWindowFrom,
-                    initialTime: TimeOfDay(
-                      hour: r.config.windowStartHour ?? 1,
-                      minute: 0,
-                    ),
+                    initialTime: TimeOfDay(hour: r.config.windowStartHour ?? 1, minute: 0),
                   );
                   if (from == null || !context.mounted) return;
                   final to = await showTimePicker(
                     context: context,
                     helpText: l.backupWindowTo,
-                    initialTime: TimeOfDay(
-                      hour: r.config.windowEndHour ?? 6,
-                      minute: 0,
-                    ),
+                    initialTime: TimeOfDay(hour: r.config.windowEndHour ?? 6, minute: 0),
                   );
                   if (to == null) return;
                   await r.setWindow(from.hour, to.hour);

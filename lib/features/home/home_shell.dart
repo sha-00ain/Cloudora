@@ -18,6 +18,7 @@ import '../gallery/gallery_tab.dart';
 import '../privacy/safety_pages.dart';
 import '../settings/settings_page.dart';
 import 'account_page.dart';
+import 'photos_shell.dart';
 
 enum _Tab { gallery, chats, contacts, drive, profile, settings }
 
@@ -132,9 +133,7 @@ class _HomeShellState extends State<HomeShell> {
               gateway: chat,
               onUnread: (n) {
                 setState(() => _unread = n);
-                unawaited(
-                  AppScope.maybeOf(context)?.accounts?.rememberUnread(n),
-                );
+                unawaited(AppScope.maybeOf(context)?.accounts?.rememberUnread(n));
               },
             ),
           ),
@@ -192,6 +191,8 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    // Cloudora Drive has its own Google-Photos-style front page.
+    if (!AppEdition.current.hasChat) return const PhotosShell();
     final l = AppLocalizations.of(context);
     final tabs = _tabs;
     final index = _index.clamp(0, tabs.length - 1);

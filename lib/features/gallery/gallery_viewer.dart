@@ -58,9 +58,7 @@ class _GalleryViewerState extends State<GalleryViewer> {
             children: [
               Text(m.name, style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: Gaps.sm),
-              Text(
-                '${l.galleryDate}: ${m.modified.toLocal()}'.split('.').first,
-              ),
+              Text('${l.galleryDate}: ${m.modified.toLocal()}'.split('.').first),
               Text('${l.gallerySize}: ${formatBytes(m.size)}'),
               Text('${l.galleryFolder}: ${m.folder}'),
               Text('${l.galleryPath}: ${m.path}'),
@@ -96,9 +94,7 @@ class _GalleryViewerState extends State<GalleryViewer> {
               IconButton(
                 key: const Key('viewer-backup'),
                 tooltip: backedUp ? l.galleryBackedUp : l.galleryBackUpSelected,
-                icon: Icon(
-                  backedUp ? Icons.cloud_done : Icons.cloud_upload_outlined,
-                ),
+                icon: Icon(backedUp ? Icons.cloud_done : Icons.cloud_upload_outlined),
                 onPressed: backedUp ? null : () => widget.onBackUp(m),
               ),
               IconButton(

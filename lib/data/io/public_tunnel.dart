@@ -37,11 +37,7 @@ class BoreTunnel implements PublicTunnel {
   Future<String?> start(int localPort) async {
     try {
       // ignore: close_sinks
-      final socket = await Socket.connect(
-        host,
-        controlPort,
-        timeout: const Duration(seconds: 12),
-      );
+      final socket = await Socket.connect(host, controlPort, timeout: const Duration(seconds: 12));
       socket.setOption(SocketOption.tcpNoDelay, true);
       _control = socket;
       socket.add(utf8.encode('{"Hello":0}\u0000'));
@@ -69,10 +65,7 @@ class BoreTunnel implements PublicTunnel {
         },
         cancelOnError: true,
       );
-      final remote = await ready.future.timeout(
-        const Duration(seconds: 12),
-        onTimeout: () => null,
-      );
+      final remote = await ready.future.timeout(const Duration(seconds: 12), onTimeout: () => null);
       if (remote == null) {
         await stop();
         return null;
@@ -104,28 +97,12 @@ class BoreTunnel implements PublicTunnel {
     Socket? remote;
     Socket? local;
     try {
-      remote = await Socket.connect(
-        host,
-        controlPort,
-        timeout: const Duration(seconds: 10),
-      );
+      remote = await Socket.connect(host, controlPort, timeout: const Duration(seconds: 10));
       local = await Socket.connect(InternetAddress.loopbackIPv4, localPort);
-      _open
-        ..add(remote)
-        ..add(local);
+      _open..add(remote)..add(local);
       remote.add(utf8.encode('{"Accept":"$id"}\u0000'));
-      unawaited(
-        remote
-            .addStream(local)
-            .whenComplete(() => remote?.destroy())
-            .catchError((Object _) {}),
-      );
-      unawaited(
-        local
-            .addStream(remote)
-            .whenComplete(() => local?.destroy())
-            .catchError((Object _) {}),
-      );
+      unawaited(remote.addStream(local).whenComplete(() => remote?.destroy()).catchError((Object _) {}));
+      unawaited(local.addStream(remote).whenComplete(() => local?.destroy()).catchError((Object _) {}));
     } on Object {
       remote?.destroy();
       local?.destroy();
@@ -158,20 +135,14 @@ class CloudflaredTunnel implements PublicTunnel {
   Stream<void> get dropped => _dropped.stream;
 
   Future<String?> _binary() async {
-    final dir = Directory(
-      p.join((await getApplicationSupportDirectory()).path, 'tools'),
-    );
+    final dir = Directory(p.join((await getApplicationSupportDirectory()).path, 'tools'));
     await dir.create(recursive: true);
     final file = File(p.join(dir.path, 'cloudflared.exe'));
     if (await file.exists() && await file.length() > 1000000) return file.path;
-    final client = HttpClient()
-      ..connectionTimeout = const Duration(seconds: 15);
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
     try {
-      final req = await client.getUrl(
-        Uri.parse(
-          'https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe',
-        ),
-      );
+      final req = await client.getUrl(Uri.parse(
+          'https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe'));
       final res = await req.close();
       if (res.statusCode != 200) return null;
       final tmp = File('${file.path}.part');
@@ -207,16 +178,11 @@ class CloudflaredTunnel implements PublicTunnel {
 
       proc.stderr.listen(scan, onError: (Object _) {});
       proc.stdout.listen(scan, onError: (Object _) {});
-      unawaited(
-        proc.exitCode.then((_) {
-          if (!found.isCompleted) found.complete(null);
-          if (!_stopped) _dropped.add(null);
-        }),
-      );
-      final url = await found.future.timeout(
-        const Duration(seconds: 45),
-        onTimeout: () => null,
-      );
+      unawaited(proc.exitCode.then((_) {
+        if (!found.isCompleted) found.complete(null);
+        if (!_stopped) _dropped.add(null);
+      }));
+      final url = await found.future.timeout(const Duration(seconds: 45), onTimeout: () => null);
       if (url == null) await stop();
       return url;
     } on Object {

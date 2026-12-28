@@ -1,0 +1,750 @@
+import { ListView } from "std-widgets.slint";
+import { Theme, T } from "theme.slint";
+import { ChatRow, MsgRow, ThemeRow, IconBtn, PathIcon, MenuIcon, Field, Btn, Toggle, Avatar, ChatItem, Bubble, ThemeChip } from "widgets.slint";
+
+export { Theme, T, ChatRow, MsgRow, ThemeRow }
+
+component MessageList inherits Rectangle {
+    in property <[MsgRow]> messages;
+    in property <bool> group-chat;
+    in property <int> scroll-tick;
+    callback open-media(string);
+    changed scroll-tick => {
+        list.viewport-y = min(0px, list.visible-height - list.viewport-height);
+    }
+    list := ListView {
+        for m in root.messages: Bubble {
+            row: m;
+            show-sender: root.group-chat;
+            open-media(id) => { root.open-media(id); }
+        }
+    }
+}
+
+// Full-width message: used for login steps.
+component AuthCard inherits Rectangle {
+    in property <string> heading;
+    in property <string> sub;
+    in property <string> placeholder;
+    in property <string> button;
+    in property <string> alt-label;
+    in property <bool> secret: false;
+    in property <string> notice;
+    callback submit(string);
+    callback alt();
+    VerticalLayout {
+        alignment: center;
+        padding: 24px;
+        spacing: 14px;
+        HorizontalLayout {
+            alignment: center;
+            Avatar {
+                size: 96px;
+                letter: "C";
+            }
+        }
+        Text {
+            text: root.heading;
+            font-size: 26px;
+            font-weight: 700;
+            horizontal-alignment: center;
+            color: Theme.text;
+        }
+        Text {
+            text: root.sub;
+            font-size: 14px;
+            wrap: word-wrap;
+            horizontal-alignment: center;
+            color: Theme.subtle;
+        }
+        HorizontalLayout {
+            alignment: center;
+            field := Field {
+                min-width: 240px;
+                max-width: 340px;
+                horizontal-stretch: 1;
+                placeholder: root.placeholder;
+                secret: root.secret;
+                accepted(t) => { root.submit(t); }
+            }
+        }
+        HorizontalLayout {
+            alignment: center;
+            Btn {
+                label: root.button;
+                max-width: 340px;
+                horizontal-stretch: 1;
+                clicked => { root.submit(field.text); }
+            }
+        }
+        if root.alt-label != "": HorizontalLayout {
+            alignment: center;
+            Btn {
+                flat: true;
+                label: root.alt-label;
+                clicked => { root.alt(); }
+            }
+        }
+        Text {
+            text: root.notice;
+            font-size: 13px;
+            wrap: word-wrap;
+            horizontal-alignment: center;
+            color: Theme.danger;
+        }
+    }
+}
+
+export component MainWindow inherits Window {
+    title: "Cloudora";
+    min-width: 340px;
+    min-height: 440px;
+    preferred-width: 1000px;
+    preferred-height: 680px;
+    background: Theme.bg;
+
+    // 0 starting, 1 phone, 2 code, 3 password, 4 chats, 5 fatal error, 6 QR
+    in property <int> screen: 0;
+    in property <string> sub-text;
+    in property <string> notice;
+    in property <image> qr-image;
+    in property <int> qr-px: 232;
+    in property <[ChatRow]> chats;
+    in property <[MsgRow]> messages;
+    in property <[ThemeRow]> themes;
+    in property <string> open-title;
+    in property <string> open-subtitle;
+    in property <string> open-initial;
+    in property <image> open-avatar;
+    in property <bool> open-has-avatar;
+    in property <string> open-id;
+    in property <bool> group-chat;
+    in property <bool> private-chat;
+    in-out property <bool> chat-open: false;
+    in property <int> scroll-tick;
+    in property <string> toast;
+    // Info panel
+    in property <string> info-username;
+    in property <string> info-phone;
+    in property <string> info-desc;
+    // Settings
+    in-out property <bool> settings-open: false;
+    in-out property <bool> info-open: false;
+    in-out property <bool> chat-search-open: false;
+    in-out property <bool> notifications-on: true;
+    in-out property <bool> enter-to-send: true;
+    in-out property <string> lang: "en";
+
+    callback submit-phone(string);
+    callback submit-code(string);
+    callback submit-password(string);
+    callback request-qr();
+    callback request-phone();
+    callback open-chat(string);
+    callback close-chat();
+    callback send(string);
+    callback attach-photo();
+    callback attach-file();
+    callback open-media(string);
+    callback search-chats(string);
+    callback search-chat(string);
+    callback call();
+    callback log-out();
+    callback set-theme(string);
+    callback set-lang(string);
+    callback set-notifications(bool);
+    callback set-enter-to-send(bool);
+    callback dismiss-toast();
+
+    property <bool> wide: root.width >= 760px;
+    property <length> list-width: 340px;
+
+    if root.screen == 0: Text {
+        width: root.width;
+        height: root.height;
+        text: T.starting;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        color: Theme.subtle;
+    }
+    if root.screen == 1: AuthCard {
+        width: root.width;
+        height: root.height;
+        heading: T.phone-title;
+        sub: T.phone-sub;
+        placeholder: "+8801700000000";
+        button: T.next;
+        alt-label: T.use-qr;
+        notice: root.notice;
+        submit(t) => { root.submit-phone(t); }
+        alt => { root.request-qr(); }
+    }
+    if root.screen == 2: AuthCard {
+        width: root.width;
+        height: root.height;
+        heading: T.code-title;
+        sub: root.sub-text;
+        placeholder: T.code-hint;
+        button: T.sign-in;
+        notice: root.notice;
+        submit(t) => { root.submit-code(t); }
+    }
+    if root.screen == 3: AuthCard {
+        width: root.width;
+        height: root.height;
+        heading: T.password-title;
+        sub: root.sub-text;
+        placeholder: T.password-hint;
+        secret: true;
+        button: T.sign-in;
+        notice: root.notice;
+        submit(t) => { root.submit-password(t); }
+    }
+    if root.screen == 5: Text {
+        width: root.width;
+        height: root.height;
+        text: root.notice;
+        wrap: word-wrap;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        color: Theme.danger;
+    }
+    if root.screen == 6: VerticalLayout {
+        width: root.width;
+        height: root.height;
+        alignment: center;
+        spacing: 14px;
+        padding: 24px;
+        Text {
+            text: T.qr-title;
+            font-size: 26px;
+            font-weight: 700;
+            horizontal-alignment: center;
+            color: Theme.text;
+        }
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 248px;
+                height: 248px;
+                border-radius: 12px;
+                background: #ffffff;
+                Image {
+                    source: root.qr-image;
+                    width: root.qr-px * 1px;
+                    height: root.qr-px * 1px;
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    image-rendering: pixelated;
+                }
+            }
+        }
+        Text {
+            text: T.qr-sub;
+            font-size: 14px;
+            wrap: word-wrap;
+            horizontal-alignment: center;
+            color: Theme.subtle;
+        }
+        HorizontalLayout {
+            alignment: center;
+            Btn {
+                flat: true;
+                label: T.use-phone;
+                clicked => { root.request-phone(); }
+            }
+        }
+        Text {
+            text: root.notice;
+            font-size: 13px;
+            horizontal-alignment: center;
+            color: Theme.danger;
+        }
+    }
+
+    if root.screen == 4: HorizontalLayout {
+        spacing: 0px;
+        // ---- left column: menu, search, chat list ---------------------------------
+        if root.wide || !root.chat-open: Rectangle {
+            width: root.wide ? root.list-width : root.width;
+            background: Theme.bg;
+            VerticalLayout {
+                HorizontalLayout {
+                    height: 56px;
+                    padding-left: 8px;
+                    padding-right: 12px;
+                    padding-top: 8px;
+                    padding-bottom: 8px;
+                    spacing: 8px;
+                    IconBtn {
+                        clicked => { menu.show(); }
+                        MenuIcon { }
+                    }
+                    Field {
+                        height: 40px;
+                        pill: true;
+                        placeholder: T.search;
+                        horizontal-stretch: 1;
+                        edited(t) => { root.search-chats(t); }
+                    }
+                }
+                Rectangle {
+                    vertical-stretch: 1;
+                    ListView {
+                        for row in root.chats: ChatItem {
+                            row: row;
+                            selected: root.wide && row.id == root.open-id;
+                            clicked => { root.open-chat(row.id); }
+                        }
+                    }
+                    if root.chats.length == 0: Text {
+                        text: T.no-chats;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        color: Theme.subtle;
+                    }
+                }
+            }
+            menu := PopupWindow {
+                x: 8px;
+                y: 52px;
+                width: 220px;
+                height: 104px;
+                Rectangle {
+                    background: Theme.bg;
+                    border-radius: 10px;
+                    border-width: 1px;
+                    border-color: Theme.divider;
+                    VerticalLayout {
+                        padding: 6px;
+                        Rectangle {
+                            height: 44px;
+                            border-radius: 8px;
+                            background: t1.has-hover ? Theme.hover : transparent;
+                            Text {
+                                x: 12px;
+                                text: T.settings;
+                                font-size: 15px;
+                                vertical-alignment: center;
+                                color: Theme.text;
+                            }
+                            t1 := TouchArea {
+                                clicked => { root.settings-open = true; }
+                            }
+                        }
+                        Rectangle {
+                            height: 44px;
+                            border-radius: 8px;
+                            background: t2.has-hover ? Theme.hover : transparent;
+                            Text {
+                                x: 12px;
+                                text: T.log-out;
+                                font-size: 15px;
+                                vertical-alignment: center;
+                                color: Theme.danger;
+                            }
+                            t2 := TouchArea {
+                                clicked => { root.log-out(); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if root.wide: Rectangle {
+            width: 1px;
+            background: Theme.divider;
+        }
+
+        // ---- conversation -----------------------------------------------------------
+        if root.wide || root.chat-open: Rectangle {
+            horizontal-stretch: 1;
+            background: Theme.chat-bg;
+            VerticalLayout {
+                if root.chat-open: Rectangle {
+                    height: 56px;
+                    background: Theme.header-bg;
+                    HorizontalLayout {
+                        padding-left: 8px;
+                        padding-right: 8px;
+                        padding-top: 8px;
+                        padding-bottom: 8px;
+                        spacing: 10px;
+                        if !root.wide: IconBtn {
+                            clicked => { root.close-chat(); }
+                            PathIcon {
+                                x: 8px;
+                                y: 8px;
+                                commands: "M19 12 L5 12 M11 6 L5 12 L11 18";
+                            }
+                        }
+                        Avatar {
+                            size: 40px;
+                            letter: root.open-initial;
+                            img: root.open-avatar;
+                            has-img: root.open-has-avatar;
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            horizontal-stretch: 1;
+                            Text {
+                                text: root.open-title;
+                                font-size: 16px;
+                                font-weight: 600;
+                                overflow: elide;
+                                color: Theme.text;
+                            }
+                            Text {
+                                text: root.open-subtitle;
+                                font-size: 13px;
+                                overflow: elide;
+                                color: Theme.subtle;
+                            }
+                        }
+                        if root.private-chat: IconBtn {
+                            clicked => { root.call(); }
+                            PathIcon {
+                                x: 8px;
+                                y: 8px;
+                                commands: "M6 3 L10 3 L12 8 L9.5 9.5 C10.5 12 12 13.5 14.5 14.5 L16 12 L21 14 L21 18 C21 19.5 19.5 21 18 21 C10 20.5 3.5 14 3 6 C3 4.5 4.5 3 6 3 Z";
+                            }
+                        }
+                        IconBtn {
+                            clicked => {
+                                root.chat-search-open = !root.chat-search-open;
+                                if (!root.chat-search-open) {
+                                    root.search-chat("");
+                                }
+                            }
+                            PathIcon {
+                                x: 8px;
+                                y: 8px;
+                                commands: "M10.5 3 A7.5 7.5 0 1 0 10.5 18 A7.5 7.5 0 1 0 10.5 3 Z M16 16 L21 21";
+                            }
+                        }
+                        IconBtn {
+                            clicked => { root.info-open = !root.info-open; }
+                            PathIcon {
+                                x: 8px;
+                                y: 8px;
+                                commands: "M12 3 A9 9 0 1 0 12 21 A9 9 0 1 0 12 3 Z M12 11 L12 17 M12 7.5 L12 7.6";
+                            }
+                        }
+                    }
+                }
+                if root.chat-open && root.chat-search-open: Rectangle {
+                    height: 52px;
+                    background: Theme.header-bg;
+                    Field {
+                        x: 12px;
+                        y: 6px;
+                        width: parent.width - 24px;
+                        height: 40px;
+                        pill: true;
+                        placeholder: T.search-in-chat;
+                        edited(t) => { root.search-chat(t); }
+                    }
+                }
+                Rectangle {
+                    vertical-stretch: 1;
+                    MessageList {
+                        visible: root.chat-open;
+                        messages: root.messages;
+                        group-chat: root.group-chat;
+                        scroll-tick: root.scroll-tick;
+                        open-media(id) => { root.open-media(id); }
+                    }
+                    if !root.chat-open: Rectangle {
+                        width: sel-text.preferred-width + 28px;
+                        height: 30px;
+                        border-radius: 15px;
+                        background: Theme.bubble-in.with-alpha(0.85);
+                        sel-text := Text {
+                            text: T.select-chat;
+                            font-size: 13px;
+                            font-weight: 600;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            color: Theme.bubble-in-text;
+                        }
+                    }
+                }
+                if root.chat-open: Rectangle {
+                    height: 60px;
+                    background: Theme.header-bg;
+                    HorizontalLayout {
+                        padding: 10px;
+                        spacing: 8px;
+                        IconBtn {
+                            size: 40px;
+                            clicked => { attach.show(); }
+                            PathIcon {
+                                x: 8px;
+                                y: 8px;
+                                commands: "M20 11 L12 19 C9.5 21.5 5.5 17.5 8 15 L15.5 7.5 C17 6 19 8 17.5 9.5 L10.5 16.5";
+                            }
+                        }
+                        composer := Field {
+                            horizontal-stretch: 1;
+                            pill: true;
+                            placeholder: T.message;
+                            accepted(t) => {
+                                if (root.enter-to-send) {
+                                    root.send(t);
+                                    composer.clear();
+                                }
+                            }
+                        }
+                        IconBtn {
+                            size: 40px;
+                            background: Theme.accent;
+                            clicked => {
+                                root.send(composer.text);
+                                composer.clear();
+                            }
+                            PathIcon {
+                                x: 8px;
+                                y: 8px;
+                                tint: Theme.accent-text;
+                                commands: "M3 11 L21 3 L13 21 L11 13 Z";
+                            }
+                        }
+                    }
+                    attach := PopupWindow {
+                        x: 8px;
+                        y: -112px;
+                        width: 200px;
+                        height: 104px;
+                        Rectangle {
+                            background: Theme.bg;
+                            border-radius: 10px;
+                            border-width: 1px;
+                            border-color: Theme.divider;
+                            VerticalLayout {
+                                padding: 6px;
+                                Rectangle {
+                                    height: 44px;
+                                    border-radius: 8px;
+                                    background: a1.has-hover ? Theme.hover : transparent;
+                                    Text {
+                                        x: 12px;
+                                        text: T.attach-photo;
+                                        font-size: 15px;
+                                        vertical-alignment: center;
+                                        color: Theme.text;
+                                    }
+                                    a1 := TouchArea {
+                                        clicked => { root.attach-photo(); }
+                                    }
+                                }
+                                Rectangle {
+                                    height: 44px;
+                                    border-radius: 8px;
+                                    background: a2.has-hover ? Theme.hover : transparent;
+                                    Text {
+                                        x: 12px;
+                                        text: T.attach-file;
+                                        font-size: 15px;
+                                        vertical-alignment: center;
+                                        color: Theme.text;
+                                    }
+                                    a2 := TouchArea {
+                                        clicked => { root.attach-file(); }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ---- info panel (wide windows only) ------------------------------------------------
+        if root.wide && root.info-open && root.chat-open: Rectangle {
+            width: 300px;
+            background: Theme.bg;
+            VerticalLayout {
+                padding: 16px;
+                spacing: 10px;
+                HorizontalLayout {
+                    Text {
+                        text: T.info;
+                        font-size: 16px;
+                        font-weight: 600;
+                        horizontal-stretch: 1;
+                        color: Theme.text;
+                    }
+                    IconBtn {
+                        size: 32px;
+                        clicked => { root.info-open = false; }
+                        PathIcon {
+                            x: 4px;
+                            y: 4px;
+                            commands: "M6 6 L18 18 M18 6 L6 18";
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    alignment: center;
+                    Avatar {
+                        size: 96px;
+                        letter: root.open-initial;
+                        img: root.open-avatar;
+                        has-img: root.open-has-avatar;
+                    }
+                }
+                Text {
+                    text: root.open-title;
+                    font-size: 18px;
+                    font-weight: 700;
+                    wrap: word-wrap;
+                    horizontal-alignment: center;
+                    color: Theme.text;
+                }
+                Text {
+                    text: root.open-subtitle;
+                    font-size: 13px;
+                    horizontal-alignment: center;
+                    color: Theme.subtle;
+                }
+                if root.info-username != "": VerticalLayout {
+                    Text { text: root.info-username; font-size: 14px; color: Theme.accent; }
+                    Text { text: T.username; font-size: 12px; color: Theme.subtle; }
+                }
+                if root.info-phone != "": VerticalLayout {
+                    Text { text: root.info-phone; font-size: 14px; color: Theme.text; }
+                    Text { text: T.phone; font-size: 12px; color: Theme.subtle; }
+                }
+                if root.info-desc != "": VerticalLayout {
+                    Text { text: root.info-desc; font-size: 14px; wrap: word-wrap; color: Theme.text; }
+                    Text { text: root.private-chat ? T.bio : T.description; font-size: 12px; color: Theme.subtle; }
+                }
+                Rectangle { vertical-stretch: 1; }
+            }
+        }
+    }
+
+    // ---- settings overlay -----------------------------------------------------------------------
+    if root.settings-open: Rectangle {
+        width: root.width;
+        height: root.height;
+        background: #00000080;
+        TouchArea {
+            clicked => { root.settings-open = false; }
+        }
+        Rectangle {
+            width: min(400px, root.width - 24px);
+            height: min(620px, root.height - 24px);
+            border-radius: 14px;
+            background: Theme.bg;
+            TouchArea { }
+            VerticalLayout {
+                padding: 16px;
+                spacing: 8px;
+                HorizontalLayout {
+                    Text {
+                        text: T.settings;
+                        font-size: 18px;
+                        font-weight: 700;
+                        horizontal-stretch: 1;
+                        color: Theme.text;
+                    }
+                    IconBtn {
+                        size: 32px;
+                        clicked => { root.settings-open = false; }
+                        PathIcon {
+                            x: 4px;
+                            y: 4px;
+                            commands: "M6 6 L18 18 M18 6 L6 18";
+                        }
+                    }
+                }
+                Text { text: T.theme; font-size: 13px; font-weight: 600; color: Theme.accent; }
+                ListView {
+                    vertical-stretch: 1;
+                    for th in root.themes: ThemeChip {
+                        row: th;
+                        clicked => { root.set-theme(th.id); }
+                    }
+                }
+                Text { text: T.language; font-size: 13px; font-weight: 600; color: Theme.accent; }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Btn {
+                        label: "English";
+                        flat: root.lang != "en";
+                        clicked => { root.set-lang("en"); }
+                    }
+                    Btn {
+                        label: "বাংলা";
+                        flat: root.lang != "bn";
+                        clicked => { root.set-lang("bn"); }
+                    }
+                }
+                HorizontalLayout {
+                    height: 36px;
+                    Text {
+                        text: T.notifications;
+                        font-size: 15px;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        color: Theme.text;
+                    }
+                    Rectangle {
+                        width: 40px;
+                        Toggle {
+                            y: 7px;
+                            on: root.notifications-on;
+                            toggled(v) => { root.set-notifications(v); }
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    height: 36px;
+                    Text {
+                        text: T.enter-to-send;
+                        font-size: 15px;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        color: Theme.text;
+                    }
+                    Rectangle {
+                        width: 40px;
+                        Toggle {
+                            y: 7px;
+                            on: root.enter-to-send;
+                            toggled(v) => { root.set-enter-to-send(v); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ---- toast ----------------------------------------------------------------------------------------
+    if root.toast != "": Rectangle {
+        y: root.height - 90px;
+        x: (root.width - self.width) / 2;
+        width: min(460px, root.width - 24px);
+        height: 48px;
+        border-radius: 12px;
+        background: Theme.text.with-alpha(0.9);
+        Text {
+            x: 14px;
+            width: parent.width - 28px;
+            text: root.toast;
+            font-size: 13px;
+            wrap: word-wrap;
+            vertical-alignment: center;
+            color: Theme.bg;
+        }
+        TouchArea {
+            clicked => { root.dismiss-toast(); }
+        }
+        Timer {
+            interval: 4s;
+            running: root.toast != "";
+            triggered => { root.dismiss-toast(); }
+        }
+    }
+}

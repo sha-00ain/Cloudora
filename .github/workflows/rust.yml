@@ -1,0 +1,101 @@
+name: Rust client
+
+# Manual only (Actions -> Rust client -> Run workflow), like the other builds.
+on:
+  workflow_dispatch:
+    inputs:
+      embed_credentials:
+        description: >-
+          Embed the APP_API_ID / APP_API_HASH repository secrets so sign-in
+          works. ONLY use in a PRIVATE repository.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: Core (fmt, clippy, tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Toolchain
+        run: rustup toolchain install stable --profile minimal -c rustfmt -c clippy
+      - name: Format
+        working-directory: rust
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        working-directory: rust
+        run: cargo clippy -p cloudora-core --all-targets -- -D warnings
+      - name: Tests
+        working-directory: rust
+        run: cargo test -p cloudora-core
+
+  windows:
+    name: Windows x64 build
+    needs: core
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Cache native TDLib build
+        id: native-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: native/out/windows-x64
+          key: tdlib-windows-${{ hashFiles('native/pins.env', 'scripts/native/build_tdlib_windows.ps1') }}
+
+      - name: Build TDLib (tdjson.dll)
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: ./scripts/native/build_tdlib_windows.ps1
+
+      - name: Toolchain
+        shell: pwsh
+        run: rustup toolchain install stable --profile minimal
+
+      - name: Check the app crate
+        working-directory: rust/app
+        shell: pwsh
+        run: cargo check --release
+
+      - name: Build release
+        working-directory: rust/app
+        shell: bash
+        env:
+          EMBED: ${{ inputs.embed_credentials }}
+          TG_ID: ${{ secrets.APP_API_ID }}
+          TG_HASH: ${{ secrets.APP_API_HASH }}
+        run: |
+          set -euo pipefail
+          if [ "$EMBED" = "true" ]; then
+            [ -n "$TG_ID" ] && [ -n "$TG_HASH" ] || { echo "::error::APP_API_ID / APP_API_HASH secrets are not set."; exit 1; }
+            export CLOUDORA_API_ID="$TG_ID" CLOUDORA_API_HASH="$TG_HASH"
+          fi
+          cargo build --release
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $out = 'dist/Cloudora-rust-windows-x64'
+          New-Item -ItemType Directory -Force $out | Out-Null
+          Copy-Item rust/app/target/release/cloudora.exe $out
+          Copy-Item native/out/windows-x64/*.dll $out
+          Copy-Item LICENSE, NOTICE $out
+          Compress-Archive -Path "$out/*" -DestinationPath dist/Cloudora-rust-windows-x64.zip
+          $exe = (Get-Item "$out/cloudora.exe").Length / 1MB
+          $zip = (Get-Item dist/Cloudora-rust-windows-x64.zip).Length / 1MB
+          "cloudora.exe: {0:N1} MB, zip (with TDLib): {1:N1} MB" -f $exe, $zip | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: cloudora-rust-windows-x64
+          path: dist/Cloudora-rust-windows-x64.zip
+          if-no-files-found: error

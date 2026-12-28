@@ -3,30 +3,10 @@ enum FileCategory { image, video, audio, document, archive, other }
 
 const Map<FileCategory, List<String>> categoryExtensions = {
   FileCategory.image: [
-    'jpg',
-    'jpeg',
-    'png',
-    'gif',
-    'webp',
-    'bmp',
-    'heic',
-    'heif',
-    'svg',
-    'tif',
-    'tiff', //
+    'jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'heic', 'heif', 'svg', 'tif', 'tiff', //
   ],
   FileCategory.video: ['mp4', 'mkv', 'mov', 'avi', 'webm', 'm4v', 'wmv', '3gp'],
-  FileCategory.audio: [
-    'mp3',
-    'wav',
-    'flac',
-    'ogg',
-    'oga',
-    'opus',
-    'm4a',
-    'aac',
-    'wma',
-  ],
+  FileCategory.audio: ['mp3', 'wav', 'flac', 'ogg', 'oga', 'opus', 'm4a', 'aac', 'wma'],
   FileCategory.document: [
     'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'odp', //
     'txt', 'md', 'rtf', 'csv', 'epub', 'json', 'xml', 'html', 'log', //

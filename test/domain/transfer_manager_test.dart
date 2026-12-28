@@ -84,36 +84,30 @@ void main() {
       expect(file.folderId, isNull);
     });
 
-    test(
-      'goes into the chosen folder and records the folder in the caption',
-      () async {
-        final d = await h.folders.ensurePath(['Work', '2026']);
-        fs.files['/in/a.pdf'] = 10;
-        final t = await manager.enqueueUpload('/in/a.pdf', folderId: d);
-        await backend.waitForUploads(1);
-        expect(decodeCaption(backend.uploadRequests.single.caption), [
-          'Work',
-          '2026',
-        ]);
-        backend.uploads.single.succeed(_sent(11, name: 'a.pdf'));
-        await reach(t.id, TransferState.succeeded);
-        expect((await h.files.list(d)).single.name, 'a.pdf');
-      },
-    );
+    test('goes into the chosen folder and records the folder in the caption', () async {
+      final d = await h.folders.ensurePath(['Work', '2026']);
+      fs.files['/in/a.pdf'] = 10;
+      final t = await manager.enqueueUpload('/in/a.pdf', folderId: d);
+      await backend.waitForUploads(1);
+      expect(
+        decodeCaption(backend.uploadRequests.single.caption),
+        ['Work', '2026'],
+      );
+      backend.uploads.single.succeed(_sent(11, name: 'a.pdf'));
+      await reach(t.id, TransferState.succeeded);
+      expect((await h.files.list(d)).single.name, 'a.pdf');
+    });
 
-    test(
-      'name clash in the folder gets a suffix; nothing is overwritten',
-      () async {
-        await h.addFile('a.bin', message: 1);
-        fs.files['/in/a.bin'] = 10;
-        final t = await manager.enqueueUpload('/in/a.bin');
-        await backend.waitForUploads(1);
-        backend.uploads.single.succeed(_sent(2));
-        await reach(t.id, TransferState.succeeded);
-        final names = (await h.files.list(null)).map((f) => f.name).toList();
-        expect(names, ['a (2).bin', 'a.bin']);
-      },
-    );
+    test('name clash in the folder gets a suffix; nothing is overwritten', () async {
+      await h.addFile('a.bin', message: 1);
+      fs.files['/in/a.bin'] = 10;
+      final t = await manager.enqueueUpload('/in/a.bin');
+      await backend.waitForUploads(1);
+      backend.uploads.single.succeed(_sent(2));
+      await reach(t.id, TransferState.succeeded);
+      final names = (await h.files.list(null)).map((f) => f.name).toList();
+      expect(names, ['a (2).bin', 'a.bin']);
+    });
 
     test('a message already indexed is reused, not duplicated', () async {
       fs.files['/in/a.bin'] = 10;
@@ -241,52 +235,43 @@ void main() {
   });
 
   group('Wi-Fi only', () {
-    test(
-      'queued transfers wait without Wi-Fi and start when it returns',
-      () async {
-        final watcher = _FakeWatcher(unmetered: false);
-        final guard = WifiGuard(manager: manager, watcher: watcher);
-        await guard.setEnabled(true);
-        expect(guard.waiting, isTrue);
-        fs.files['/in/a.bin'] = 10;
-        final t = await manager.enqueueUpload('/in/a.bin');
-        await Future<void>.delayed(const Duration(milliseconds: 40));
-        expect(backend.uploads, isEmpty);
-        expect((await state(t.id)).state, TransferState.queued);
-        watcher.set(true);
-        await backend.waitForUploads(1);
-        backend.uploads[0].succeed(_sent(1, name: 'a.bin'));
-        await reach(t.id, TransferState.succeeded);
-        await guard.dispose();
-      },
-    );
+    test('queued transfers wait without Wi-Fi and start when it returns', () async {
+      final watcher = _FakeWatcher(unmetered: false);
+      final guard = WifiGuard(manager: manager, watcher: watcher);
+      await guard.setEnabled(true);
+      expect(guard.waiting, isTrue);
+      fs.files['/in/a.bin'] = 10;
+      final t = await manager.enqueueUpload('/in/a.bin');
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+      expect(backend.uploads, isEmpty);
+      expect((await state(t.id)).state, TransferState.queued);
+      watcher.set(true);
+      await backend.waitForUploads(1);
+      backend.uploads[0].succeed(_sent(1, name: 'a.bin'));
+      await reach(t.id, TransferState.succeeded);
+      await guard.dispose();
+    });
 
-    test(
-      'losing Wi-Fi holds new transfers; switching the option off releases them',
-      () async {
-        final watcher = _FakeWatcher(unmetered: true);
-        final guard = WifiGuard(manager: manager, watcher: watcher);
-        await guard.setEnabled(true);
-        expect(guard.waiting, isFalse);
-        watcher.set(false);
-        await Future<void>.delayed(Duration.zero);
-        expect(manager.networkHold, isTrue);
-        fs.files['/in/a.bin'] = 10;
-        await manager.enqueueUpload('/in/a.bin');
-        await Future<void>.delayed(const Duration(milliseconds: 40));
-        expect(backend.uploads, isEmpty);
-        await guard.setEnabled(false);
-        expect(manager.networkHold, isFalse);
-        await backend.waitForUploads(1);
-        await guard.dispose();
-      },
-    );
+    test('losing Wi-Fi holds new transfers; switching the option off releases them', () async {
+      final watcher = _FakeWatcher(unmetered: true);
+      final guard = WifiGuard(manager: manager, watcher: watcher);
+      await guard.setEnabled(true);
+      expect(guard.waiting, isFalse);
+      watcher.set(false);
+      await Future<void>.delayed(Duration.zero);
+      expect(manager.networkHold, isTrue);
+      fs.files['/in/a.bin'] = 10;
+      await manager.enqueueUpload('/in/a.bin');
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+      expect(backend.uploads, isEmpty);
+      await guard.setEnabled(false);
+      expect(manager.networkHold, isFalse);
+      await backend.waitForUploads(1);
+      await guard.dispose();
+    });
 
     test('with the option off, mobile data does not hold anything', () async {
-      final guard = WifiGuard(
-        manager: manager,
-        watcher: _FakeWatcher(unmetered: false),
-      );
+      final guard = WifiGuard(manager: manager, watcher: _FakeWatcher(unmetered: false));
       expect(guard.waiting, isFalse);
       fs.files['/in/a.bin'] = 10;
       await manager.enqueueUpload('/in/a.bin');
@@ -458,21 +443,18 @@ void main() {
       expect(f.failureMessage, 'StateError'); // only the type is stored
     });
 
-    test(
-      'source deleted before the upload starts is a local-file failure',
-      () async {
-        manager = build(maxConcurrent: 1);
-        fs.files['/in/a.bin'] = 1;
-        fs.files['/in/b.bin'] = 1;
-        await manager.enqueueUpload('/in/a.bin');
-        final b = await manager.enqueueUpload('/in/b.bin');
-        await backend.waitForUploads(1);
-        fs.files.remove('/in/b.bin');
-        backend.uploads[0].succeed(_sent(1));
-        await reach(b.id, TransferState.failed);
-        expect((await state(b.id)).failureKind, TransferFailureKind.localFile);
-      },
-    );
+    test('source deleted before the upload starts is a local-file failure', () async {
+      manager = build(maxConcurrent: 1);
+      fs.files['/in/a.bin'] = 1;
+      fs.files['/in/b.bin'] = 1;
+      await manager.enqueueUpload('/in/a.bin');
+      final b = await manager.enqueueUpload('/in/b.bin');
+      await backend.waitForUploads(1);
+      fs.files.remove('/in/b.bin');
+      backend.uploads[0].succeed(_sent(1));
+      await reach(b.id, TransferState.failed);
+      expect((await state(b.id)).failureKind, TransferFailureKind.localFile);
+    });
 
     test('retry of a succeeded transfer is ignored', () async {
       fs.files['/in/a.bin'] = 1;
@@ -487,65 +469,57 @@ void main() {
   });
 
   group('restart recovery', () {
-    test(
-      'active transfers become interrupted and are retried only on request',
-      () async {
-        fs.files['/in/a.bin'] = 1;
-        fs.files['/in/b.bin'] = 1;
-        final a = await manager.enqueueUpload('/in/a.bin');
-        await manager.enqueueUpload('/in/b.bin');
-        await backend.waitForUploads(2);
-        await reach(a.id, TransferState.running);
+    test('active transfers become interrupted and are retried only on request', () async {
+      fs.files['/in/a.bin'] = 1;
+      fs.files['/in/b.bin'] = 1;
+      final a = await manager.enqueueUpload('/in/a.bin');
+      await manager.enqueueUpload('/in/b.bin');
+      await backend.waitForUploads(2);
+      await reach(a.id, TransferState.running);
 
-        // "Restart": a new manager over the same database and a new backend.
-        await manager.dispose();
-        backend = FakeTransferBackend();
-        manager = build();
-        final changed = await manager.recover();
-        expect(changed, 2);
-        for (final t in await repo.all()) {
-          expect(t.state, TransferState.interrupted);
-        }
-        await Future<void>.delayed(const Duration(milliseconds: 40));
-        expect(backend.uploads, isEmpty, reason: 'no silent re-upload');
+      // "Restart": a new manager over the same database and a new backend.
+      await manager.dispose();
+      backend = FakeTransferBackend();
+      manager = build();
+      final changed = await manager.recover();
+      expect(changed, 2);
+      for (final t in await repo.all()) {
+        expect(t.state, TransferState.interrupted);
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+      expect(backend.uploads, isEmpty, reason: 'no silent re-upload');
 
-        await manager.retry(a.id);
-        await backend.waitForUploads(1);
-        backend.uploads.single.succeed(_sent(3));
-        await reach(a.id, TransferState.succeeded);
-      },
-    );
+      await manager.retry(a.id);
+      await backend.waitForUploads(1);
+      backend.uploads.single.succeed(_sent(3));
+      await reach(a.id, TransferState.succeeded);
+    });
   });
 
   group('downloads', () {
-    Future<FileRecord> remoteFileRecord({
-      String name = 'doc.pdf',
-      int size = 40,
-    }) => h.addFile(name, message: 500, size: size);
+    Future<FileRecord> remoteFileRecord({String name = 'doc.pdf', int size = 40}) =>
+        h.addFile(name, message: 500, size: size);
 
-    test(
-      'copies from the cache via a .part file, then releases the cache',
-      () async {
-        final f = await remoteFileRecord();
-        final t = await manager.enqueueDownload(f.id, directory: '/out');
-        await backend.waitForDownloads(1);
-        expect(backend.downloadKeys.single, f.remote);
+    test('copies from the cache via a .part file, then releases the cache', () async {
+      final f = await remoteFileRecord();
+      final t = await manager.enqueueDownload(f.id, directory: '/out');
+      await backend.waitForDownloads(1);
+      expect(backend.downloadKeys.single, f.remote);
 
-        fs.files['/cache/doc'] = 40;
-        backend.downloads.single.emit(20, 40);
-        await eventually(() async => (await state(t.id)).doneBytes == 20);
-        backend.downloads.single.succeed('/cache/doc');
-        await reach(t.id, TransferState.succeeded);
+      fs.files['/cache/doc'] = 40;
+      backend.downloads.single.emit(20, 40);
+      await eventually(() async => (await state(t.id)).doneBytes == 20);
+      backend.downloads.single.succeed('/cache/doc');
+      await reach(t.id, TransferState.succeeded);
 
-        final dest = p.join('/out', 'doc.pdf');
-        expect(fs.copies.single, ('/cache/doc', '$dest.part'));
-        expect(fs.files.containsKey(dest), isTrue);
-        expect(fs.files.containsKey('$dest.part'), isFalse);
-        expect(backend.released, [f.remote]);
-        expect((await state(t.id)).localPath, dest);
-        expect((await state(t.id)).doneBytes, 40);
-      },
-    );
+      final dest = p.join('/out', 'doc.pdf');
+      expect(fs.copies.single, ('/cache/doc', '$dest.part'));
+      expect(fs.files.containsKey(dest), isTrue);
+      expect(fs.files.containsKey('$dest.part'), isFalse);
+      expect(backend.released, [f.remote]);
+      expect((await state(t.id)).localPath, dest);
+      expect((await state(t.id)).doneBytes, 40);
+    });
 
     test('never overwrites an existing file', () async {
       final f = await remoteFileRecord();
@@ -569,24 +543,17 @@ void main() {
       await reach(t.id, TransferState.succeeded);
     });
 
-    test(
-      'disk full: the partial file is removed and the transfer fails',
-      () async {
-        final f = await remoteFileRecord();
-        final t = await manager.enqueueDownload(f.id, directory: '/out');
-        await backend.waitForDownloads(1);
-        fs.failCopy = true;
-        backend.downloads.single.succeed('/cache/doc');
-        await reach(t.id, TransferState.failed);
-        expect((await state(t.id)).failureKind, TransferFailureKind.storage);
-        expect(fs.deleted, [p.join('/out', 'doc.pdf.part')]);
-        expect(
-          backend.released,
-          isEmpty,
-          reason: 'keep the cache for the retry',
-        );
-      },
-    );
+    test('disk full: the partial file is removed and the transfer fails', () async {
+      final f = await remoteFileRecord();
+      final t = await manager.enqueueDownload(f.id, directory: '/out');
+      await backend.waitForDownloads(1);
+      fs.failCopy = true;
+      backend.downloads.single.succeed('/cache/doc');
+      await reach(t.id, TransferState.failed);
+      expect((await state(t.id)).failureKind, TransferFailureKind.storage);
+      expect(fs.deleted, [p.join('/out', 'doc.pdf.part')]);
+      expect(backend.released, isEmpty, reason: 'keep the cache for the retry');
+    });
 
     test('message gone from Telegram -> remote-missing failure', () async {
       final f = await remoteFileRecord();
@@ -596,10 +563,7 @@ void main() {
         const TransferFailure(TransferFailureKind.remoteMissing, 'gone'),
       );
       await reach(t.id, TransferState.failed);
-      expect(
-        (await state(t.id)).failureKind,
-        TransferFailureKind.remoteMissing,
-      );
+      expect((await state(t.id)).failureKind, TransferFailureKind.remoteMissing);
       expect(fs.copies, isEmpty);
     });
 

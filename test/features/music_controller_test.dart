@@ -27,29 +27,25 @@ void main() {
     await fx.dispose();
   });
 
-  MusicController make() =>
-      MusicController(tracks: tracks, open: c.openPreview);
+  MusicController make() => MusicController(tracks: tracks, open: c.openPreview);
 
-  test(
-    'start opens the first track; next opens the second and releases the first',
-    () async {
-      final m = make();
-      final started = m.start();
-      await fx.backend.waitForDownloads(1);
-      fx.backend.downloads[0].succeed('/cache/one.mp3');
-      await started;
-      expect(m.source, '/cache/one.mp3');
-      expect(m.current.name, 'one.mp3');
+  test('start opens the first track; next opens the second and releases the first', () async {
+    final m = make();
+    final started = m.start();
+    await fx.backend.waitForDownloads(1);
+    fx.backend.downloads[0].succeed('/cache/one.mp3');
+    await started;
+    expect(m.source, '/cache/one.mp3');
+    expect(m.current.name, 'one.mp3');
 
-      final moved = m.next();
-      await fx.backend.waitForDownloads(2);
-      fx.backend.downloads[1].succeed('/cache/two.mp3');
-      await moved;
-      expect(m.source, '/cache/two.mp3');
-      expect(fx.backend.released.map((k) => k.messageId), contains(1));
-      m.dispose();
-    },
-  );
+    final moved = m.next();
+    await fx.backend.waitForDownloads(2);
+    fx.backend.downloads[1].succeed('/cache/two.mp3');
+    await moved;
+    expect(m.source, '/cache/two.mp3');
+    expect(fx.backend.released.map((k) => k.messageId), contains(1));
+    m.dispose();
+  });
 
   test('a finished track moves on; the last one just stops', () async {
     final m = make();
@@ -80,24 +76,21 @@ void main() {
     m.dispose();
   });
 
-  test(
-    'skipping while loading drops the stale track and releases it',
-    () async {
-      final m = make();
-      final s = m.start();
-      await fx.backend.waitForDownloads(1);
-      final skipped = m.next();
-      await fx.backend.waitForDownloads(2);
-      // The first load finishes late.
-      fx.backend.downloads[0].succeed('/cache/one.mp3');
-      fx.backend.downloads[1].succeed('/cache/two.mp3');
-      await s;
-      await skipped;
-      expect(m.source, '/cache/two.mp3');
-      expect(fx.backend.released.map((k) => k.messageId), contains(1));
-      m.dispose();
-    },
-  );
+  test('skipping while loading drops the stale track and releases it', () async {
+    final m = make();
+    final s = m.start();
+    await fx.backend.waitForDownloads(1);
+    final skipped = m.next();
+    await fx.backend.waitForDownloads(2);
+    // The first load finishes late.
+    fx.backend.downloads[0].succeed('/cache/one.mp3');
+    fx.backend.downloads[1].succeed('/cache/two.mp3');
+    await s;
+    await skipped;
+    expect(m.source, '/cache/two.mp3');
+    expect(fx.backend.released.map((k) => k.messageId), contains(1));
+    m.dispose();
+  });
 
   test('shuffle and repeat toggles reach the queue', () async {
     final m = make();

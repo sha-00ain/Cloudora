@@ -10,9 +10,7 @@ Future<String> loadAppVersion() async {
   try {
     final info = await PackageInfo.fromPlatform();
     if (info.version.isEmpty) return AppConfig.appVersion;
-    return info.buildNumber.isEmpty
-        ? info.version
-        : '${info.version}+${info.buildNumber}';
+    return info.buildNumber.isEmpty ? info.version : '${info.version}+${info.buildNumber}';
   } on Object {
     return AppConfig.appVersion;
   }

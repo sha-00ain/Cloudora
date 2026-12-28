@@ -1,0 +1,444 @@
+import { Theme } from "theme.slint";
+
+export struct ChatRow {
+    id: string,
+    title: string,
+    preview: string,
+    time: string,
+    unread: string,
+    muted: bool,
+    initial: string,
+    avatar: image,
+    has-avatar: bool,
+}
+
+// kind: 0 text, 1 photo, 2 video, 3 file, 4 voice, 5 sticker, 9 day separator
+export struct MsgRow {
+    kind: int,
+    text: string,
+    time: string,
+    sender: string,
+    outgoing: bool,
+    pending: bool,
+    img: image,
+    has-img: bool,
+    aspect: float,
+    fname: string,
+    fsize: string,
+    fid: string,
+}
+
+export struct ThemeRow {
+    id: string,
+    name: string,
+    c1: color,
+    c2: color,
+    selected: bool,
+}
+
+// ---- icons (drawn as paths, no image assets) --------------------------------
+
+export component IconBtn inherits Rectangle {
+    in property <length> size: 40px;
+    callback clicked;
+    width: root.size;
+    height: root.size;
+    border-radius: root.size / 2;
+    background: touch.has-hover ? Theme.hover : transparent;
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+    @children
+}
+
+export component PathIcon inherits Path {
+    in property <color> tint: Theme.subtle;
+    width: 24px;
+    height: 24px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    stroke: root.tint;
+    stroke-width: 2px;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+}
+
+export component MenuIcon inherits Rectangle {
+    width: 24px;
+    height: 24px;
+    for off in [5, 11, 17]: Rectangle {
+        x: 3px;
+        y: off * 1px;
+        width: 18px;
+        height: 2px;
+        border-radius: 1px;
+        background: Theme.subtle;
+    }
+}
+
+// ---- inputs ----------------------------------------------------------------
+
+export component Field inherits Rectangle {
+    in-out property <string> text <=> input.text;
+    in property <string> placeholder;
+    in property <bool> secret: false;
+    in property <bool> pill: false;
+    callback edited(string);
+    callback accepted(string);
+    public function clear() {
+        input.text = "";
+    }
+    public function focus-field() {
+        input.focus();
+    }
+    min-height: 40px;
+    border-radius: root.pill ? 20px : 10px;
+    background: Theme.input-bg;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.accent : Theme.divider;
+    Text {
+        x: 14px;
+        width: parent.width - 28px;
+        text: root.placeholder;
+        color: Theme.subtle;
+        font-size: 14px;
+        vertical-alignment: center;
+        visible: input.text == "";
+    }
+    input := TextInput {
+        x: 14px;
+        width: parent.width - 28px;
+        height: 22px;
+        y: (parent.height - self.height) / 2;
+        color: Theme.text;
+        font-size: 14px;
+        input-type: root.secret ? InputType.password : InputType.text;
+        single-line: true;
+        edited => { root.edited(self.text); }
+        accepted => { root.accepted(self.text); }
+    }
+}
+
+export component Btn inherits Rectangle {
+    in property <string> label;
+    in property <bool> flat: false;
+    in property <bool> danger: false;
+    callback clicked;
+    min-height: 40px;
+    min-width: 96px;
+    border-radius: 10px;
+    background: root.flat ? (touch.has-hover ? Theme.hover : transparent) : (touch.has-hover ? Theme.accent.darker(0.1) : Theme.accent);
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+    Text {
+        text: root.label;
+        font-size: 14px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        color: root.danger ? Theme.danger : (root.flat ? Theme.accent : Theme.accent-text);
+    }
+}
+
+export component Toggle inherits Rectangle {
+    in-out property <bool> on;
+    callback toggled(bool);
+    width: 40px;
+    height: 22px;
+    border-radius: 11px;
+    background: root.on ? Theme.accent : Theme.badge-muted;
+    Rectangle {
+        x: root.on ? 20px : 2px;
+        y: 2px;
+        width: 18px;
+        height: 18px;
+        border-radius: 9px;
+        background: Theme.accent-text;
+        animate x { duration: 120ms; }
+    }
+    TouchArea {
+        clicked => {
+            root.on = !root.on;
+            root.toggled(root.on);
+        }
+    }
+}
+
+// ---- chat list ---------------------------------------------------------------
+
+export component Avatar inherits Rectangle {
+    in property <string> letter;
+    in property <image> img;
+    in property <bool> has-img: false;
+    in property <length> size: 54px;
+    width: root.size;
+    height: root.size;
+    border-radius: root.size / 2;
+    background: Theme.accent;
+    clip: true;
+    Text {
+        text: root.letter;
+        color: Theme.accent-text;
+        font-size: root.size * 0.42;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        visible: !root.has-img;
+    }
+    if root.has-img: Image {
+        source: root.img;
+        width: parent.width;
+        height: parent.height;
+        image-fit: cover;
+    }
+}
+
+export component ChatItem inherits Rectangle {
+    in property <ChatRow> row;
+    in property <bool> selected;
+    callback clicked;
+    height: 72px;
+    background: root.selected ? Theme.sel-bg : (touch.has-hover ? Theme.hover : transparent);
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 12px;
+        padding-top: 9px;
+        padding-bottom: 9px;
+        spacing: 12px;
+        Avatar {
+            letter: root.row.initial;
+            img: root.row.avatar;
+            has-img: root.row.has-avatar;
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 4px;
+            HorizontalLayout {
+                spacing: 8px;
+                Text {
+                    text: root.row.title;
+                    font-size: 15px;
+                    font-weight: 600;
+                    overflow: elide;
+                    horizontal-stretch: 1;
+                    color: root.selected ? Theme.sel-text : Theme.text;
+                }
+                Text {
+                    text: root.row.time;
+                    font-size: 12px;
+                    color: root.selected ? Theme.sel-text : Theme.subtle;
+                }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                Text {
+                    text: root.row.preview;
+                    font-size: 14px;
+                    overflow: elide;
+                    horizontal-stretch: 1;
+                    color: root.selected ? Theme.sel-text : Theme.subtle;
+                }
+                if root.row.unread != "": Rectangle {
+                    min-width: 22px;
+                    height: 22px;
+                    border-radius: 11px;
+                    background: root.selected ? Theme.sel-text : (root.row.muted ? Theme.badge-muted : Theme.accent);
+                    Text {
+                        text: root.row.unread;
+                        font-size: 12px;
+                        font-weight: 600;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        color: root.selected ? Theme.sel-bg : Theme.accent-text;
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---- conversation ---------------------------------------------------------------
+
+export component Bubble inherits Rectangle {
+    in property <MsgRow> row;
+    in property <bool> show-sender;
+    callback open-media(string);
+    background: transparent;
+
+    if root.row.kind == 9: Rectangle {
+        height: 36px;
+        Rectangle {
+            width: label.preferred-width + 20px;
+            height: 22px;
+            border-radius: 11px;
+            background: Theme.bubble-in.with-alpha(0.85);
+            label := Text {
+                text: root.row.text;
+                font-size: 12px;
+                font-weight: 600;
+                color: Theme.bubble-in-text;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+
+    if root.row.kind == 5: HorizontalLayout {
+        padding: 6px;
+        padding-left: 14px;
+        padding-right: 14px;
+        if root.row.outgoing: Rectangle { horizontal-stretch: 1; }
+        Text {
+            text: root.row.text;
+            font-size: 64px;
+        }
+        if !root.row.outgoing: Rectangle { horizontal-stretch: 1; }
+    }
+
+    if root.row.kind != 9 && root.row.kind != 5: HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        padding-top: 2px;
+        padding-bottom: 2px;
+        if root.row.outgoing: Rectangle { horizontal-stretch: 1; min-width: 48px; }
+        Rectangle {
+            max-width: 480px;
+            border-radius: 14px;
+            background: root.row.outgoing ? Theme.bubble-out : Theme.bubble-in;
+            VerticalLayout {
+                padding-left: 10px;
+                padding-right: 10px;
+                padding-top: 6px;
+                padding-bottom: 5px;
+                spacing: 3px;
+                if root.show-sender && !root.row.outgoing && root.row.sender != "": Text {
+                    text: root.row.sender;
+                    font-size: 13px;
+                    font-weight: 600;
+                    color: Theme.accent;
+                }
+                if root.row.kind == 1: Rectangle {
+                    width: 300px;
+                    height: min(380px, 300px * root.row.aspect);
+                    border-radius: 10px;
+                    clip: true;
+                    background: Theme.hover;
+                    if root.row.has-img: Image {
+                        source: root.row.img;
+                        width: parent.width;
+                        height: parent.height;
+                        image-fit: cover;
+                    }
+                    if !root.row.has-img: Text {
+                        text: "…";
+                        font-size: 24px;
+                        color: Theme.subtle;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    TouchArea {
+                        clicked => { root.open-media(root.row.fid); }
+                    }
+                }
+                if root.row.kind == 2 || root.row.kind == 3 || root.row.kind == 4: Rectangle {
+                    height: 48px;
+                    min-width: 220px;
+                    HorizontalLayout {
+                        spacing: 10px;
+                        Rectangle {
+                            width: 44px;
+                            height: 44px;
+                            border-radius: 22px;
+                            background: Theme.accent;
+                            // play triangle for voice/video, arrow for files
+                            Path {
+                                x: 12px;
+                                y: 12px;
+                                width: 20px;
+                                height: 20px;
+                                viewbox-width: 20;
+                                viewbox-height: 20;
+                                commands: root.row.kind == 3 ? "M10 3 L10 13 M5 9 L10 14 L15 9 M4 17 L16 17" : "M6 3 L17 10 L6 17 Z";
+                                stroke: Theme.accent-text;
+                                stroke-width: root.row.kind == 3 ? 2px : 0px;
+                                fill: root.row.kind == 3 ? transparent : Theme.accent-text;
+                                stroke-line-cap: round;
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            Text {
+                                text: root.row.fname;
+                                font-size: 14px;
+                                font-weight: 600;
+                                overflow: elide;
+                                color: root.row.outgoing ? Theme.bubble-out-text : Theme.bubble-in-text;
+                            }
+                            Text {
+                                text: root.row.fsize;
+                                font-size: 12px;
+                                color: Theme.subtle;
+                            }
+                        }
+                    }
+                    TouchArea {
+                        clicked => { root.open-media(root.row.fid); }
+                    }
+                }
+                if root.row.text != "": Text {
+                    text: root.row.text;
+                    font-size: 15px;
+                    wrap: word-wrap;
+                    color: root.row.outgoing ? Theme.bubble-out-text : Theme.bubble-in-text;
+                }
+                Text {
+                    text: root.row.pending ? "…" : root.row.time;
+                    font-size: 11px;
+                    horizontal-alignment: right;
+                    color: Theme.subtle;
+                }
+            }
+        }
+        if !root.row.outgoing: Rectangle { horizontal-stretch: 1; min-width: 48px; }
+    }
+}
+
+export component ThemeChip inherits Rectangle {
+    in property <ThemeRow> row;
+    callback clicked;
+    height: 44px;
+    border-radius: 10px;
+    background: root.row.selected ? Theme.sel-bg : (touch.has-hover ? Theme.hover : transparent);
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 12px;
+        alignment: start;
+        Rectangle {
+            width: 28px;
+            height: 28px;
+            y: 8px;
+            border-radius: 14px;
+            clip: true;
+            background: root.row.c1;
+            Rectangle {
+                x: parent.width / 2;
+                width: parent.width / 2;
+                background: root.row.c2;
+            }
+        }
+        Text {
+            text: root.row.name;
+            font-size: 15px;
+            vertical-alignment: center;
+            color: root.row.selected ? Theme.sel-text : Theme.text;
+        }
+    }
+}

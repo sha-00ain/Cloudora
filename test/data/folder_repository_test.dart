@@ -67,18 +67,15 @@ void main() {
       expect(renamed.id, a.id);
     });
 
-    test(
-      'renaming to a sibling name conflicts; case-only change is fine',
-      () async {
-        final a = await h.folders.create(name: 'a');
-        await h.folders.create(name: 'b');
-        await expectLater(
-          h.folders.rename(a.id, 'B'),
-          throwsA(isA<NameConflictException>()),
-        );
-        expect((await h.folders.rename(a.id, 'A')).name, 'A');
-      },
-    );
+    test('renaming to a sibling name conflicts; case-only change is fine', () async {
+      final a = await h.folders.create(name: 'a');
+      await h.folders.create(name: 'b');
+      await expectLater(
+        h.folders.rename(a.id, 'B'),
+        throwsA(isA<NameConflictException>()),
+      );
+      expect((await h.folders.rename(a.id, 'A')).name, 'A');
+    });
 
     test('unknown id is NotFound', () async {
       await expectLater(
@@ -113,19 +110,16 @@ void main() {
       expect(await h.folders.pathOf(c.id), ['a', 'b', 'c']);
     });
 
-    test(
-      'name clash at the destination is a conflict and changes nothing',
-      () async {
-        final a = await h.folders.create(name: 'a');
-        await h.folders.create(parentId: a.id, name: 'x');
-        final x = await h.folders.create(name: 'x');
-        await expectLater(
-          h.folders.move(x.id, newParentId: a.id),
-          throwsA(isA<NameConflictException>()),
-        );
-        expect((await h.folders.get(x.id))!.parentId, isNull);
-      },
-    );
+    test('name clash at the destination is a conflict and changes nothing', () async {
+      final a = await h.folders.create(name: 'a');
+      await h.folders.create(parentId: a.id, name: 'x');
+      final x = await h.folders.create(name: 'x');
+      await expectLater(
+        h.folders.move(x.id, newParentId: a.id),
+        throwsA(isA<NameConflictException>()),
+      );
+      expect((await h.folders.get(x.id))!.parentId, isNull);
+    });
 
     test('unknown destination is NotFound', () async {
       final a = await h.folders.create(name: 'a');
@@ -165,30 +159,27 @@ void main() {
       expect(await h.files.list(top.id), hasLength(2));
     });
 
-    test(
-      'trashContents trashes the whole subtree locally and keeps remote ids',
-      () async {
-        final top = await h.folders.create(name: 'top');
-        final sub = await h.folders.create(parentId: top.id, name: 'sub');
-        final f1 = await h.addFile('one.txt', folderId: top.id, message: 11);
-        final f2 = await h.addFile('two.txt', folderId: sub.id, message: 22);
-        final keep = await h.addFile('keep.txt', message: 33);
+    test('trashContents trashes the whole subtree locally and keeps remote ids', () async {
+      final top = await h.folders.create(name: 'top');
+      final sub = await h.folders.create(parentId: top.id, name: 'sub');
+      final f1 = await h.addFile('one.txt', folderId: top.id, message: 11);
+      final f2 = await h.addFile('two.txt', folderId: sub.id, message: 22);
+      final keep = await h.addFile('keep.txt', message: 33);
 
-        await h.folders.remove(top.id, mode: FolderRemoval.trashContents);
+      await h.folders.remove(top.id, mode: FolderRemoval.trashContents);
 
-        expect(await h.folders.all(), isEmpty);
-        final r1 = (await h.files.get(f1.id))!;
-        final r2 = (await h.files.get(f2.id))!;
-        expect(r1.isTrashed, isTrue);
-        expect(r2.isTrashed, isTrue);
-        // The link to the Telegram message is intact: nothing remote was touched
-        // and the record can be restored.
-        expect(r1.remote, const RemoteKey(IndexHarness.chatId, 11));
-        expect(r2.remote, const RemoteKey(IndexHarness.chatId, 22));
-        expect((await h.files.get(keep.id))!.isTrashed, isFalse);
-        expect(await h.files.list(null, trashed: true), hasLength(2));
-      },
-    );
+      expect(await h.folders.all(), isEmpty);
+      final r1 = (await h.files.get(f1.id))!;
+      final r2 = (await h.files.get(f2.id))!;
+      expect(r1.isTrashed, isTrue);
+      expect(r2.isTrashed, isTrue);
+      // The link to the Telegram message is intact: nothing remote was touched
+      // and the record can be restored.
+      expect(r1.remote, const RemoteKey(IndexHarness.chatId, 11));
+      expect(r2.remote, const RemoteKey(IndexHarness.chatId, 22));
+      expect((await h.files.get(keep.id))!.isTrashed, isFalse);
+      expect(await h.files.list(null, trashed: true), hasLength(2));
+    });
 
     test('removal of an unknown folder is NotFound', () async {
       await expectLater(

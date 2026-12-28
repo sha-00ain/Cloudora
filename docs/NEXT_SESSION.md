@@ -62,3 +62,10 @@ Mini-app popups, cloud storage, biometrics, sensors added (unverified, not compi
 35z5b: mini-app location/phone/download/share-to-story and the story viewer added (unverified). Story link sticker may need Premium; falls back to a plain story.
 
 35z6: reply keyboards, invoices, prepared messages, emoji status, fullscreen. Not built: killed-app push (Telegram needs its own FCM key; the only route is a web-push relay, see docs/NOTIFICATIONS.md), web_app_switch_inline_query, card-token payment forms, request_poll/request_user/request_chat keyboard keys.
+
+35z10: Photos-style front page for the Drive edition (see CHANGELOG). Not yet matched to the screenshots: Drive tab still shows the old Files header under the new top bar; 'Albums' (cloud albums), Create > Album/Collage and Trash pin open Drive trash only.
+
+## 35z11 - Rust client
+- `rust/core` was compiled and tested in the sandbox (28 tests, clippy clean). `rust/app` (Slint UI, `main.rs`) was NOT compiled: crates.io is not reachable from the sandbox. Expect compile errors on the first CI run of "Rust client"; fix from the log.
+- Second pass added media, search, info, settings, themes, QR, notifications, Bangla (see CHANGELOG). Still missing: calls (needs the native tgcalls engine wired through a C ABI), Drive/backup (paused by the owner), animated/static sticker images, voice playback inside the app, forwarding/replies/reactions/editing, link previews, multi-account, Android.
+- QR encoder passes spec vectors but has never been scanned: test with a phone first.

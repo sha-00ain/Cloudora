@@ -18,12 +18,7 @@ class PinPad extends StatelessWidget {
   final VoidCallback onSubmit;
   final int maxLength;
 
-  Widget _key(
-    BuildContext context,
-    String label,
-    VoidCallback? onTap, {
-    Key? key,
-  }) {
+  Widget _key(BuildContext context, String label, VoidCallback? onTap, {Key? key}) {
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.all(6),
@@ -53,8 +48,7 @@ class PinPad extends StatelessWidget {
       if (value.length < maxLength) onChanged('$value$d');
     }
 
-    Widget row(List<Widget> c) =>
-        Row(mainAxisSize: MainAxisSize.min, children: c);
+    Widget row(List<Widget> c) => Row(mainAxisSize: MainAxisSize.min, children: c);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -67,11 +61,7 @@ class PinPad extends StatelessWidget {
               for (var i = 0; i < value.length; i++)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 5),
-                  child: Icon(
-                    Icons.circle,
-                    size: 14,
-                    color: theme.colorScheme.primary,
-                  ),
+                  child: Icon(Icons.circle, size: 14, color: theme.colorScheme.primary),
                 ),
             ],
           ),
@@ -83,25 +73,17 @@ class PinPad extends StatelessWidget {
           ['7', '8', '9'],
         ])
           row([
-            for (final d in r)
-              _key(context, d, () => add(d), key: Key('pin-$d')),
+            for (final d in r) _key(context, d, () => add(d), key: Key('pin-$d')),
           ]),
         row([
           _key(
             context,
             '⌫',
-            value.isEmpty
-                ? null
-                : () => onChanged(value.substring(0, value.length - 1)),
+            value.isEmpty ? null : () => onChanged(value.substring(0, value.length - 1)),
             key: const Key('pin-back'),
           ),
           _key(context, '0', () => add('0'), key: const Key('pin-0')),
-          _key(
-            context,
-            '✓',
-            value.isEmpty ? null : onSubmit,
-            key: const Key('pin-ok'),
-          ),
+          _key(context, '✓', value.isEmpty ? null : onSubmit, key: const Key('pin-ok')),
         ]),
       ],
     );

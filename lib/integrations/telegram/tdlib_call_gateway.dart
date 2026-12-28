@@ -41,11 +41,7 @@ class TdlibCallGateway implements CallGateway {
       };
 
   @override
-  Future<int> create(
-    int userId,
-    CallProtocolInfo protocol, {
-    bool video = false,
-  }) async {
+  Future<int> create(int userId, CallProtocolInfo protocol, {bool video = false}) async {
     final r = await _request(<String, dynamic>{
       '@type': 'createCall',
       'user_id': userId,
@@ -166,10 +162,7 @@ class TdlibCallGateway implements CallGateway {
       case 'callStateHangingUp':
         return make(CallPhase.ended, end: CallEnd.hungUp);
       case 'callStateDiscarded':
-        return make(
-          CallPhase.ended,
-          end: _mapReason(state as Map<String, dynamic>),
-        );
+        return make(CallPhase.ended, end: _mapReason(state as Map<String, dynamic>));
       case 'callStateError':
         final e = (state as Map)['error'];
         return make(

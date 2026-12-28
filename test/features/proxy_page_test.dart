@@ -20,9 +20,7 @@ void main() {
     expect(p.kind, ProxyKind.mtproto);
     expect(p.enabled, isTrue);
     expect(
-      TdlibSecurityGateway.parseProxy({
-        'type': {'@type': 'proxyTypeHttp'},
-      }).kind,
+      TdlibSecurityGateway.parseProxy({'type': {'@type': 'proxyTypeHttp'}}).kind,
       ProxyKind.http,
     );
     expect(TdlibSecurityGateway.parseProxy({}).kind, ProxyKind.socks5);
@@ -36,25 +34,13 @@ void main() {
         return <String, dynamic>{};
       },
     );
-    await g.addProxy(
-      server: ' s.example ',
-      port: 1080,
-      kind: ProxyKind.socks5,
-      username: 'u',
-      password: 'p',
-    );
+    await g.addProxy(server: ' s.example ', port: 1080, kind: ProxyKind.socks5, username: 'u', password: 'p');
     expect(sent.last['@type'], 'addProxy');
     expect(sent.last['server'], 's.example');
     expect(sent.last['enable'], true);
     expect((sent.last['type'] as Map)['@type'], 'proxyTypeSocks5');
     expect((sent.last['type'] as Map)['username'], 'u');
-    await g.addProxy(
-      server: 'm',
-      port: 443,
-      kind: ProxyKind.mtproto,
-      secret: 'dd',
-      enable: false,
-    );
+    await g.addProxy(server: 'm', port: 443, kind: ProxyKind.mtproto, secret: 'dd', enable: false);
     expect((sent.last['type'] as Map)['secret'], 'dd');
     expect(sent.last['enable'], false);
     await g.enableProxy(3);
@@ -83,19 +69,11 @@ void main() {
     await tester.tap(find.byKey(const Key('proxy-add')));
     await tester.pumpAndSettle();
     final save = find.byKey(const Key('proxy-save'));
-    expect(
-      tester.widget<FilledButton>(save).onPressed,
-      isNull,
-      reason: 'needs server and port',
-    );
+    expect(tester.widget<FilledButton>(save).onPressed, isNull, reason: 'needs server and port');
     await tester.enterText(find.byKey(const Key('proxy-server')), 'a.example');
     await tester.enterText(find.byKey(const Key('proxy-port')), '99999');
     await tester.pump();
-    expect(
-      tester.widget<FilledButton>(save).onPressed,
-      isNull,
-      reason: 'port out of range',
-    );
+    expect(tester.widget<FilledButton>(save).onPressed, isNull, reason: 'port out of range');
     await tester.enterText(find.byKey(const Key('proxy-port')), '1080');
     await tester.pump();
     await tester.tap(save);

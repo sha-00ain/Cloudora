@@ -116,9 +116,9 @@ class _FolderRulesPageState extends State<FolderRulesPage> {
       );
     } on Object {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(l.rulesInvalid)));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l.rulesInvalid)),
+        );
       }
     }
     await _reload();
@@ -175,9 +175,7 @@ class _FolderRulesPageState extends State<FolderRulesPage> {
             ListTile(
               key: Key('rule-$i'),
               leading: const Icon(Icons.rule_folder_outlined),
-              title: Text(
-                '${_kindLabel(l, _rules[i].kind)}: ${_rules[i].value}',
-              ),
+              title: Text('${_kindLabel(l, _rules[i].kind)}: ${_rules[i].value}'),
               subtitle: Text(_rules[i].folderPath.join(' / ')),
               trailing: IconButton(
                 key: Key('rule-remove-$i'),

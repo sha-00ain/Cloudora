@@ -31,9 +31,7 @@ class TdlibProfileGateway implements ProfileGateway {
     if (m.contains('USERNAME_INVALID') || m.contains('USERNAME_NOT_MODIFIED')) {
       return ProfileError.usernameInvalid;
     }
-    if (m.contains('FIRSTNAME') ||
-        m.contains('LASTNAME') ||
-        m.contains('FIRST_NAME')) {
+    if (m.contains('FIRSTNAME') || m.contains('LASTNAME') || m.contains('FIRST_NAME')) {
       return ProfileError.nameInvalid;
     }
     if (m.contains('ABOUT_TOO_LONG') || m.contains('BIO')) {
