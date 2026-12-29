@@ -11,8 +11,7 @@ abstract interface class BiometricAuth {
 }
 
 class SystemBiometricAuth implements BiometricAuth {
-  SystemBiometricAuth([LocalAuthentication? auth])
-    : _auth = auth ?? LocalAuthentication();
+  SystemBiometricAuth([LocalAuthentication? auth]) : _auth = auth ?? LocalAuthentication();
 
   final LocalAuthentication _auth;
 
@@ -32,10 +31,7 @@ class SystemBiometricAuth implements BiometricAuth {
     try {
       return await _auth.authenticate(
         localizedReason: reason,
-        options: const AuthenticationOptions(
-          biometricOnly: true,
-          stickyAuth: true,
-        ),
+        options: const AuthenticationOptions(biometricOnly: true, stickyAuth: true),
       );
     } on Object {
       return false;

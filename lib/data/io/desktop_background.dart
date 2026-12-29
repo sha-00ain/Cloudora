@@ -12,8 +12,7 @@ import 'package:window_manager/window_manager.dart';
 
 /// Windows: keeps Cloudora (and so automatic backup) running after the window
 /// is closed, with a tray icon to open or quit it, and can start with Windows.
-class DesktopBackground extends ChangeNotifier
-    with TrayListener, WindowListener {
+class DesktopBackground extends ChangeNotifier with TrayListener, WindowListener {
   DesktopBackground._();
 
   static final DesktopBackground instance = DesktopBackground._();
@@ -31,17 +30,11 @@ class DesktopBackground extends ChangeNotifier
   /// Start Cloudora (hidden in the tray) when Windows starts.
   bool get startup => _startup;
 
-  Future<void> init({
-    bool background = false,
-    String openLabel = 'Open Cloudora',
-    String quitLabel = 'Quit',
-  }) async {
+  Future<void> init({bool background = false, String openLabel = 'Open Cloudora', String quitLabel = 'Quit'}) async {
     if (!supported || _ready) return;
     _ready = true;
     try {
-      _file = File(
-        p.join((await getApplicationSupportDirectory()).path, 'desktop.json'),
-      );
+      _file = File(p.join((await getApplicationSupportDirectory()).path, 'desktop.json'));
       if (await _file!.exists()) {
         final j = jsonDecode(await _file!.readAsString());
         if (j is Map) {
@@ -100,9 +93,7 @@ class DesktopBackground extends ChangeNotifier
 
   Future<void> _save() async {
     try {
-      await _file?.writeAsString(
-        jsonEncode({'tray': _tray, 'startup': _startup}),
-      );
+      await _file?.writeAsString(jsonEncode({'tray': _tray, 'startup': _startup}));
     } on Object {
       // The choice lasts until the app is closed.
     }

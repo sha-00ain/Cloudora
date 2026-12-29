@@ -106,8 +106,7 @@ class IndexReconciler {
     if (listing.complete) {
       for (final record in await _files.all()) {
         if (record.remote.chatId != listing.chatId) continue;
-        if (record.state == FileState.present &&
-            !seen.contains(record.remote)) {
+        if (record.state == FileState.present && !seen.contains(record.remote)) {
           await _files.setState(record.id, FileState.missing);
           missing++;
         }

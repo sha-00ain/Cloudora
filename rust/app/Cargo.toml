@@ -15,8 +15,9 @@ slint = { version = "1.9", default-features = false, features = [
   "renderer-software",
   "software-renderer-systemfonts",
   "compat-1-2",
-  "image-default-formats",
 ] }
+# Own image decoding: only the formats Telegram uses, so no AVIF/EXR/TIFF bloat.
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif"] }
 # Native file dialog (Win32 on Windows); no async runtime pulled in.
 rfd = { version = "0.15", default-features = false }
 

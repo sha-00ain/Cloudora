@@ -36,18 +36,14 @@ final class AccountEntry {
   /// active account is connected, so other accounts show their last value).
   final int unread;
 
-  AccountEntry copyWith({
-    String? label,
-    String? phone,
-    bool? authorized,
-    int? unread,
-  }) => AccountEntry(
-    id: id,
-    label: label ?? this.label,
-    phone: phone ?? this.phone,
-    authorized: authorized ?? this.authorized,
-    unread: unread ?? this.unread,
-  );
+  AccountEntry copyWith({String? label, String? phone, bool? authorized, int? unread}) =>
+      AccountEntry(
+        id: id,
+        label: label ?? this.label,
+        phone: phone ?? this.phone,
+        authorized: authorized ?? this.authorized,
+        unread: unread ?? this.unread,
+      );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
     'id': id,
@@ -92,10 +88,8 @@ class AccountsController extends ChangeNotifier {
   List<AccountEntry> get accounts => List.unmodifiable(_accounts);
   String get activeId => _activeId;
 
-  AccountEntry get active => _accounts.firstWhere(
-    (a) => a.id == _activeId,
-    orElse: () => _accounts.first,
-  );
+  AccountEntry get active =>
+      _accounts.firstWhere((a) => a.id == _activeId, orElse: () => _accounts.first);
 
   bool get canAdd => _accounts.length < maxAccounts;
 
@@ -205,9 +199,7 @@ class AccountsController extends ChangeNotifier {
   Future<void> rememberActive({required String label, String? phone}) async {
     final a = active;
     if (phone != null && phone.isNotEmpty) {
-      final twin = _accounts.where(
-        (e) => e.id != a.id && e.authorized && e.phone == phone,
-      );
+      final twin = _accounts.where((e) => e.id != a.id && e.authorized && e.phone == phone);
       if (twin.isNotEmpty) {
         final keep = twin.first.id;
         await _discard(a.id);

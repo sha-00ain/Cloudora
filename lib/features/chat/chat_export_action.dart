@@ -48,11 +48,7 @@ class ChatExportAction {
     var before = 0;
     var truncated = false;
     while (true) {
-      final page = await gateway.history(
-        chatId,
-        beforeMessageId: before,
-        limit: 100,
-      );
+      final page = await gateway.history(chatId, beforeMessageId: before, limit: 100);
       if (page.isEmpty) break;
       all.addAll(page);
       before = page.map((m) => m.id).reduce((a, b) => a < b ? a : b);
@@ -64,8 +60,7 @@ class ChatExportAction {
     }
     final kept = all.length > maxMessages ? all.sublist(0, maxMessages) : all;
     final at = now ?? DateTime.now();
-    final day =
-        '${at.year}${at.month.toString().padLeft(2, '0')}${at.day.toString().padLeft(2, '0')}';
+    final day = '${at.year}${at.month.toString().padLeft(2, '0')}${at.day.toString().padLeft(2, '0')}';
     final ext = switch (format) {
       ExportFormat.html => 'html',
       ExportFormat.pdf => 'pdf',
@@ -77,9 +72,7 @@ class ChatExportAction {
       path = '$dir/${safeName(title)}-$day ($i).$ext';
     }
     if (format == ExportFormat.pdf) {
-      await File(
-        path,
-      ).writeAsBytes(await _pdf.render(title, ChatTranscript.blocks(kept)));
+      await File(path).writeAsBytes(await _pdf.render(title, ChatTranscript.blocks(kept)));
     } else {
       final content = format == ExportFormat.html
           ? ChatTranscript.html(kept, title: title)

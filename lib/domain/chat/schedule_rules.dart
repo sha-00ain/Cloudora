@@ -38,13 +38,7 @@ abstract final class ScheduleRules {
     for (var i = 0; i < n; i++) {
       final days = repeat == Repeat.daily ? i : i * 7;
       // Calendar arithmetic (not +24h) so daylight-saving changes keep the clock time.
-      final at = DateTime(
-        first.year,
-        first.month,
-        first.day + days,
-        first.hour,
-        first.minute,
-      );
+      final at = DateTime(first.year, first.month, first.day + days, first.hour, first.minute);
       if (!isValid(at, now)) break;
       out.add(at);
     }

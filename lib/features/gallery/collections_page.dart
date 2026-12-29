@@ -10,14 +10,7 @@ import 'gallery_viewer.dart';
 import 'media_thumbnail.dart';
 
 /// The smart collections people can pin.
-enum CollectionKind {
-  favorites,
-  videos,
-  screenshots,
-  notBackedUp,
-  backedUp,
-  trash,
-}
+enum CollectionKind { favorites, videos, screenshots, notBackedUp, backedUp, trash }
 
 extension CollectionKindUi on CollectionKind {
   IconData get icon => switch (this) {
@@ -58,40 +51,21 @@ List<CollectionKind> pinnedCollections(String stored) {
 List<DeviceMedia> collectionItems(GalleryBundle b, CollectionKind k) {
   final c = b.controller;
   return switch (k) {
-    CollectionKind.favorites => [
-      for (final m in c.items)
-        if (c.isFavorite(m)) m,
-    ],
-    CollectionKind.videos => [
-      for (final m in c.items)
-        if (m.kind == MediaKind.video) m,
-    ],
+    CollectionKind.favorites => [for (final m in c.items) if (c.isFavorite(m)) m],
+    CollectionKind.videos => [for (final m in c.items) if (m.kind == MediaKind.video) m],
     CollectionKind.screenshots => [
       for (final m in c.items)
-        if (m.folder.toLowerCase().contains('screenshot') ||
-            m.name.toLowerCase().startsWith('screenshot'))
-          m,
+        if (m.folder.toLowerCase().contains('screenshot') || m.name.toLowerCase().startsWith('screenshot')) m,
     ],
-    CollectionKind.notBackedUp => [
-      for (final m in c.items)
-        if (!c.isBackedUp(m)) m,
-    ],
-    CollectionKind.backedUp => [
-      for (final m in c.items)
-        if (c.isBackedUp(m)) m,
-    ],
+    CollectionKind.notBackedUp => [for (final m in c.items) if (!c.isBackedUp(m)) m],
+    CollectionKind.backedUp => [for (final m in c.items) if (c.isBackedUp(m)) m],
     CollectionKind.trash => const [],
   };
 }
 
 /// A plain grid of media with a title (a collection or an album).
 class MediaListPage extends StatelessWidget {
-  const MediaListPage({
-    required this.title,
-    required this.bundle,
-    required this.items,
-    super.key,
-  });
+  const MediaListPage({required this.title, required this.bundle, required this.items, super.key});
 
   final String title;
   final GalleryBundle bundle;
@@ -165,11 +139,7 @@ class CollectionsPage extends StatelessWidget {
           }
           Navigator.of(context).push(
             MaterialPageRoute<void>(
-              builder: (_) => MediaListPage(
-                title: k.label(l),
-                bundle: bundle,
-                items: collectionItems(bundle, k),
-              ),
+              builder: (_) => MediaListPage(title: k.label(l), bundle: bundle, items: collectionItems(bundle, k)),
             ),
           );
         }
@@ -180,15 +150,11 @@ class CollectionsPage extends StatelessWidget {
           children: [
             Row(
               children: [
-                Expanded(
-                  child: Text(l.collPinned, style: theme.textTheme.titleMedium),
-                ),
+                Expanded(child: Text(l.collPinned, style: theme.textTheme.titleMedium)),
                 TextButton(
                   key: const Key('collections-edit'),
                   onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const CollectionsEditPage(),
-                    ),
+                    MaterialPageRoute<void>(builder: (_) => const CollectionsEditPage()),
                   ),
                   child: Text(l.collEdit),
                 ),
@@ -217,11 +183,7 @@ class CollectionsPage extends StatelessWidget {
                             children: [
                               Icon(k.icon, size: 28),
                               const SizedBox(height: 8),
-                              Text(
-                                k.label(l),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
+                              Text(k.label(l), maxLines: 1, overflow: TextOverflow.ellipsis),
                             ],
                           ),
                         ),
@@ -231,16 +193,12 @@ class CollectionsPage extends StatelessWidget {
                     key: const Key('pinned-add'),
                     borderRadius: BorderRadius.circular(24),
                     onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const CollectionsEditPage(),
-                      ),
+                      MaterialPageRoute<void>(builder: (_) => const CollectionsEditPage()),
                     ),
                     child: Container(
                       width: 100,
                       decoration: BoxDecoration(
-                        border: Border.all(
-                          color: theme.colorScheme.outlineVariant,
-                        ),
+                        border: Border.all(color: theme.colorScheme.outlineVariant),
                         borderRadius: BorderRadius.circular(24),
                       ),
                       child: const Icon(Icons.add),
@@ -252,40 +210,26 @@ class CollectionsPage extends StatelessWidget {
             const SizedBox(height: Gaps.lg),
             Row(
               children: [
-                Expanded(
-                  child: Text(
-                    l.collOnDevice,
-                    style: theme.textTheme.titleMedium,
-                  ),
-                ),
+                Expanded(child: Text(l.collOnDevice, style: theme.textTheme.titleMedium)),
                 if (albums.length > 3)
                   TextButton(
                     key: const Key('collections-view-all'),
                     onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) =>
-                            _AllAlbumsPage(bundle: bundle, albums: albums),
-                      ),
+                      MaterialPageRoute<void>(builder: (_) => _AllAlbumsPage(bundle: bundle, albums: albums)),
                     ),
                     child: Text(l.collViewAll),
                   ),
               ],
             ),
             if (albums.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(Gaps.md),
-                child: Text(l.galleryNoMatches),
-              )
+              Padding(padding: const EdgeInsets.all(Gaps.md), child: Text(l.galleryNoMatches))
             else
               SizedBox(
                 height: 150,
                 child: ListView(
                   key: const Key('collections-albums'),
                   scrollDirection: Axis.horizontal,
-                  children: [
-                    for (final a in albums)
-                      _AlbumCard(album: a, bundle: bundle),
-                  ],
+                  children: [for (final a in albums) _AlbumCard(album: a, bundle: bundle)],
                 ),
               ),
             const SizedBox(height: Gaps.lg),
@@ -332,17 +276,11 @@ class _AlbumCard extends StatelessWidget {
             Expanded(
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(20),
-                child: SizedBox.expand(
-                  child: MediaThumbnail(media: album.cover, size: 256),
-                ),
+                child: SizedBox.expand(child: MediaThumbnail(media: album.cover, size: 256)),
               ),
             ),
             const SizedBox(height: 4),
-            Text(
-              album.name.isEmpty ? '—' : album.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            Text(album.name.isEmpty ? '—' : album.name, maxLines: 1, overflow: TextOverflow.ellipsis),
           ],
         ),
       ),
@@ -385,20 +323,15 @@ class CollectionsEditPage extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final settings = AppScope.of(context).settings;
     final theme = Theme.of(context);
-    void save(List<CollectionKind> list) => settings.setPref(
-      _pinKey,
-      list.isEmpty ? '-' : list.map((k) => k.name).join(','),
-    );
+    void save(List<CollectionKind> list) =>
+        settings.setPref(_pinKey, list.isEmpty ? '-' : list.map((k) => k.name).join(','));
     return Scaffold(
       appBar: AppBar(title: Text(l.collPinned)),
       body: ListenableBuilder(
         listenable: settings,
         builder: (context, _) {
           final pinned = pinnedCollections(settings.text(_pinKey));
-          final rest = [
-            for (final k in CollectionKind.values)
-              if (!pinned.contains(k)) k,
-          ];
+          final rest = [for (final k in CollectionKind.values) if (!pinned.contains(k)) k];
           return ListView(
             padding: const EdgeInsets.all(Gaps.md),
             children: [

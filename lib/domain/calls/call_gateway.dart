@@ -8,11 +8,7 @@ abstract interface class CallGateway {
   Stream<CallEvent> get events;
 
   /// Starts a call to [userId]; returns the call id.
-  Future<int> create(
-    int userId,
-    CallProtocolInfo protocol, {
-    bool video = false,
-  });
+  Future<int> create(int userId, CallProtocolInfo protocol, {bool video = false});
 
   Future<void> accept(int callId, CallProtocolInfo protocol);
 

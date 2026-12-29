@@ -50,9 +50,9 @@ void main() {
           builder: (context) => Scaffold(
             body: TextButton(
               key: const Key('go'),
-              onPressed: () => Navigator.of(
-                context,
-              ).push<void>(MaterialPageRoute(builder: (_) => page(all))),
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(builder: (_) => page(all)),
+              ),
               child: const Text('go'),
             ),
           ),
@@ -64,40 +64,34 @@ void main() {
     await _settle(tester);
   }
 
-  testWidgets('storage analytics shows totals and the biggest file', (
-    tester,
-  ) async {
+  testWidgets('storage analytics shows totals and the biggest file', (tester) async {
     await open(tester, (_) => StorageAnalyticsPage(controller: c));
     expect(find.byKey(const Key('analytics-total')), findsOneWidget);
     expect(find.textContaining('3 files'), findsWidgets);
     expect(find.text('b.jpg'), findsWidgets);
   });
 
-  testWidgets(
-    'duplicates: lists the group and trashes the extra after confirm',
-    (tester) async {
-      await open(tester, (_) => DuplicatesPage(controller: c));
-      expect(find.byKey(const Key('dup-summary')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('dup-trash-all')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('dup-confirm')));
-      await tester.pumpAndSettle();
-      await _settle(tester);
-      expect(find.byKey(const Key('dup-none')), findsOneWidget);
-      final all = await tester.runAsync(c.allRecords);
-      expect(all!.where((f) => f.isTrashed), hasLength(1));
-    },
-  );
+  testWidgets('duplicates: lists the group and trashes the extra after confirm', (tester) async {
+    await open(tester, (_) => DuplicatesPage(controller: c));
+    expect(find.byKey(const Key('dup-summary')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('dup-trash-all')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dup-confirm')));
+    await tester.pumpAndSettle();
+    await _settle(tester);
+    expect(find.byKey(const Key('dup-none')), findsOneWidget);
+    final all = await tester.runAsync(c.allRecords);
+    expect(all!.where((f) => f.isTrashed), hasLength(1));
+  });
 
-  testWidgets('bulk rename: preview, conflict blocks apply, then renames', (
-    tester,
-  ) async {
-    await open(tester, (all) => BulkRenamePage(controller: c, files: all));
+  testWidgets('bulk rename: preview, conflict blocks apply, then renames', (tester) async {
+    await open(
+      tester,
+      (all) => BulkRenamePage(controller: c, files: all),
+    );
     // Nothing typed yet: no change, apply disabled.
     expect(
-      tester
-          .widget<FilledButton>(find.byKey(const Key('rename-apply')))
-          .onPressed,
+      tester.widget<FilledButton>(find.byKey(const Key('rename-apply'))).onPressed,
       isNull,
     );
 
@@ -107,9 +101,7 @@ void main() {
     await tester.pump();
     expect(find.text('Name already used'), findsWidgets);
     expect(
-      tester
-          .widget<FilledButton>(find.byKey(const Key('rename-apply')))
-          .onPressed,
+      tester.widget<FilledButton>(find.byKey(const Key('rename-apply'))).onPressed,
       isNull,
     );
 
@@ -126,9 +118,7 @@ void main() {
     await _settle(tester);
     await tester.pumpAndSettle();
 
-    final names = (await tester.runAsync(
-      c.allRecords,
-    ))!.map((f) => f.name).toSet();
+    final names = (await tester.runAsync(c.allRecords))!.map((f) => f.name).toSet();
     expect(names, {'Doc 001.txt', 'Doc 002.txt', 'Doc 003.jpg'});
   });
 }

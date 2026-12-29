@@ -31,8 +31,7 @@ class ParentalControl {
   /// The set the chat list should be limited to, or null when the mode is off.
   Set<int>? get restriction => on ? allowed : null;
 
-  void setAllowed(Set<int> ids) =>
-      settings.setPref('parent.allowed', ids.join(','));
+  void setAllowed(Set<int> ids) => settings.setPref('parent.allowed', ids.join(','));
 
   void enable(String pin) {
     lock.set(VaultLockKind.pin, pin);
@@ -163,10 +162,7 @@ class _ParentalPageState extends State<ParentalPage> {
             if (p.on) ...[
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: Text(
-                  l.parentalAllowedTitle,
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
+                child: Text(l.parentalAllowedTitle, style: Theme.of(context).textTheme.titleSmall),
               ),
               Padding(
                 padding: const EdgeInsets.all(16),
@@ -178,8 +174,7 @@ class _ParentalPageState extends State<ParentalPage> {
                       InputChip(
                         key: Key('parental-chat-$id'),
                         label: Text(_titles[id] ?? '#$id'),
-                        onDeleted: () =>
-                            p.setAllowed({...p.allowed}..remove(id)),
+                        onDeleted: () => p.setAllowed({...p.allowed}..remove(id)),
                       ),
                     ActionChip(
                       key: const Key('parental-add'),
@@ -192,10 +187,7 @@ class _ParentalPageState extends State<ParentalPage> {
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Text(
-                  l.parentalLimits,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
+                child: Text(l.parentalLimits, style: Theme.of(context).textTheme.bodySmall),
               ),
             ],
           ],
@@ -222,8 +214,7 @@ class _EmergencyPageState extends State<EmergencyPage> {
   var _loaded = false;
   var _busy = false;
 
-  ChatGateway? get _gateway =>
-      widget.gateway ?? AppScope.maybeOf(context)?.chatFactory?.call();
+  ChatGateway? get _gateway => widget.gateway ?? AppScope.maybeOf(context)?.chatFactory?.call();
 
   @override
   void didChangeDependencies() {
@@ -232,9 +223,7 @@ class _EmergencyPageState extends State<EmergencyPage> {
     _loaded = true;
     final s = AppScope.maybeOf(context)?.settings;
     final saved = s?.text('sos.text') ?? '';
-    _text.text = saved.isEmpty
-        ? AppLocalizations.of(context).sosDefaultText
-        : saved;
+    _text.text = saved.isEmpty ? AppLocalizations.of(context).sosDefaultText : saved;
   }
 
   @override
@@ -265,10 +254,7 @@ class _EmergencyPageState extends State<EmergencyPage> {
         title: Text(l.sosSendNow),
         content: Text(l.sosConfirm(s.text('sos.title'))),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l.cancel),
-          ),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.cancel)),
           FilledButton(
             key: const Key('sos-confirm'),
             onPressed: () => Navigator.pop(context, true),
@@ -283,8 +269,7 @@ class _EmergencyPageState extends State<EmergencyPage> {
       s.setPref('sos.text', _text.text);
       await g.sendText(id, _text.text);
       if (s.flag('sos.location', fallback: true)) {
-        final here = await (widget.location ?? const SystemLocationProvider())
-            .current();
+        final here = await (widget.location ?? const SystemLocationProvider()).current();
         if (here != null) await g.sendLocation(id, here.lat, here.lng);
       }
       messenger.showSnackBar(SnackBar(content: Text(l.sosSent)));
@@ -306,10 +291,7 @@ class _EmergencyPageState extends State<EmergencyPage> {
         return SettingsSubPage(
           title: l.sosTitle,
           children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(l.sosExplain),
-            ),
+            Padding(padding: const EdgeInsets.all(16), child: Text(l.sosExplain)),
             ListTile(
               key: const Key('sos-pick'),
               leading: const Icon(Icons.person_pin_circle_outlined),
@@ -335,9 +317,7 @@ class _EmergencyPageState extends State<EmergencyPage> {
               padding: const EdgeInsets.all(16),
               child: FilledButton.icon(
                 key: const Key('sos-send'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: Theme.of(context).colorScheme.error,
-                ),
+                style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
                 onPressed: id == 0 || _busy ? null : () => unawaited(_send(s)),
                 icon: const Icon(Icons.sos),
                 label: Text(l.sosSendNow),

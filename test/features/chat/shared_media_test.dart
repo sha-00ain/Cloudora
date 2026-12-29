@@ -14,17 +14,12 @@ Widget host(Widget child) => MaterialApp(
 );
 
 void main() {
-  testWidgets('links tab lists link messages, other tabs load on demand', (
-    tester,
-  ) async {
+  testWidgets('links tab lists link messages, other tabs load on demand', (tester) async {
     tester.view.physicalSize = const Size(900, 1800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final g = FakeChatGateway()
-      ..pages = [message(1, text: 'https://example.com')];
-    await tester.pumpWidget(
-      host(SharedMediaPage(gateway: g, chat: summary(1))),
-    );
+    final g = FakeChatGateway()..pages = [message(1, text: 'https://example.com')];
+    await tester.pumpWidget(host(SharedMediaPage(gateway: g, chat: summary(1))));
     await tester.pumpAndSettle();
     expect(g.searchFilters, contains(MessageFilter.photos));
     await tester.tap(find.byKey(const Key('shared-tab-links')));
@@ -38,9 +33,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final g = FakeChatGateway();
-    await tester.pumpWidget(
-      host(ContactInfoPage(gateway: g, chat: summary(1, userId: 5))),
-    );
+    await tester.pumpWidget(host(ContactInfoPage(gateway: g, chat: summary(1, userId: 5))));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('contact-shared-media')));
     await tester.pumpAndSettle();

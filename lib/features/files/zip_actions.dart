@@ -62,14 +62,11 @@ class ZipActions {
     final handle = await _fetch(file);
     if (handle == null) return const ZipExtractFailed(null);
     try {
-      final base =
-          await (_downloadDirectory ?? controller.services.downloadDirectory)();
+      final base = await (_downloadDirectory ?? controller.services.downloadDirectory)();
       final stem = p.basenameWithoutExtension(file.name);
       var target = Directory(p.join(base, stem.isEmpty ? 'archive' : stem));
       for (var i = 1; await target.exists(); i++) {
-        target = Directory(
-          p.join(base, '${stem.isEmpty ? 'archive' : stem} ($i)'),
-        );
+        target = Directory(p.join(base, '${stem.isEmpty ? 'archive' : stem} ($i)'));
       }
       final n = await _tool.extract(File(handle.$1), target);
       return ZipExtracted(target.path, n);
@@ -100,10 +97,13 @@ class ZipActions {
     await dir.create(recursive: true);
     final slot = await dir.createTemp('z');
     final out = File('${slot.path}/$name');
-    final n = await _tool.compress([
-      for (final path in paths)
-        if (await File(path).exists()) File(path),
-    ], out);
+    final n = await _tool.compress(
+      [
+        for (final path in paths)
+          if (await File(path).exists()) File(path),
+      ],
+      out,
+    );
     if (n == 0) return 0;
     await controller.uploadPaths([out.path]);
     return n;

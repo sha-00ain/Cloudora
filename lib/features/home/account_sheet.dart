@@ -55,9 +55,7 @@ class _AccountDialogState extends State<_AccountDialog> {
             final state = scope.auth.state;
             final account = state is AuthAuthorized ? state.account : null;
             final name = account?.displayName ?? l.accountUnknown;
-            final initial = name.trim().isEmpty
-                ? '?'
-                : String.fromCharCode(name.trim().runes.first).toUpperCase();
+            final initial = name.trim().isEmpty ? '?' : String.fromCharCode(name.trim().runes.first).toUpperCase();
             return SingleChildScrollView(
               padding: const EdgeInsets.all(12),
               child: Column(
@@ -78,9 +76,7 @@ class _AccountDialogState extends State<_AccountDialog> {
                       children: [
                         ListTile(
                           key: const Key('sheet-account'),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(24),
-                          ),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                           leading: ProfileAvatar(
                             key: ValueKey(account?.photoFileId),
                             initial: initial,
@@ -88,22 +84,13 @@ class _AccountDialogState extends State<_AccountDialog> {
                             radius: 22,
                           ),
                           title: Text(name, style: theme.textTheme.titleMedium),
-                          subtitle: Text(
-                            account?.phoneNumber ?? account?.username ?? '',
-                          ),
+                          subtitle: Text(account?.phoneNumber ?? account?.username ?? ''),
                           trailing: accounts == null
                               ? null
-                              : Icon(
-                                  _expanded
-                                      ? Icons.expand_less
-                                      : Icons.expand_more,
-                                ),
-                          onTap: accounts == null
-                              ? null
-                              : () => setState(() => _expanded = !_expanded),
+                              : Icon(_expanded ? Icons.expand_less : Icons.expand_more),
+                          onTap: accounts == null ? null : () => setState(() => _expanded = !_expanded),
                         ),
-                        if (_expanded && accounts != null)
-                          ..._accountRows(context, accounts, l),
+                        if (_expanded && accounts != null) ..._accountRows(context, accounts, l),
                       ],
                     ),
                   ),
@@ -120,18 +107,11 @@ class _AccountDialogState extends State<_AccountDialog> {
                           key: const Key('sheet-profile'),
                           leading: const Icon(Icons.account_circle_outlined),
                           title: Text(l.navAccount),
-                          onTap: () => _push(
-                            Scaffold(
-                              appBar: AppBar(),
-                              body: const SafeArea(child: AccountPage()),
-                            ),
-                          ),
+                          onTap: () => _push(Scaffold(appBar: AppBar(), body: const SafeArea(child: AccountPage()))),
                         ),
                         ListTile(
                           key: const Key('sheet-photos-settings'),
-                          leading: const Icon(
-                            Icons.photo_size_select_large_outlined,
-                          ),
+                          leading: const Icon(Icons.photo_size_select_large_outlined),
                           title: Text(l.photosViewTitle),
                           onTap: () => _push(const PhotosViewPage()),
                         ),
@@ -140,8 +120,7 @@ class _AccountDialogState extends State<_AccountDialog> {
                             key: const Key('sheet-backup-settings'),
                             leading: const Icon(Icons.backup_outlined),
                             title: Text(l.photosBackupSettings),
-                            onTap: () =>
-                                _push(BackupStatusPage(bundle: bundle)),
+                            onTap: () => _push(BackupStatusPage(bundle: bundle)),
                           ),
                         ListTile(
                           key: const Key('sheet-settings'),
@@ -166,24 +145,14 @@ class _AccountDialogState extends State<_AccountDialog> {
     );
   }
 
-  List<Widget> _accountRows(
-    BuildContext context,
-    AccountsController c,
-    AppLocalizations l,
-  ) {
+  List<Widget> _accountRows(BuildContext context, AccountsController c, AppLocalizations l) {
     final theme = Theme.of(context);
     return [
       const Divider(height: 1),
       for (final a in c.accounts)
         ListTile(
           key: Key('sheet-account-${a.id}'),
-          leading: CircleAvatar(
-            child: Text(
-              a.label.trim().isEmpty
-                  ? '?'
-                  : a.label.trim().characters.first.toUpperCase(),
-            ),
-          ),
+          leading: CircleAvatar(child: Text(a.label.trim().isEmpty ? '?' : a.label.trim().characters.first.toUpperCase())),
           title: Text(a.label.isEmpty ? l.accountNew : a.label),
           subtitle: a.phone == null ? null : Text(a.phone!),
           trailing: a.id == c.activeId
@@ -209,11 +178,7 @@ class _AccountDialogState extends State<_AccountDialog> {
     ];
   }
 
-  Widget _backupCard(
-    BuildContext context,
-    GalleryBundle bundle,
-    AppLocalizations l,
-  ) {
+  Widget _backupCard(BuildContext context, GalleryBundle bundle, AppLocalizations l) {
     final theme = Theme.of(context);
     return ListenableBuilder(
       listenable: bundle.runner,
@@ -229,14 +194,9 @@ class _AccountDialogState extends State<_AccountDialog> {
               children: [
                 Row(
                   children: [
-                    Icon(
-                      on ? Icons.cloud_done_outlined : Icons.cloud_off_outlined,
-                    ),
+                    Icon(on ? Icons.cloud_done_outlined : Icons.cloud_off_outlined),
                     const SizedBox(width: 12),
-                    Text(
-                      on ? l.photosBackupOn : l.photosBackupOff,
-                      style: theme.textTheme.titleMedium,
-                    ),
+                    Text(on ? l.photosBackupOn : l.photosBackupOff, style: theme.textTheme.titleMedium),
                   ],
                 ),
                 const SizedBox(height: 4),
@@ -246,9 +206,7 @@ class _AccountDialogState extends State<_AccountDialog> {
                   child: TextButton(
                     key: const Key('sheet-backup-toggle'),
                     onPressed: () => bundle.setAutoBackup(context, on: !on),
-                    child: Text(
-                      on ? l.photosTurnOffBackup : l.photosTurnOnBackup,
-                    ),
+                    child: Text(on ? l.photosTurnOffBackup : l.photosTurnOnBackup),
                   ),
                 ),
               ],

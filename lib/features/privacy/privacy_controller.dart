@@ -1,3 +1,4 @@
+
 import 'package:flutter/foundation.dart';
 
 import '../../domain/privacy/privacy_gateway.dart';

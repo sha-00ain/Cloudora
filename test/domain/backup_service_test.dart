@@ -103,28 +103,26 @@ void main() {
     expect((await service().scan()).queued, 1);
   });
 
-  test(
-    'a duplicate in the queue is retried later, a failure is counted',
-    () async {
-      write('Camera/a.jpg', 'x');
-      write('Camera/b.jpg', 'y');
-      store.config = BackupConfig(
-        enabled: true,
-        folders: ['${root.path}/Camera'],
-      );
-      final r = await service(
-        enqueue: (path, _) async {
-          if (path.endsWith('a.jpg')) {
-            throw const DuplicateTransferException('t1');
-          }
-          throw StateError('boom');
-        },
-      ).scan();
-      expect(r.queued, 0);
-      expect(r.failed, 1);
-      expect(store.done, isEmpty);
-    },
-  );
+  test('a duplicate in the queue is retried later, a failure is counted',
+      () async {
+    write('Camera/a.jpg', 'x');
+    write('Camera/b.jpg', 'y');
+    store.config = BackupConfig(
+      enabled: true,
+      folders: ['${root.path}/Camera'],
+    );
+    final r = await service(
+      enqueue: (path, _) async {
+        if (path.endsWith('a.jpg')) {
+          throw const DuplicateTransferException('t1');
+        }
+        throw StateError('boom');
+      },
+    ).scan();
+    expect(r.queued, 0);
+    expect(r.failed, 1);
+    expect(store.done, isEmpty);
+  });
 
   test('a missing folder is reported, others still run', () async {
     write('Camera/a.jpg', 'x');
@@ -183,12 +181,7 @@ void scheduleTests() {
     });
 
     test('settings survive a save and load', () {
-      const c = BackupConfig(
-        enabled: true,
-        wifiOnly: true,
-        windowStartHour: 1,
-        windowEndHour: 5,
-      );
+      const c = BackupConfig(enabled: true, wifiOnly: true, windowStartHour: 1, windowEndHour: 5);
       final back = BackupConfig.fromJson(c.toJson());
       expect(back.wifiOnly, isTrue);
       expect(back.windowStartHour, 1);

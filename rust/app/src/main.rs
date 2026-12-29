@@ -165,8 +165,18 @@ fn apply_strings(ui: &MainWindow, l: Lang) {
     ui.set_lang(l.code().into());
 }
 
-fn load_image(path: &str) -> Option<Image> {
-    Image::load_from_path(Path::new(path)).ok()
+/// Decodes and shrinks an image so at most `max` pixels per side stay in RAM.
+fn load_image(path: &str, max: u32) -> Option<Image> {
+    let img = image::open(path).ok()?;
+    let img = if img.width() > max || img.height() > max {
+        img.thumbnail(max, max)
+    } else {
+        img
+    };
+    let rgba = img.to_rgba8();
+    let mut buf = SharedPixelBuffer::<Rgba8Pixel>::new(rgba.width(), rgba.height());
+    buf.make_mut_bytes().copy_from_slice(rgba.as_raw());
+    Some(Image::from_rgba8(buf))
 }
 
 fn avatar_image(path: &str) -> Option<Image> {
@@ -177,7 +187,7 @@ fn avatar_image(path: &str) -> Option<Image> {
         if let Some(i) = s.avatars.get(path) {
             return Some(i.clone());
         }
-        let img = load_image(path)?;
+        let img = load_image(path, 128)?;
         if s.avatars.len() >= AVATAR_CACHE {
             s.avatars.clear();
         }
@@ -194,7 +204,7 @@ fn photo_image(path: &str) -> Option<Image> {
         if let Some(pos) = s.photos.iter().position(|(p, _)| p == path) {
             return Some(s.photos[pos].1.clone());
         }
-        let img = load_image(path)?;
+        let img = load_image(path, 640)?;
         if s.photos.len() >= PHOTO_CACHE {
             s.photos.remove(0);
         }

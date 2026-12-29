@@ -69,3 +69,8 @@ Mini-app popups, cloud storage, biometrics, sensors added (unverified, not compi
 - `rust/core` was compiled and tested in the sandbox (28 tests, clippy clean). `rust/app` (Slint UI, `main.rs`) was NOT compiled: crates.io is not reachable from the sandbox. Expect compile errors on the first CI run of "Rust client"; fix from the log.
 - Second pass added media, search, info, settings, themes, QR, notifications, Bangla (see CHANGELOG). Still missing: calls (needs the native tgcalls engine wired through a C ABI), Drive/backup (paused by the owner), animated/static sticker images, voice playback inside the app, forwarding/replies/reactions/editing, link previews, multi-account, Android.
 - QR encoder passes spec vectors but has never been scanned: test with a phone first.
+
+## 35z13 - Kotlin Android
+- `kotlin-android/` was never compiled (Maven/Google repos are unreachable from the sandbox). First run of "Android (Kotlin)" will likely report errors; fix from the log.
+- Regenerate `Themes.kt` / `strings.xml` from `rust/core/src/{theme,i18n}.rs` when those change.
+- Missing: closed-app notifications, calls, Drive, animated stickers, voice playback, replies/forward/reactions/edit, multi-account.

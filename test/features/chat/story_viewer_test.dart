@@ -22,11 +22,7 @@ StoryItem _story(int id, {bool own = false}) => StoryItem(
   viewCount: 3,
 );
 
-Future<FakeChatGateway> _open(
-  WidgetTester tester,
-  List<StoryItem> items, {
-  bool ghost = false,
-}) async {
+Future<FakeChatGateway> _open(WidgetTester tester, List<StoryItem> items, {bool ghost = false}) async {
   final dir = Directory.systemTemp.createTempSync('story');
   addTearDown(() => dir.deleteSync(recursive: true));
   final g = FakeChatGateway();
@@ -52,9 +48,7 @@ Future<FakeChatGateway> _open(
 }
 
 void main() {
-  testWidgets('shows the caption, marks seen and moves on with a tap', (
-    tester,
-  ) async {
+  testWidgets('shows the caption, marks seen and moves on with a tap', (tester) async {
     final g = await _open(tester, [_story(1), _story(2)]);
     expect(find.text('cap1'), findsOneWidget);
     expect(g.seenStories, [(9, 1)]);
@@ -89,9 +83,7 @@ void main() {
 
   testWidgets('own story: viewer list and delete', (tester) async {
     final g = await _open(tester, [_story(1, own: true), _story(2, own: true)]);
-    g.storyViewerList = const [
-      StoryViewer(userId: 5, name: 'Bob', reaction: '❤'),
-    ];
+    g.storyViewerList = const [StoryViewer(userId: 5, name: 'Bob', reaction: '❤')];
     expect(find.byKey(const Key('story-reply')), findsNothing);
     await tester.tap(find.byKey(const Key('story-viewers-open')));
     await tester.pumpAndSettle();

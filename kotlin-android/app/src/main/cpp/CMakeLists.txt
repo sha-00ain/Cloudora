@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.22.1)
+project(tdjni LANGUAGES CXX)
+add_library(tdjni SHARED tdjni.cpp)
+target_compile_options(tdjni PRIVATE -Os -fvisibility=hidden -fno-exceptions -fno-rtti)
+target_link_libraries(tdjni log dl)

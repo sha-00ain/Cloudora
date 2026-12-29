@@ -10,11 +10,11 @@ component MessageList inherits Rectangle {
     in property <int> scroll-tick;
     callback open-media(string);
     changed scroll-tick => {
-        list.viewport-y = min(0px, list.visible-height - list.viewport-height);
+        list.content-y = min(0px, list.visible-height - list.content-height);
     }
     list := ListView {
         for m in root.messages: Bubble {
-            row: m;
+            data: m;
             show-sender: root.group-chat;
             open-media(id) => { root.open-media(id); }
         }
@@ -291,10 +291,10 @@ export component MainWindow inherits Window {
                 Rectangle {
                     vertical-stretch: 1;
                     ListView {
-                        for row in root.chats: ChatItem {
-                            row: row;
-                            selected: root.wide && row.id == root.open-id;
-                            clicked => { root.open-chat(row.id); }
+                        for r in root.chats: ChatItem {
+                            data: r;
+                            selected: root.wide && r.id == root.open-id;
+                            clicked => { root.open-chat(r.id); }
                         }
                     }
                     if root.chats.length == 0: Text {
@@ -663,7 +663,7 @@ export component MainWindow inherits Window {
                 ListView {
                     vertical-stretch: 1;
                     for th in root.themes: ThemeChip {
-                        row: th;
+                        data: th;
                         clicked => { root.set-theme(th.id); }
                     }
                 }

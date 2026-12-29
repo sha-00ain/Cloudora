@@ -1,5 +1,10 @@
 # Changelog
 
+### Phase 35z13 - Android client in Kotlin (start) and Rust fixes
+
+- New **`kotlin-android/`**: a native Kotlin Android Cloudora (Views + RecyclerView, JNI to TDLib, no Compose). Same features, themes and strings as the Windows client. Manual workflow **Android (Kotlin)**. See `docs/ANDROID_KOTLIN.md`.
+- Rust client: fixed the first CI build errors (`row` is a reserved Slint property, deprecated `viewport-*`, unused import on Windows). Images are now decoded by our own code (jpeg/png/webp/gif only) and shrunk to 640 px (photos) / 128 px (avatars), which also keeps AVIF/EXR/TIFF out of the binary.
+
 ### Phase 35z11 - Rust desktop client (start)
 
 - New **`rust/`** workspace: a Windows desktop Cloudora written in Rust, aimed at a small binary and low RAM. The Flutter app is unchanged; Drive-edition work is paused.

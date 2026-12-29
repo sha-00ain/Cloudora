@@ -49,10 +49,7 @@ void main() {
   late FilesFixture fx;
   late FilesController c;
 
-  Future<void> open(
-    WidgetTester tester, {
-    int? chat = IndexHarness.chatId,
-  }) async {
+  Future<void> open(WidgetTester tester, {int? chat = IndexHarness.chatId}) async {
     _surface(tester);
     fx = FilesFixture(chat: chat);
     c = FilesController(services: fx.services, picker: fx.picker);
@@ -65,17 +62,11 @@ void main() {
     await _settle(tester);
   }
 
-  testWidgets('first run: explains the channel and creates it on request', (
-    tester,
-  ) async {
+  testWidgets('first run: explains the channel and creates it on request', (tester) async {
     await open(tester, chat: null);
     expect(find.text('Set up your Cloudora storage'), findsOneWidget);
     expect(find.textContaining('private Telegram channel'), findsOneWidget);
-    expect(
-      fx.remote.createCalls,
-      0,
-      reason: 'nothing is created automatically',
-    );
+    expect(fx.remote.createCalls, 0, reason: 'nothing is created automatically');
 
     await tester.tap(find.text('Create private channel'));
     await _settle(tester);
@@ -84,9 +75,7 @@ void main() {
     expect(find.text('This folder is empty'), findsOneWidget);
   });
 
-  testWidgets('shows folders and files; folders can be created and opened', (
-    tester,
-  ) async {
+  testWidgets('shows folders and files; folders can be created and opened', (tester) async {
     await open(tester);
     await fx.h.addFile('report.pdf', message: 1, size: 2048);
     await tester.runAsync(() => c.openFolder(null));
@@ -125,9 +114,7 @@ void main() {
     );
   });
 
-  testWidgets('files missing on Telegram are marked, not hidden', (
-    tester,
-  ) async {
+  testWidgets('files missing on Telegram are marked, not hidden', (tester) async {
     await open(tester);
     final f = await fx.h.addFile('old.zip', message: 2);
     await fx.h.files.setState(f.id, FileState.missing);
@@ -159,9 +146,7 @@ void main() {
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
   });
 
-  testWidgets('wide layout shows the collections panel; filter by search', (
-    tester,
-  ) async {
+  testWidgets('wide layout shows the collections panel; filter by search', (tester) async {
     await open(tester);
     await fx.h.addFile('alpha.txt');
     await fx.h.addFile('beta.txt');
@@ -201,9 +186,7 @@ void main() {
     expect(find.text('beta.txt'), findsNothing);
   });
 
-  testWidgets('long press selects; trash moves to Trash with a hint', (
-    tester,
-  ) async {
+  testWidgets('long press selects; trash moves to Trash with a hint', (tester) async {
     await open(tester);
     await fx.h.addFile('alpha.txt');
     await tester.runAsync(() => c.openFolder(null));
@@ -250,9 +233,7 @@ void main() {
     expect(fx.deleter.calls.single.$2, [21]);
   });
 
-  testWidgets('narrow layout uses chips instead of a side panel', (
-    tester,
-  ) async {
+  testWidgets('narrow layout uses chips instead of a side panel', (tester) async {
     _surface(tester);
     tester.view.physicalSize = const Size(400, 900);
     fx = FilesFixture();
@@ -268,9 +249,7 @@ void main() {
     expect(find.widgetWithText(ListTile, 'Starred'), findsNothing);
   });
 
-  testWidgets('offline shows a banner with the saved list; online hides it', (
-    tester,
-  ) async {
+  testWidgets('offline shows a banner with the saved list; online hides it', (tester) async {
     await open(tester);
     await fx.h.addFile('saved.txt');
     await tester.runAsync(() => c.openFolder(null));
@@ -299,9 +278,7 @@ void main() {
     expect(find.textContaining("Couldn't reach Telegram"), findsNothing);
   });
 
-  testWidgets('a load failure shows the error state, retry recovers', (
-    tester,
-  ) async {
+  testWidgets('a load failure shows the error state, retry recovers', (tester) async {
     _surface(tester);
     fx = FilesFixture();
     fx.remote.chatError = StateError('db');
@@ -321,39 +298,34 @@ void main() {
     expect(find.text('This folder is empty'), findsOneWidget);
   });
 
-  testWidgets(
-    'keyboard: Ctrl+F focuses search, Esc clears selection, F1 lists shortcuts',
-    (tester) async {
-      await open(tester);
-      await fx.h.addFile('alpha.txt');
-      await tester.runAsync(() => c.openFolder(null));
-      await tester.pump();
+  testWidgets('keyboard: Ctrl+F focuses search, Esc clears selection, F1 lists shortcuts', (tester) async {
+    await open(tester);
+    await fx.h.addFile('alpha.txt');
+    await tester.runAsync(() => c.openFolder(null));
+    await tester.pump();
 
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-      await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-      await tester.pump();
-      final field = tester.widget<TextField>(
-        find.byKey(const Key('files-search')),
-      );
-      expect(field.focusNode!.hasFocus, isTrue);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pump();
+    final field = tester.widget<TextField>(find.byKey(const Key('files-search')));
+    expect(field.focusNode!.hasFocus, isTrue);
 
-      c.toggleSelected(c.files.single.id);
-      await tester.pump();
-      field.focusNode!.unfocus(
-        disposition: UnfocusDisposition.previouslyFocusedChild,
-      );
-      await tester.pump();
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await tester.pump();
-      expect(c.selecting, isFalse);
+    c.toggleSelected(c.files.single.id);
+    await tester.pump();
+    field.focusNode!.unfocus(
+      disposition: UnfocusDisposition.previouslyFocusedChild,
+    );
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    expect(c.selecting, isFalse);
 
-      await tester.sendKeyEvent(LogicalKeyboardKey.f1);
-      await tester.pumpAndSettle();
-      expect(find.text('Keyboard shortcuts'), findsOneWidget);
-      expect(find.text('Ctrl+F'), findsOneWidget);
-    },
-  );
+    await tester.sendKeyEvent(LogicalKeyboardKey.f1);
+    await tester.pumpAndSettle();
+    expect(find.text('Keyboard shortcuts'), findsOneWidget);
+    expect(find.text('Ctrl+F'), findsOneWidget);
+  });
 
   testWidgets('Delete key trashes the selection', (tester) async {
     await open(tester);

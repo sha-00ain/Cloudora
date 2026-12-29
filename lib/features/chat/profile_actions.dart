@@ -14,10 +14,7 @@ const _foreverMute = Duration(days: 3650);
 
 /// Asks how long to mute a chat (or offers to unmute it). Returns `null`
 /// when the user dismissed the dialog.
-Future<MuteChoice?> askMuteDuration(
-  BuildContext context, {
-  required bool muted,
-}) {
+Future<MuteChoice?> askMuteDuration(BuildContext context, {required bool muted}) {
   final l = AppLocalizations.of(context);
   return showDialog<MuteChoice>(
     context: context,
@@ -70,9 +67,7 @@ Future<bool> confirmAction(
         FilledButton(
           key: const Key('confirm-ok'),
           style: danger
-              ? FilledButton.styleFrom(
-                  backgroundColor: Theme.of(context).colorScheme.error,
-                )
+              ? FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error)
               : null,
           onPressed: () => Navigator.pop(context, true),
           child: Text(action),
@@ -204,10 +199,7 @@ class _ContactNameDialogState extends State<_ContactNameDialog> {
         ],
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l.cancel),
-        ),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
         FilledButton(
           key: const Key('contact-name-save'),
           onPressed: () {

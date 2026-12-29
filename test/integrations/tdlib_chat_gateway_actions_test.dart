@@ -51,10 +51,7 @@ void main() {
   test('reactions use the emoji reaction type', () async {
     await g.react(1, 5, '👍', add: true);
     expect(last()['@type'], 'addMessageReaction');
-    expect(last()['reaction_type'], {
-      '@type': 'reactionTypeEmoji',
-      'emoji': '👍',
-    });
+    expect(last()['reaction_type'], {'@type': 'reactionTypeEmoji', 'emoji': '👍'});
     await g.react(1, 5, '👍', add: false);
     expect(last()['@type'], 'removeMessageReaction');
   });
@@ -90,28 +87,16 @@ void main() {
     expect(last()['draft_message'], isNull);
   });
 
-  test(
-    'search filters map to TDLib filters; an empty query needs one',
-    () async {
-      expect(await g.search(1, ''), isEmpty);
-      expect(sent, isEmpty);
-      replies['searchChatMessages'] = {'messages': <dynamic>[]};
-      await g.search(1, '', filter: MessageFilter.photos);
-      expect((last()['filter'] as Map)['@type'], 'searchMessagesFilterPhoto');
-      expect(
-        TdlibChatGateway.searchFilterType(MessageFilter.links),
-        'searchMessagesFilterUrl',
-      );
-      expect(
-        TdlibChatGateway.searchFilterType(MessageFilter.files),
-        'searchMessagesFilterDocument',
-      );
-      expect(
-        TdlibChatGateway.searchFilterType(MessageFilter.all),
-        'searchMessagesFilterEmpty',
-      );
-    },
-  );
+  test('search filters map to TDLib filters; an empty query needs one', () async {
+    expect(await g.search(1, ''), isEmpty);
+    expect(sent, isEmpty);
+    replies['searchChatMessages'] = {'messages': <dynamic>[]};
+    await g.search(1, '', filter: MessageFilter.photos);
+    expect((last()['filter'] as Map)['@type'], 'searchMessagesFilterPhoto');
+    expect(TdlibChatGateway.searchFilterType(MessageFilter.links), 'searchMessagesFilterUrl');
+    expect(TdlibChatGateway.searchFilterType(MessageFilter.files), 'searchMessagesFilterDocument');
+    expect(TdlibChatGateway.searchFilterType(MessageFilter.all), 'searchMessagesFilterEmpty');
+  });
 
   test('a reaction update fetches the message and emits a change', () async {
     replies['getMessage'] = {
@@ -135,11 +120,7 @@ void main() {
     };
     replies['getUser'] = {'first_name': 'Ann', 'last_name': ''};
     final first = g.events.firstWhere((e) => e is MessageChanged);
-    updates.add({
-      '@type': 'updateMessageInteractionInfo',
-      'chat_id': 1,
-      'message_id': 5,
-    });
+    updates.add({'@type': 'updateMessageInteractionInfo', 'chat_id': 1, 'message_id': 5});
     final e = await first.timeout(const Duration(seconds: 2)) as MessageChanged;
     expect(e.message.reactions.single.emoji, '👍');
   });

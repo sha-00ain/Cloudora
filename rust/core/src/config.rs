@@ -2,7 +2,7 @@
 
 use crate::json::Json;
 use std::fs;
-use std::io::{self, Read};
+use std::io;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone)]
@@ -95,6 +95,7 @@ fn restrict_permissions(_: &Path) {}
 
 #[cfg(unix)]
 fn fill_random(buf: &mut [u8]) -> io::Result<()> {
+    use std::io::Read;
     fs::File::open("/dev/urandom")?.read_exact(buf)
 }
 

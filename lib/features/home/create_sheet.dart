@@ -22,10 +22,7 @@ Future<void> showCreateSheet(BuildContext context) {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-            child: Text(
-              l.createNew,
-              style: Theme.of(ctx).textTheme.titleMedium,
-            ),
+            child: Text(l.createNew, style: Theme.of(ctx).textTheme.titleMedium),
           ),
           ListTile(
             key: const Key('create-upload'),
@@ -58,9 +55,7 @@ Future<void> showCreateSheet(BuildContext context) {
             onTap: () async {
               Navigator.pop(ctx);
               final n = await bundle?.controller.backUpAllNew() ?? 0;
-              messenger.showSnackBar(
-                SnackBar(content: Text(l.galleryQueued(n))),
-              );
+              messenger.showSnackBar(SnackBar(content: Text(l.galleryQueued(n))));
             },
           ),
         ],
@@ -75,11 +70,7 @@ Future<String?> _askName(BuildContext context, AppLocalizations l) async {
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text(l.createFolder),
-      content: TextField(
-        key: const Key('create-folder-name'),
-        controller: c,
-        autofocus: true,
-      ),
+      content: TextField(key: const Key('create-folder-name'), controller: c, autofocus: true),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l.cancel)),
         FilledButton(

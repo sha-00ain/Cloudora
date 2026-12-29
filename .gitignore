@@ -42,3 +42,11 @@ lib/l10n/app_localizations*.dart
 # Rust
 rust/target/
 rust/app/target/
+
+# Kotlin Android build output and the CI-copied TDLib library
+kotlin-android/.gradle/
+kotlin-android/build/
+kotlin-android/app/build/
+kotlin-android/app/.cxx/
+kotlin-android/local.properties
+kotlin-android/app/src/main/jniLibs/

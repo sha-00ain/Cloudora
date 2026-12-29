@@ -29,9 +29,7 @@ class PhotosViewPage extends StatelessWidget {
                 child: Container(
                   height: 84,
                   decoration: BoxDecoration(
-                    color: on
-                        ? theme.colorScheme.secondaryContainer
-                        : theme.colorScheme.surfaceContainer,
+                    color: on ? theme.colorScheme.secondaryContainer : theme.colorScheme.surfaceContainer,
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Column(
@@ -54,11 +52,7 @@ class PhotosViewPage extends StatelessWidget {
               const SizedBox(height: Gaps.sm),
               Row(
                 children: [
-                  option(
-                    'comfortable',
-                    Icons.crop_square,
-                    l.photosLayoutComfortable,
-                  ),
+                  option('comfortable', Icons.crop_square, l.photosLayoutComfortable),
                   const SizedBox(width: Gaps.xs),
                   option('day', Icons.grid_view, l.photosLayoutDay),
                   const SizedBox(width: Gaps.xs),

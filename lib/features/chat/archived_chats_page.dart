@@ -49,12 +49,10 @@ class _ArchivedChatsPageState extends State<ArchivedChatsPage> {
     final messenger = ScaffoldMessenger.of(context);
     if (await widget.controller.unarchive(c)) {
       if (!mounted) return;
-      setState(
-        () => _chats = [
-          for (final x in _chats ?? const <ChatSummary>[])
-            if (x.id != c.id) x,
-        ],
-      );
+      setState(() => _chats = [
+        for (final x in _chats ?? const <ChatSummary>[])
+          if (x.id != c.id) x,
+      ]);
     } else {
       messenger.showSnackBar(SnackBar(content: Text(l.chatActionFailed)));
     }
@@ -72,13 +70,10 @@ class _ArchivedChatsPageState extends State<ArchivedChatsPage> {
           children: [
             Text(l.chatLoadFailed),
             const SizedBox(height: 8),
-            FilledButton(
-              onPressed: () {
-                setState(() => _failed = false);
-                _load();
-              },
-              child: Text(l.tryAgain),
-            ),
+            FilledButton(onPressed: () {
+              setState(() => _failed = false);
+              _load();
+            }, child: Text(l.tryAgain)),
           ],
         ),
       );
@@ -99,11 +94,7 @@ class _ArchivedChatsPageState extends State<ArchivedChatsPage> {
                 title: chatTitle(l, c),
                 fileId: c.avatarFileId,
               ),
-              title: Text(
-                chatTitle(l, c),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              title: Text(chatTitle(l, c), maxLines: 1, overflow: TextOverflow.ellipsis),
               subtitle: Text(
                 lastMessageLabel(l, c),
                 maxLines: 1,

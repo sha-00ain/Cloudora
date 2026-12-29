@@ -2,11 +2,7 @@
 enum ShareKind { person, group, savedMessages }
 
 final class ShareTarget {
-  const ShareTarget({
-    required this.chatId,
-    required this.title,
-    required this.kind,
-  });
+  const ShareTarget({required this.chatId, required this.title, required this.kind});
 
   final int chatId;
   final String title;

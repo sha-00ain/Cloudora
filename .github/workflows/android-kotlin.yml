@@ -1,0 +1,102 @@
+name: Android (Kotlin)
+
+# Manual only (Actions -> Android (Kotlin) -> Run workflow).
+on:
+  workflow_dispatch:
+    inputs:
+      embed_credentials:
+        description: >-
+          Embed the APP_API_ID / APP_API_HASH repository secrets so sign-in
+          works. ONLY use in a PRIVATE repository.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-kotlin-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: Build release APK (arm64-v8a)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Free disk space on the runner
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost \
+            /usr/local/lib/node_modules /opt/hostedtoolcache/CodeQL || true
+          sudo apt-get clean || true
+
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install TDLib build prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gperf php-cli
+
+      - name: Cache native TDLib build
+        id: native-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: native/out/android
+          key: tdlib-android-${{ hashFiles('native/pins.env', 'scripts/native/build_tdlib_android.sh') }}
+
+      - name: Build TDLib (libtdjson.so)
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        run: bash scripts/native/build_tdlib_android.sh
+
+      - name: Put libtdjson.so where Gradle packages it
+        run: |
+          set -euo pipefail
+          dest=kotlin-android/app/src/main/jniLibs/arm64-v8a
+          mkdir -p "$dest"
+          cp native/out/android/arm64-v8a/libtdjson.so "$dest/"
+          ls -l "$dest"
+
+      - name: Accept Android SDK licences and pick the NDK
+        run: |
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          echo "ANDROID_NDK_VERSION=$(ls -1 "$ANDROID_SDK_ROOT/ndk" | sort -V | tail -n 1)" >> "$GITHUB_ENV"
+
+      # AGP 8.7 needs Gradle 8.9-8.x; the runner's preinstalled Gradle may be newer.
+      - name: Install Gradle 8.10.2
+        run: |
+          set -euo pipefail
+          curl -fsSL https://services.gradle.org/distributions/gradle-8.10.2-bin.zip -o "$RUNNER_TEMP/gradle.zip"
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/gradle-8.10.2/bin" >> "$GITHUB_PATH"
+
+      - name: Build release APK
+        working-directory: kotlin-android
+        env:
+          EMBED: ${{ inputs.embed_credentials }}
+          TG_ID: ${{ secrets.APP_API_ID }}
+          TG_HASH: ${{ secrets.APP_API_HASH }}
+        run: |
+          set -euo pipefail
+          if [ "$EMBED" = "true" ]; then
+            [ -n "$TG_ID" ] && [ -n "$TG_HASH" ] || { echo "::error::APP_API_ID / APP_API_HASH secrets are not set."; exit 1; }
+            export CLOUDORA_API_ID="$TG_ID" CLOUDORA_API_HASH="$TG_HASH"
+          fi
+          gradle --no-daemon assembleRelease
+
+      - name: Report size
+        run: |
+          apk=$(ls kotlin-android/app/build/outputs/apk/release/*.apk | head -n 1)
+          size=$(du -h "$apk" | cut -f1)
+          echo "Cloudora (Kotlin) APK: $size" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: cloudora-kotlin-android-arm64
+          path: kotlin-android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
