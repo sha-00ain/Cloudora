@@ -13,7 +13,11 @@ void main() {
   late ChatListController c;
 
   setUp(() async {
-    lock = PasscodeService(MemPasscodeStore(), random: Random(1), iterations: 5);
+    lock = PasscodeService(
+      MemPasscodeStore(),
+      random: Random(1),
+      iterations: 5,
+    );
     await lock.setPasscode('4321');
     g = FakeChatGateway()
       ..chats = [

@@ -42,7 +42,10 @@ void main() {
   test('idle when nothing is active or failed', () {
     expect(TransferSummary.of(const []).isIdle, isTrue);
     expect(
-      TransferSummary.of([_t(TransferState.succeeded), _t(TransferState.cancelled)]).isIdle,
+      TransferSummary.of([
+        _t(TransferState.succeeded),
+        _t(TransferState.cancelled),
+      ]).isIdle,
       isTrue,
     );
   });

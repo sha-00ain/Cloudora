@@ -126,7 +126,10 @@ class _FilePreviewPageState extends State<FilePreviewPage> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(l.infoTitle, style: Theme.of(context).textTheme.titleMedium),
+                    Text(
+                      l.infoTitle,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
                     const SizedBox(height: Gaps.sm),
                     for (final r in rows)
                       Padding(
@@ -136,7 +139,9 @@ class _FilePreviewPageState extends State<FilePreviewPage> {
                             children: [
                               TextSpan(
                                 text: '${r.$1}: ',
-                                style: const TextStyle(fontWeight: FontWeight.w600),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                               TextSpan(text: r.$2),
                             ],
@@ -215,8 +220,14 @@ class _FilePreviewPageState extends State<FilePreviewPage> {
             style: const TextStyle(fontFamily: 'monospace'),
           ),
         ),
-        PreviewKind.video => MediaViewer(source: p.streamUrl ?? p.path!, audio: false),
-        PreviewKind.audio => MediaViewer(source: p.streamUrl ?? p.path!, audio: true),
+        PreviewKind.video => MediaViewer(
+          source: p.streamUrl ?? p.path!,
+          audio: false,
+        ),
+        PreviewKind.audio => MediaViewer(
+          source: p.streamUrl ?? p.path!,
+          audio: true,
+        ),
         PreviewKind.pdf => PdfPane(path: p.path!),
         PreviewKind.external => _ExternalView(
           file: f,

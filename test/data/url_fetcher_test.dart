@@ -17,13 +17,22 @@ void main() {
     test('name from header, then path, then fallback', () {
       final u = Uri.parse('https://a.com/dir/file%20one.pdf?x=1');
       expect(UrlFetcher.fileNameFor(u, null), 'file one.pdf');
-      expect(UrlFetcher.fileNameFor(u, 'attachment; filename="r.zip"'), 'r.zip');
+      expect(
+        UrlFetcher.fileNameFor(u, 'attachment; filename="r.zip"'),
+        'r.zip',
+      );
       expect(
         UrlFetcher.fileNameFor(u, "attachment; filename*=UTF-8''a%20b.txt"),
         'a b.txt',
       );
-      expect(UrlFetcher.fileNameFor(Uri.parse('https://a.com/'), null), 'download');
-      expect(UrlFetcher.fileNameFor(u, 'attachment; filename="../../x.sh"'), '.._.._x.sh');
+      expect(
+        UrlFetcher.fileNameFor(Uri.parse('https://a.com/'), null),
+        'download',
+      );
+      expect(
+        UrlFetcher.fileNameFor(u, 'attachment; filename="../../x.sh"'),
+        '.._.._x.sh',
+      );
     });
   });
 
@@ -42,7 +51,10 @@ void main() {
           case '/ok.bin':
             res.add(List.filled(5000, 7));
           case '/named':
-            res.headers.set('content-disposition', 'attachment; filename="n.txt"');
+            res.headers.set(
+              'content-disposition',
+              'attachment; filename="n.txt"',
+            );
             res.write('hi');
           case '/big':
             res.add(List.filled(3000, 1));
@@ -69,31 +81,57 @@ void main() {
     test('an HTTP error is reported and leaves nothing', () async {
       await expectLater(
         UrlFetcher().download(base.resolve('/missing'), dir),
-        throwsA(isA<UrlFetchException>().having((e) => e.status, 'status', 404)),
+        throwsA(
+          isA<UrlFetchException>().having((e) => e.status, 'status', 404),
+        ),
       );
-      expect(dir.listSync().expand((e) => e is Directory ? e.listSync() : [e]), isEmpty);
+      expect(
+        dir.listSync().expand((e) => e is Directory ? e.listSync() : [e]),
+        isEmpty,
+      );
     });
 
     test('a file over the limit is refused and removed', () async {
       await expectLater(
         UrlFetcher(maxBytes: 1000).download(base.resolve('/big'), dir),
-        throwsA(isA<UrlFetchException>().having((e) => e.failure, 'failure', UrlFailure.tooLarge)),
+        throwsA(
+          isA<UrlFetchException>().having(
+            (e) => e.failure,
+            'failure',
+            UrlFailure.tooLarge,
+          ),
+        ),
       );
-      expect(dir.listSync().expand((e) => e is Directory ? e.listSync() : [e]), isEmpty);
+      expect(
+        dir.listSync().expand((e) => e is Directory ? e.listSync() : [e]),
+        isEmpty,
+      );
     });
 
     test('an unreachable server is a network failure', () async {
       await server.close(force: true);
       await expectLater(
         UrlFetcher().download(base.resolve('/ok.bin'), dir),
-        throwsA(isA<UrlFetchException>().having((e) => e.failure, 'failure', UrlFailure.network)),
+        throwsA(
+          isA<UrlFetchException>().having(
+            (e) => e.failure,
+            'failure',
+            UrlFailure.network,
+          ),
+        ),
       );
     });
 
     test('a non-http scheme is refused before any request', () async {
       await expectLater(
         UrlFetcher().download(Uri.parse('ftp://x/y'), dir),
-        throwsA(isA<UrlFetchException>().having((e) => e.failure, 'failure', UrlFailure.badUrl)),
+        throwsA(
+          isA<UrlFetchException>().having(
+            (e) => e.failure,
+            'failure',
+            UrlFailure.badUrl,
+          ),
+        ),
       );
     });
   });

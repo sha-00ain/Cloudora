@@ -34,8 +34,16 @@ void main() {
     await tester.runAsync(c.start);
     fx.importChats
       ..found = [
-        const ImportSource(chatId: -500, title: 'News', kind: ImportKind.channel),
-        const ImportSource(chatId: -600, title: 'Dev group', kind: ImportKind.group),
+        const ImportSource(
+          chatId: -500,
+          title: 'News',
+          kind: ImportKind.channel,
+        ),
+        const ImportSource(
+          chatId: -600,
+          title: 'Dev group',
+          kind: ImportKind.group,
+        ),
       ]
       ..listings[-500] = RemoteListing(
         chatId: -500,
@@ -64,7 +72,9 @@ void main() {
     await _settle(tester);
   }
 
-  testWidgets('add a chat from the list, then stop importing it', (tester) async {
+  testWidgets('add a chat from the list, then stop importing it', (
+    tester,
+  ) async {
     await open(tester);
     expect(find.byKey(const Key('import-empty')), findsOneWidget);
 
@@ -99,6 +109,10 @@ void main() {
     expect(find.byKey(const Key('import-empty')), findsOneWidget);
     final after = await tester.runAsync(c.allRecords);
     expect(after!.where((f) => f.remote.chatId == -500), isEmpty);
-    expect(fx.deleter.calls, isEmpty, reason: 'nothing may be deleted on Telegram');
+    expect(
+      fx.deleter.calls,
+      isEmpty,
+      reason: 'nothing may be deleted on Telegram',
+    );
   });
 }

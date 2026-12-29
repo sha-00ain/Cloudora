@@ -13,8 +13,12 @@ class _Notes implements SystemNotifier {
   @override
   Future<void> requestPermission() async {}
   @override
-  Future<void> show({required int id, required String title, required String body, bool call = false}) async =>
-      shown.add((id, title, body));
+  Future<void> show({
+    required int id,
+    required String title,
+    required String body,
+    bool call = false,
+  }) async => shown.add((id, title, body));
   @override
   Future<void> cancel(int id) async => cancelled.add(id);
 }

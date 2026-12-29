@@ -56,9 +56,7 @@ final class SessionKeyStore {
   /// never make another account's database unreadable. The first account
   /// (`main`) keeps the original key name, so nothing changes for it.
   SessionKeyStore(this._store, {String accountId = 'main', Random? random})
-    : _keyName = accountId == 'main'
-          ? _baseName
-          : '$_baseName.$accountId',
+    : _keyName = accountId == 'main' ? _baseName : '$_baseName.$accountId',
       _random = random ?? Random.secure();
 
   static const _baseName = 'cloudora.tdlib.db_key.v1';

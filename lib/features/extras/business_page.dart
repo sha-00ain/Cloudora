@@ -44,7 +44,10 @@ class BusinessPage extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.all(16),
-                child: Text(l.xbizHint, style: Theme.of(context).textTheme.bodySmall),
+                child: Text(
+                  l.xbizHint,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ),
               ListTile(
                 key: const Key('biz-location'),
@@ -52,9 +55,17 @@ class BusinessPage extends StatelessWidget {
                 title: Text(l.xbizLocation),
                 subtitle: Text(b.address.isEmpty ? l.xbizNone : b.address),
                 onTap: () async {
-                  final a = await askText(context, title: l.xbizLocation, initial: b.address, hint: l.xbizAddressHint);
+                  final a = await askText(
+                    context,
+                    title: l.xbizLocation,
+                    initial: b.address,
+                    hint: l.xbizAddressHint,
+                  );
                   if (a == null || !context.mounted) return;
-                  if (await runExtras(context, () => gateway.setBusinessAddress(a))) {
+                  if (await runExtras(
+                    context,
+                    () => gateway.setBusinessAddress(a),
+                  )) {
                     await reload();
                   }
                 },
@@ -63,10 +74,15 @@ class BusinessPage extends StatelessWidget {
                 key: const Key('biz-hours'),
                 leading: const Icon(Icons.schedule),
                 title: Text(l.xbizHours),
-                subtitle: Text(b.hours.isEmpty ? l.xbizNone : l.xbizHoursSet(b.hours.length)),
+                subtitle: Text(
+                  b.hours.isEmpty ? l.xbizNone : l.xbizHoursSet(b.hours.length),
+                ),
                 onTap: () async {
                   await Navigator.of(context).push(
-                    MaterialPageRoute<void>(builder: (_) => BusinessHoursPage(gateway: gateway, current: b)),
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          BusinessHoursPage(gateway: gateway, current: b),
+                    ),
                   );
                   await reload();
                 },
@@ -85,7 +101,10 @@ class BusinessPage extends StatelessWidget {
                   );
                   if (title == null || !context.mounted) return;
                   if (title.isEmpty) {
-                    if (await runExtras(context, () => gateway.setBusinessIntro(null))) {
+                    if (await runExtras(
+                      context,
+                      () => gateway.setBusinessIntro(null),
+                    )) {
                       await reload();
                     }
                     return;
@@ -118,12 +137,20 @@ class BusinessPage extends StatelessWidget {
                   );
                   if (wantSticker == null || !context.mounted) return;
                   final sticker = wantSticker
-                      ? await (AppScope.maybeOf(context)?.filePicker ?? const PlatformFilePicker()).pickImage()
+                      ? await (AppScope.maybeOf(context)?.filePicker ??
+                                const PlatformFilePicker())
+                            .pickImage()
                       : null;
                   if (!context.mounted) return;
                   if (await runExtras(
                     context,
-                    () => gateway.setBusinessIntro(BusinessIntro(title: title, message: message, stickerPath: sticker)),
+                    () => gateway.setBusinessIntro(
+                      BusinessIntro(
+                        title: title,
+                        message: message,
+                        stickerPath: sticker,
+                      ),
+                    ),
                   )) {
                     await reload();
                   }
@@ -143,9 +170,19 @@ class BusinessPage extends StatelessWidget {
                 key: const Key('biz-greeting'),
                 leading: const Icon(Icons.waving_hand_outlined),
                 title: Text(l.xbizGreeting),
-                subtitle: Text(b.greeting == null ? l.xbizOff : shortcut(b.greeting!.shortcutId)),
+                subtitle: Text(
+                  b.greeting == null
+                      ? l.xbizOff
+                      : shortcut(b.greeting!.shortcutId),
+                ),
                 onTap: () async {
-                  await _editAuto(context, gateway, d.replies, b.greeting, away: false);
+                  await _editAuto(
+                    context,
+                    gateway,
+                    d.replies,
+                    b.greeting,
+                    away: false,
+                  );
                   await reload();
                 },
               ),
@@ -153,15 +190,28 @@ class BusinessPage extends StatelessWidget {
                 key: const Key('biz-away'),
                 leading: const Icon(Icons.beach_access_outlined),
                 title: Text(l.xbizAway),
-                subtitle: Text(b.away == null ? l.xbizOff : shortcut(b.away!.shortcutId)),
+                subtitle: Text(
+                  b.away == null ? l.xbizOff : shortcut(b.away!.shortcutId),
+                ),
                 onTap: () async {
-                  await _editAuto(context, gateway, d.replies, b.away, away: true);
+                  await _editAuto(
+                    context,
+                    gateway,
+                    d.replies,
+                    b.away,
+                    away: true,
+                  );
                   await reload();
                 },
               ),
               if (b.chatLinks.isNotEmpty) ...[
                 const Divider(),
-                ListTile(title: Text(l.xbizLinks, style: Theme.of(context).textTheme.titleSmall)),
+                ListTile(
+                  title: Text(
+                    l.xbizLinks,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                ),
                 for (final c in b.chatLinks)
                   ListTile(
                     dense: true,
@@ -189,16 +239,28 @@ Future<void> _editAuto(
   final l = AppLocalizations.of(context);
   final result = await showDialog<_AutoResult>(
     context: context,
-    builder: (context) => _AutoDialog(replies: replies, current: current, away: away),
+    builder: (context) =>
+        _AutoDialog(replies: replies, current: current, away: away),
   );
   if (result == null || !context.mounted) return;
-  await runExtras(context, () => away ? gateway.setBusinessAway(result.value) : gateway.setBusinessGreeting(result.value));
+  await runExtras(
+    context,
+    () => away
+        ? gateway.setBusinessAway(result.value)
+        : gateway.setBusinessGreeting(result.value),
+  );
   if (replies.isEmpty && result.value != null && context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.xbizNeedQuickReply)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(l.xbizNeedQuickReply)));
   }
 }
 
-Future<void> _editBot(BuildContext context, TelegramExtrasGateway gateway, BusinessBot? current) async {
+Future<void> _editBot(
+  BuildContext context,
+  TelegramExtrasGateway gateway,
+  BusinessBot? current,
+) async {
   final result = await showDialog<_BotResult>(
     context: context,
     builder: (_) => _BotDialog(current: current),
@@ -250,7 +312,8 @@ class _BotDialog extends StatefulWidget {
 
 class _BotDialogState extends State<_BotDialog> {
   final _name = TextEditingController();
-  late BusinessAudience _audience = widget.current?.audience ?? BusinessAudience.everyone;
+  late BusinessAudience _audience =
+      widget.current?.audience ?? BusinessAudience.everyone;
   late final List<int> _chatIds = [...?widget.current?.chatIds];
   final Map<int, String> _titles = {};
   late bool _reply = widget.current?.canReply ?? true;
@@ -277,22 +340,42 @@ class _BotDialogState extends State<_BotDialog> {
             TextField(
               key: const Key('biz-bot-username'),
               controller: _name,
-              decoration: InputDecoration(labelText: l.xbizBotUsername, prefixText: '@'),
+              decoration: InputDecoration(
+                labelText: l.xbizBotUsername,
+                prefixText: '@',
+              ),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<BusinessAudience>(
               initialValue: _audience,
               items: [
-                DropdownMenuItem(value: BusinessAudience.everyone, child: Text(l.xbizAudEveryone)),
-                DropdownMenuItem(value: BusinessAudience.newChats, child: Text(l.xbizAudNew)),
-                DropdownMenuItem(value: BusinessAudience.contacts, child: Text(l.xbizAudContacts)),
-                DropdownMenuItem(value: BusinessAudience.nonContacts, child: Text(l.xbizAudNonContacts)),
-                if (AppScope.maybeOf(context)?.chatFactory != null || _audience == BusinessAudience.chosen)
-                  DropdownMenuItem(value: BusinessAudience.chosen, child: Text(l.xbizAudChosen)),
+                DropdownMenuItem(
+                  value: BusinessAudience.everyone,
+                  child: Text(l.xbizAudEveryone),
+                ),
+                DropdownMenuItem(
+                  value: BusinessAudience.newChats,
+                  child: Text(l.xbizAudNew),
+                ),
+                DropdownMenuItem(
+                  value: BusinessAudience.contacts,
+                  child: Text(l.xbizAudContacts),
+                ),
+                DropdownMenuItem(
+                  value: BusinessAudience.nonContacts,
+                  child: Text(l.xbizAudNonContacts),
+                ),
+                if (AppScope.maybeOf(context)?.chatFactory != null ||
+                    _audience == BusinessAudience.chosen)
+                  DropdownMenuItem(
+                    value: BusinessAudience.chosen,
+                    child: Text(l.xbizAudChosen),
+                  ),
               ],
               onChanged: (v) => setState(() => _audience = v ?? _audience),
             ),
-            if (_audience == BusinessAudience.chosen) _ChosenChats(ids: _chatIds, titles: _titles),
+            if (_audience == BusinessAudience.chosen)
+              _ChosenChats(ids: _chatIds, titles: _titles),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(l.xbizBotReply),
@@ -312,10 +395,14 @@ class _BotDialogState extends State<_BotDialog> {
         if (widget.current != null)
           TextButton(
             key: const Key('biz-bot-remove'),
-            onPressed: () => Navigator.pop(context, const _BotResult(remove: true)),
+            onPressed: () =>
+                Navigator.pop(context, const _BotResult(remove: true)),
             child: Text(l.xbizBotRemove),
           ),
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.cancel),
+        ),
         FilledButton(
           key: const Key('biz-bot-save'),
           onPressed: () {
@@ -345,7 +432,11 @@ class _AutoResult {
 }
 
 class _AutoDialog extends StatefulWidget {
-  const _AutoDialog({required this.replies, required this.current, required this.away});
+  const _AutoDialog({
+    required this.replies,
+    required this.current,
+    required this.away,
+  });
   final List<QuickReply> replies;
   final BusinessAutoReply? current;
   final bool away;
@@ -356,8 +447,11 @@ class _AutoDialog extends StatefulWidget {
 
 class _AutoDialogState extends State<_AutoDialog> {
   late bool _on = widget.current != null;
-  late int? _shortcut = widget.current?.shortcutId ?? (widget.replies.isEmpty ? null : widget.replies.first.id);
-  late BusinessAudience _audience = widget.current?.audience ?? BusinessAudience.everyone;
+  late int? _shortcut =
+      widget.current?.shortcutId ??
+      (widget.replies.isEmpty ? null : widget.replies.first.id);
+  late BusinessAudience _audience =
+      widget.current?.audience ?? BusinessAudience.everyone;
   late final List<int> _chatIds = [...?widget.current?.chatIds];
   final Map<int, String> _titles = {};
   late AwaySchedule _schedule = widget.current?.schedule ?? AwaySchedule.always;
@@ -386,7 +480,10 @@ class _AutoDialogState extends State<_AutoDialog> {
                 key: const Key('biz-auto-shortcut'),
                 initialValue: _shortcut,
                 hint: Text(l.xbizNeedQuickReply),
-                items: [for (final q in widget.replies) DropdownMenuItem(value: q.id, child: Text('/${q.name}'))],
+                items: [
+                  for (final q in widget.replies)
+                    DropdownMenuItem(value: q.id, child: Text('/${q.name}')),
+                ],
                 onChanged: (v) => setState(() => _shortcut = v),
               ),
               const SizedBox(height: 12),
@@ -394,24 +491,47 @@ class _AutoDialogState extends State<_AutoDialog> {
                 key: const Key('biz-auto-audience'),
                 initialValue: _audience,
                 items: [
-                  DropdownMenuItem(value: BusinessAudience.everyone, child: Text(l.xbizAudEveryone)),
-                  DropdownMenuItem(value: BusinessAudience.newChats, child: Text(l.xbizAudNew)),
-                  DropdownMenuItem(value: BusinessAudience.contacts, child: Text(l.xbizAudContacts)),
-                  DropdownMenuItem(value: BusinessAudience.nonContacts, child: Text(l.xbizAudNonContacts)),
-                if (AppScope.maybeOf(context)?.chatFactory != null || _audience == BusinessAudience.chosen)
-                  DropdownMenuItem(value: BusinessAudience.chosen, child: Text(l.xbizAudChosen)),
+                  DropdownMenuItem(
+                    value: BusinessAudience.everyone,
+                    child: Text(l.xbizAudEveryone),
+                  ),
+                  DropdownMenuItem(
+                    value: BusinessAudience.newChats,
+                    child: Text(l.xbizAudNew),
+                  ),
+                  DropdownMenuItem(
+                    value: BusinessAudience.contacts,
+                    child: Text(l.xbizAudContacts),
+                  ),
+                  DropdownMenuItem(
+                    value: BusinessAudience.nonContacts,
+                    child: Text(l.xbizAudNonContacts),
+                  ),
+                  if (AppScope.maybeOf(context)?.chatFactory != null ||
+                      _audience == BusinessAudience.chosen)
+                    DropdownMenuItem(
+                      value: BusinessAudience.chosen,
+                      child: Text(l.xbizAudChosen),
+                    ),
                 ],
                 onChanged: (v) => setState(() => _audience = v ?? _audience),
               ),
-              if (_audience == BusinessAudience.chosen) _ChosenChats(ids: _chatIds, titles: _titles),
+              if (_audience == BusinessAudience.chosen)
+                _ChosenChats(ids: _chatIds, titles: _titles),
               if (widget.away) ...[
                 const SizedBox(height: 12),
                 DropdownButtonFormField<AwaySchedule>(
                   key: const Key('biz-auto-schedule'),
                   initialValue: _schedule,
                   items: [
-                    DropdownMenuItem(value: AwaySchedule.always, child: Text(l.xbizSchedAlways)),
-                    DropdownMenuItem(value: AwaySchedule.outsideHours, child: Text(l.xbizSchedOutside)),
+                    DropdownMenuItem(
+                      value: AwaySchedule.always,
+                      child: Text(l.xbizSchedAlways),
+                    ),
+                    DropdownMenuItem(
+                      value: AwaySchedule.outsideHours,
+                      child: Text(l.xbizSchedOutside),
+                    ),
                   ],
                   onChanged: (v) => setState(() => _schedule = v ?? _schedule),
                 ),
@@ -426,7 +546,10 @@ class _AutoDialogState extends State<_AutoDialog> {
                 DropdownButtonFormField<int>(
                   key: const Key('biz-auto-days'),
                   initialValue: _days,
-                  items: [for (final d in const [7, 14, 21, 28]) DropdownMenuItem(value: d, child: Text(l.xbizDays(d)))],
+                  items: [
+                    for (final d in const [7, 14, 21, 28])
+                      DropdownMenuItem(value: d, child: Text(l.xbizDays(d))),
+                  ],
                   onChanged: (v) => setState(() => _days = v ?? _days),
                 ),
               ],
@@ -435,7 +558,10 @@ class _AutoDialogState extends State<_AutoDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.cancel),
+        ),
         FilledButton(
           key: const Key('biz-auto-save'),
           onPressed: () {
@@ -465,7 +591,11 @@ class _AutoDialogState extends State<_AutoDialog> {
 
 /// Opening hours: one interval per weekday plus the time zone.
 class BusinessHoursPage extends StatefulWidget {
-  const BusinessHoursPage({required this.gateway, required this.current, super.key});
+  const BusinessHoursPage({
+    required this.gateway,
+    required this.current,
+    super.key,
+  });
 
   final TelegramExtrasGateway gateway;
   final BusinessSettings current;
@@ -490,16 +620,24 @@ class _BusinessHoursPageState extends State<BusinessHoursPage> {
       final e = i.end - d * _day;
       _open[d] = (start: s, end: e.clamp(1, _day));
     }
-    widget.gateway.timeZones().then((z) {
-      if (!mounted) return;
-      setState(() {
-        _zones = z;
-        if (_zone.isEmpty && z.isNotEmpty) {
-          final off = DateTime.now().timeZoneOffset.inSeconds;
-          _zone = z.firstWhere((x) => x.offsetSeconds == off, orElse: () => z.first).id;
-        }
-      });
-    }).catchError((Object _) {});
+    widget.gateway
+        .timeZones()
+        .then((z) {
+          if (!mounted) return;
+          setState(() {
+            _zones = z;
+            if (_zone.isEmpty && z.isNotEmpty) {
+              final off = DateTime.now().timeZoneOffset.inSeconds;
+              _zone = z
+                  .firstWhere(
+                    (x) => x.offsetSeconds == off,
+                    orElse: () => z.first,
+                  )
+                  .id;
+            }
+          });
+        })
+        .catchError((Object _) {});
   }
 
   String _fmt(int minute) {
@@ -508,14 +646,25 @@ class _BusinessHoursPageState extends State<BusinessHoursPage> {
   }
 
   Future<int?> _pick(int minute) async {
-    final t = await showTimePicker(context: context, initialTime: TimeOfDay(hour: (minute % _day) ~/ 60, minute: minute % 60));
+    final t = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: (minute % _day) ~/ 60, minute: minute % 60),
+    );
     return t == null ? null : t.hour * 60 + t.minute;
   }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final names = [l.xbizMon, l.xbizTue, l.xbizWed, l.xbizThu, l.xbizFri, l.xbizSat, l.xbizSun];
+    final names = [
+      l.xbizMon,
+      l.xbizTue,
+      l.xbizWed,
+      l.xbizThu,
+      l.xbizFri,
+      l.xbizSat,
+      l.xbizSun,
+    ];
     return Scaffold(
       appBar: AppBar(
         title: Text(l.xbizHours),
@@ -525,9 +674,14 @@ class _BusinessHoursPageState extends State<BusinessHoursPage> {
             onPressed: () async {
               final list = <OpenInterval>[
                 for (var d = 0; d < 7; d++)
-                  if (_open[d] case final o?) OpenInterval(d * _day + o.start, d * _day + o.end),
+                  if (_open[d] case final o?)
+                    OpenInterval(d * _day + o.start, d * _day + o.end),
               ];
-              if (await runExtras(context, () => widget.gateway.setBusinessHours(_zone, list)) && context.mounted) {
+              if (await runExtras(
+                    context,
+                    () => widget.gateway.setBusinessHours(_zone, list),
+                  ) &&
+                  context.mounted) {
                 Navigator.pop(context);
               }
             },
@@ -544,7 +698,13 @@ class _BusinessHoursPageState extends State<BusinessHoursPage> {
                 key: const Key('biz-zone'),
                 isExpanded: true,
                 initialValue: _zones.any((z) => z.id == _zone) ? _zone : null,
-                items: [for (final z in _zones) DropdownMenuItem(value: z.id, child: Text(z.name, overflow: TextOverflow.ellipsis))],
+                items: [
+                  for (final z in _zones)
+                    DropdownMenuItem(
+                      value: z.id,
+                      child: Text(z.name, overflow: TextOverflow.ellipsis),
+                    ),
+                ],
                 onChanged: (v) => setState(() => _zone = v ?? _zone),
               ),
             ),
@@ -553,7 +713,9 @@ class _BusinessHoursPageState extends State<BusinessHoursPage> {
               key: Key('biz-day-$d'),
               leading: Switch(
                 value: _open[d] != null,
-                onChanged: (v) => setState(() => _open[d] = v ? (start: 9 * 60, end: 17 * 60) : null),
+                onChanged: (v) => setState(
+                  () => _open[d] = v ? (start: 9 * 60, end: 17 * 60) : null,
+                ),
               ),
               title: Text(names[d]),
               subtitle: _open[d] == null
@@ -564,7 +726,9 @@ class _BusinessHoursPageState extends State<BusinessHoursPage> {
                           onPressed: () async {
                             final v = await _pick(_open[d]!.start);
                             if (v != null) {
-                              setState(() => _open[d] = (start: v, end: _open[d]!.end));
+                              setState(
+                                () => _open[d] = (start: v, end: _open[d]!.end),
+                              );
                             }
                           },
                           child: Text(_fmt(_open[d]!.start)),
@@ -574,10 +738,17 @@ class _BusinessHoursPageState extends State<BusinessHoursPage> {
                           onPressed: () async {
                             final v = await _pick(_open[d]!.end);
                             if (v != null) {
-                              setState(() => _open[d] = (start: _open[d]!.start, end: v == 0 ? _day : v));
+                              setState(
+                                () => _open[d] = (
+                                  start: _open[d]!.start,
+                                  end: v == 0 ? _day : v,
+                                ),
+                              );
                             }
                           },
-                          child: Text(_fmt(_open[d]!.end == _day ? 0 : _open[d]!.end)),
+                          child: Text(
+                            _fmt(_open[d]!.end == _day ? 0 : _open[d]!.end),
+                          ),
                         ),
                       ],
                     ),
@@ -587,7 +758,6 @@ class _BusinessHoursPageState extends State<BusinessHoursPage> {
     );
   }
 }
-
 
 /// The explicit list of chats a Business feature applies to.
 class _ChosenChats extends StatefulWidget {

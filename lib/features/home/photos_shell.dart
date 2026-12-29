@@ -32,9 +32,9 @@ class _PhotosShellState extends State<PhotosShell> {
 
   void _select(_Tab t) => setState(() => _tab = t);
 
-  void _openSearch() => Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (_) => const PhotosSearchPage()),
-  );
+  void _openSearch() => Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => const PhotosSearchPage()));
 
   void _openTrash(BuildContext hostContext) {
     final bundle = GalleryHost.maybeOf(hostContext);
@@ -57,9 +57,13 @@ class _PhotosShellState extends State<PhotosShell> {
                 offstage: current != _Tab.drive,
                 child: const FilesTab(),
               ),
-              if (current == _Tab.photos) const GalleryTab(key: ValueKey('photos')),
+              if (current == _Tab.photos)
+                const GalleryTab(key: ValueKey('photos')),
               if (current == _Tab.collections)
-                CollectionsPage(key: const ValueKey('collections'), onOpenTrash: () => _openTrash(context)),
+                CollectionsPage(
+                  key: const ValueKey('collections'),
+                  onOpenTrash: () => _openTrash(context),
+                ),
             ],
           ),
         ),
@@ -73,7 +77,12 @@ class _PhotosShellState extends State<PhotosShell> {
     final current = _current;
     final dest = <(_Tab, IconData, IconData, String)>[
       (_Tab.photos, Icons.photo_outlined, Icons.photo, l.navPhotos),
-      (_Tab.collections, Icons.collections_bookmark_outlined, Icons.collections_bookmark, l.navCollections),
+      (
+        _Tab.collections,
+        Icons.collections_bookmark_outlined,
+        Icons.collections_bookmark,
+        l.navCollections,
+      ),
       (_Tab.drive, Icons.cloud_outlined, Icons.cloud, l.navFiles),
     ];
     final index = dest.indexWhere((d) => d.$1 == current);
@@ -102,7 +111,11 @@ class _PhotosShellState extends State<PhotosShell> {
                         ),
                         destinations: [
                           for (final d in dest)
-                            NavigationRailDestination(icon: Icon(d.$2), selectedIcon: Icon(d.$3), label: Text(d.$4)),
+                            NavigationRailDestination(
+                              icon: Icon(d.$2),
+                              selectedIcon: Icon(d.$3),
+                              label: Text(d.$4),
+                            ),
                         ],
                       ),
                       const VerticalDivider(width: 1),
@@ -134,14 +147,19 @@ class _PhotosShellState extends State<PhotosShell> {
                             backgroundColor: Colors.transparent,
                             elevation: 0,
                             indicatorShape: StadiumBorder(),
-                            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+                            labelBehavior:
+                                NavigationDestinationLabelBehavior.alwaysShow,
                           ),
                           child: NavigationBar(
                             selectedIndex: index,
                             onDestinationSelected: (i) => _select(dest[i].$1),
                             destinations: [
                               for (final d in dest)
-                                NavigationDestination(icon: Icon(d.$2), selectedIcon: Icon(d.$3), label: d.$4),
+                                NavigationDestination(
+                                  icon: Icon(d.$2),
+                                  selectedIcon: Icon(d.$3),
+                                  label: d.$4,
+                                ),
                             ],
                           ),
                         ),

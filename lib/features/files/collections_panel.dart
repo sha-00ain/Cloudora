@@ -75,7 +75,11 @@ class CollectionsPanel extends StatelessWidget {
               ListTile(
                 dense: true,
                 leading: const Icon(Icons.sell_outlined),
-                title: Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                title: Text(
+                  t.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 trailing: Text('${t.fileCount}'),
                 selected: c.tagId == t.id,
                 onTap: () => c.showTag(t.id),

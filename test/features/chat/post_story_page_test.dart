@@ -27,7 +27,12 @@ void main() {
         home: PostStoryPage(gateway: g, picker: _Picker()),
       ),
     );
-    expect(tester.widget<FilledButton>(find.byKey(const Key('story-post'))).onPressed, isNull);
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const Key('story-post')))
+          .onPressed,
+      isNull,
+    );
     await tester.tap(find.byKey(const Key('story-pick')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('story-caption')), 'hello');

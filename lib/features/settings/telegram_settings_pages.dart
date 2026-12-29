@@ -59,7 +59,9 @@ class PrefChoice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context).settings;
-    final i = s.number(prefKey, fallback: fallback).clamp(0, options.length - 1);
+    final i = s
+        .number(prefKey, fallback: fallback)
+        .clamp(0, options.length - 1);
     return ListTile(
       key: Key('pref-$prefKey'),
       title: Text(title),
@@ -161,8 +163,20 @@ class ChatSettingsPage extends StatelessWidget {
           SettingsGroup(
             title: l.csMessageText,
             children: [
-              _Slider(prefKey: 'chat.textSize', title: l.csTextSize, min: 12, max: 30, fallback: 16),
-              _Slider(prefKey: 'chat.corners', title: l.csCorners, min: 0, max: 24, fallback: 12),
+              _Slider(
+                prefKey: 'chat.textSize',
+                title: l.csTextSize,
+                min: 12,
+                max: 30,
+                fallback: 16,
+              ),
+              _Slider(
+                prefKey: 'chat.corners',
+                title: l.csCorners,
+                min: 0,
+                max: 24,
+                fallback: 12,
+              ),
               SettingsRow(
                 key: const Key('cs-appearance'),
                 icon: Icons.palette_outlined,
@@ -170,7 +184,9 @@ class ChatSettingsPage extends StatelessWidget {
                 title: l.csWallpaperAndTheme,
                 subtitle: l.csWallpaperAndThemeHint,
                 onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const AppearancePage()),
+                  MaterialPageRoute<void>(
+                    builder: (_) => const AppearancePage(),
+                  ),
                 ),
               ),
             ],
@@ -204,7 +220,8 @@ class ChatSettingsPage extends StatelessWidget {
                 title: Text(l.csAutoNight),
                 subtitle: Text(l.csAutoNightHint),
                 value: s.themeMode == ThemeMode.system,
-                onChanged: (v) => s.setThemeMode(v ? ThemeMode.system : ThemeMode.light),
+                onChanged: (v) =>
+                    s.setThemeMode(v ? ThemeMode.system : ThemeMode.light),
               ),
               PrefSwitch(
                 prefKey: 'chat.inAppBrowser',
@@ -218,7 +235,9 @@ class ChatSettingsPage extends StatelessWidget {
                 title: l.psTitle,
                 subtitle: l.csAnimationsHint,
                 onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const PowerSavingPage()),
+                  MaterialPageRoute<void>(
+                    builder: (_) => const PowerSavingPage(),
+                  ),
                 ),
               ),
             ],
@@ -262,7 +281,11 @@ class ChatSettingsPage extends StatelessWidget {
                 fallback: true,
               ),
               PrefSwitch(prefKey: 'chat.sendEnter', title: l.csSendEnter),
-              PrefSwitch(prefKey: 'chat.privateKeyboard', title: l.csPrivateKeyboard, subtitle: l.csPrivateKeyboardHint),
+              PrefSwitch(
+                prefKey: 'chat.privateKeyboard',
+                title: l.csPrivateKeyboard,
+                subtitle: l.csPrivateKeyboardHint,
+              ),
               PrefChoice(
                 prefKey: 'chat.units',
                 title: l.csUnits,
@@ -312,20 +335,47 @@ class PowerSavingPage extends StatelessWidget {
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                  child: Text(l.psModeHint, style: Theme.of(context).textTheme.bodySmall),
+                  child: Text(
+                    l.psModeHint,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                 ),
               ],
             ),
             SettingsGroup(
               title: l.psOptions,
               children: [
-                PrefSwitch(prefKey: 'ps.stickers', title: l.psStickers, fallback: true),
-                PrefSwitch(prefKey: 'ps.emoji', title: l.psEmoji, fallback: true),
-                PrefSwitch(prefKey: 'ps.effects', title: l.psEffects, fallback: true),
-                PrefSwitch(prefKey: 'ps.calls', title: l.psCalls, fallback: true),
-                PrefSwitch(prefKey: 'ps.video', title: l.psVideo, fallback: true),
+                PrefSwitch(
+                  prefKey: 'ps.stickers',
+                  title: l.psStickers,
+                  fallback: true,
+                ),
+                PrefSwitch(
+                  prefKey: 'ps.emoji',
+                  title: l.psEmoji,
+                  fallback: true,
+                ),
+                PrefSwitch(
+                  prefKey: 'ps.effects',
+                  title: l.psEffects,
+                  fallback: true,
+                ),
+                PrefSwitch(
+                  prefKey: 'ps.calls',
+                  title: l.psCalls,
+                  fallback: true,
+                ),
+                PrefSwitch(
+                  prefKey: 'ps.video',
+                  title: l.psVideo,
+                  fallback: true,
+                ),
                 PrefSwitch(prefKey: 'ps.gif', title: l.psGif, fallback: true),
-                PrefSwitch(prefKey: 'ps.particles', title: l.psParticles, fallback: true),
+                PrefSwitch(
+                  prefKey: 'ps.particles',
+                  title: l.psParticles,
+                  fallback: true,
+                ),
               ],
             ),
             SettingsGroup(
@@ -365,8 +415,16 @@ class NotificationsSettingsPage extends StatelessWidget {
           SettingsGroup(
             title: l.ntBackgroundTitle,
             children: [
-              PrefSwitch(prefKey: 'notify.messages', title: l.ntMessages, fallback: true),
-              PrefSwitch(prefKey: 'notify.preview', title: l.ntPreview, fallback: true),
+              PrefSwitch(
+                prefKey: 'notify.messages',
+                title: l.ntMessages,
+                fallback: true,
+              ),
+              PrefSwitch(
+                prefKey: 'notify.preview',
+                title: l.ntPreview,
+                fallback: true,
+              ),
               if (Platform.isAndroid)
                 SwitchListTile(
                   key: const Key('nt-stay-connected'),
@@ -383,10 +441,17 @@ class NotificationsSettingsPage extends StatelessWidget {
           SettingsGroup(
             title: l.ntShowFrom,
             children: [
-              PrefSwitch(prefKey: 'notif.allAccounts', title: l.ntAllAccounts, fallback: true),
+              PrefSwitch(
+                prefKey: 'notif.allAccounts',
+                title: l.ntAllAccounts,
+                fallback: true,
+              ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                child: Text(l.ntAllAccountsHint, style: Theme.of(context).textTheme.bodySmall),
+                child: Text(
+                  l.ntAllAccountsHint,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ),
             ],
           ),
@@ -402,7 +467,9 @@ class NotificationsSettingsPage extends StatelessWidget {
                   subtitle: l.ntForChatsHint,
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => NotificationScopesPage(gatewayFactory: scope.chatFactory!),
+                      builder: (_) => NotificationScopesPage(
+                        gatewayFactory: scope.chatFactory!,
+                      ),
                     ),
                   ),
                 ),
@@ -426,18 +493,42 @@ class NotificationsSettingsPage extends StatelessWidget {
           SettingsGroup(
             title: l.ntBadge,
             children: [
-              PrefSwitch(prefKey: 'notif.badge', title: l.ntShowBadge, fallback: true),
+              PrefSwitch(
+                prefKey: 'notif.badge',
+                title: l.ntShowBadge,
+                fallback: true,
+              ),
               PrefSwitch(prefKey: 'notif.badgeMuted', title: l.ntIncludeMuted),
-              PrefSwitch(prefKey: 'notif.badgeCount', title: l.ntCountUnread, fallback: true),
+              PrefSwitch(
+                prefKey: 'notif.badgeCount',
+                title: l.ntCountUnread,
+                fallback: true,
+              ),
             ],
           ),
           SettingsGroup(
             title: l.ntInApp,
             children: [
-              PrefSwitch(prefKey: 'notif.inSounds', title: l.ntInSounds, fallback: true),
-              PrefSwitch(prefKey: 'notif.inVibrate', title: l.ntInVibrate, fallback: true),
-              PrefSwitch(prefKey: 'notif.inPreview', title: l.ntInPreview, fallback: true),
-              PrefSwitch(prefKey: 'notif.chatSounds', title: l.ntChatSounds, fallback: true),
+              PrefSwitch(
+                prefKey: 'notif.inSounds',
+                title: l.ntInSounds,
+                fallback: true,
+              ),
+              PrefSwitch(
+                prefKey: 'notif.inVibrate',
+                title: l.ntInVibrate,
+                fallback: true,
+              ),
+              PrefSwitch(
+                prefKey: 'notif.inPreview',
+                title: l.ntInPreview,
+                fallback: true,
+              ),
+              PrefSwitch(
+                prefKey: 'notif.chatSounds',
+                title: l.ntChatSounds,
+                fallback: true,
+              ),
               PrefSwitch(
                 prefKey: 'notif.popup',
                 title: l.ntPopup,
@@ -449,8 +540,16 @@ class NotificationsSettingsPage extends StatelessWidget {
           SettingsGroup(
             title: l.ntEvents,
             children: [
-              PrefSwitch(prefKey: 'notif.contactJoined', title: l.ntContactJoined, fallback: true),
-              PrefSwitch(prefKey: 'notif.pinned', title: l.ntPinned, fallback: true),
+              PrefSwitch(
+                prefKey: 'notif.contactJoined',
+                title: l.ntContactJoined,
+                fallback: true,
+              ),
+              PrefSwitch(
+                prefKey: 'notif.pinned',
+                title: l.ntPinned,
+                fallback: true,
+              ),
             ],
           ),
           SettingsGroup(
@@ -494,7 +593,10 @@ class NotificationsSettingsPage extends StatelessWidget {
                       title: Text(l.ntResetAll),
                       content: Text(l.ntResetAllHint),
                       actions: [
-                        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.cancel)),
+                        TextButton(
+                          onPressed: () => Navigator.pop(context, false),
+                          child: Text(l.cancel),
+                        ),
                         FilledButton(
                           key: const Key('nt-reset-confirm'),
                           onPressed: () => Navigator.pop(context, true),
@@ -508,7 +610,9 @@ class NotificationsSettingsPage extends StatelessWidget {
                   if (tools is AccountToolsGateway) {
                     await tools.resetNotifications();
                   }
-                  messenger.showSnackBar(SnackBar(content: Text(l.ntResetDone)));
+                  messenger.showSnackBar(
+                    SnackBar(content: Text(l.ntResetDone)),
+                  );
                 },
               ),
             ],
@@ -595,7 +699,10 @@ class _TranslateSettingsPageState extends State<TranslateSettingsPage> {
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                    child: Text(l.trHint, style: Theme.of(context).textTheme.bodySmall),
+                    child: Text(
+                      l.trHint,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                   ),
                 ],
               ),

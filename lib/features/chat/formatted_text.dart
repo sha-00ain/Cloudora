@@ -18,7 +18,9 @@ Uri? entityTarget(TextEntity e, String text) {
       final withScheme = raw.contains('://') ? raw : 'https://$raw';
       return Uri.tryParse(withScheme);
     case EntityKind.mention:
-      return raw.startsWith('@') ? Uri.tryParse('https://t.me/${raw.substring(1)}') : null;
+      return raw.startsWith('@')
+          ? Uri.tryParse('https://t.me/${raw.substring(1)}')
+          : null;
     case EntityKind.email:
       return Uri.tryParse('mailto:$raw');
     case EntityKind.phone:
@@ -108,12 +110,25 @@ class _FormattedTextState extends State<FormattedText> {
           case EntityKind.italic:
             style = style.copyWith(fontStyle: FontStyle.italic);
           case EntityKind.underline:
-            style = style.copyWith(decoration: TextDecoration.combine([if (style.decoration != null) style.decoration!, TextDecoration.underline]));
+            style = style.copyWith(
+              decoration: TextDecoration.combine([
+                if (style.decoration != null) style.decoration!,
+                TextDecoration.underline,
+              ]),
+            );
           case EntityKind.strike:
-            style = style.copyWith(decoration: TextDecoration.combine([if (style.decoration != null) style.decoration!, TextDecoration.lineThrough]));
+            style = style.copyWith(
+              decoration: TextDecoration.combine([
+                if (style.decoration != null) style.decoration!,
+                TextDecoration.lineThrough,
+              ]),
+            );
           case EntityKind.code:
           case EntityKind.pre:
-            style = style.copyWith(fontFamily: 'monospace', backgroundColor: scheme.surfaceContainerHighest);
+            style = style.copyWith(
+              fontFamily: 'monospace',
+              backgroundColor: scheme.surfaceContainerHighest,
+            );
           case EntityKind.spoiler:
             spoiler = true;
           case EntityKind.hashtag:
@@ -133,7 +148,10 @@ class _FormattedTextState extends State<FormattedText> {
         out.add(
           TextSpan(
             text: piece,
-            style: style.copyWith(color: Colors.transparent, backgroundColor: scheme.onSurface.withValues(alpha: 0.35)),
+            style: style.copyWith(
+              color: Colors.transparent,
+              backgroundColor: scheme.onSurface.withValues(alpha: 0.35),
+            ),
             recognizer: _tap(() => setState(() => _spoilersShown = true)),
           ),
         );

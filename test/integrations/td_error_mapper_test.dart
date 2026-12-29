@@ -9,17 +9,32 @@ void main() {
   AuthFailureKind kind(TdError e) => mapTdError(e).kind;
 
   test('invalid phone', () {
-    expect(kind(const TdError(400, 'PHONE_NUMBER_INVALID')), AuthFailureKind.invalidPhone);
+    expect(
+      kind(const TdError(400, 'PHONE_NUMBER_INVALID')),
+      AuthFailureKind.invalidPhone,
+    );
   });
 
   test('invalid and expired code', () {
-    expect(kind(const TdError(400, 'PHONE_CODE_INVALID')), AuthFailureKind.invalidCode);
-    expect(kind(const TdError(400, 'PHONE_CODE_EMPTY')), AuthFailureKind.invalidCode);
-    expect(kind(const TdError(400, 'PHONE_CODE_EXPIRED')), AuthFailureKind.expiredCode);
+    expect(
+      kind(const TdError(400, 'PHONE_CODE_INVALID')),
+      AuthFailureKind.invalidCode,
+    );
+    expect(
+      kind(const TdError(400, 'PHONE_CODE_EMPTY')),
+      AuthFailureKind.invalidCode,
+    );
+    expect(
+      kind(const TdError(400, 'PHONE_CODE_EXPIRED')),
+      AuthFailureKind.expiredCode,
+    );
   });
 
   test('wrong two-step password', () {
-    expect(kind(const TdError(400, 'PASSWORD_HASH_INVALID')), AuthFailureKind.wrongPassword);
+    expect(
+      kind(const TdError(400, 'PASSWORD_HASH_INVALID')),
+      AuthFailureKind.wrongPassword,
+    );
   });
 
   test('flood wait parses the delay from both message styles', () {
@@ -27,19 +42,33 @@ void main() {
     expect(a.kind, AuthFailureKind.floodWait);
     expect(a.retryAfterSeconds, 300);
 
-    final b = mapTdError(const TdError(429, 'Too Many Requests: retry after 17'));
+    final b = mapTdError(
+      const TdError(429, 'Too Many Requests: retry after 17'),
+    );
     expect(b.kind, AuthFailureKind.floodWait);
     expect(b.retryAfterSeconds, 17);
   });
 
   test('revoked or expired sessions', () {
-    expect(kind(const TdError(401, 'AUTH_KEY_UNREGISTERED')), AuthFailureKind.sessionRevoked);
-    expect(kind(const TdError(401, 'SESSION_REVOKED')), AuthFailureKind.sessionRevoked);
+    expect(
+      kind(const TdError(401, 'AUTH_KEY_UNREGISTERED')),
+      AuthFailureKind.sessionRevoked,
+    );
+    expect(
+      kind(const TdError(401, 'SESSION_REVOKED')),
+      AuthFailureKind.sessionRevoked,
+    );
   });
 
   test('API credential problems', () {
-    expect(kind(const TdError(400, 'API_ID_INVALID')), AuthFailureKind.notConfigured);
-    expect(kind(const TdError(400, 'API_ID_PUBLISHED_FLOOD')), AuthFailureKind.notConfigured);
+    expect(
+      kind(const TdError(400, 'API_ID_INVALID')),
+      AuthFailureKind.notConfigured,
+    );
+    expect(
+      kind(const TdError(400, 'API_ID_PUBLISHED_FLOOD')),
+      AuthFailureKind.notConfigured,
+    );
   });
 
   test('timeouts and unknown errors', () {

@@ -55,10 +55,23 @@ final class GalleryAlbum {
 
 abstract final class GalleryLogic {
   static const photoExtensions = {
-    'jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'heic', 'heif',
+    'jpg',
+    'jpeg',
+    'png',
+    'gif',
+    'webp',
+    'bmp',
+    'heic',
+    'heif',
   };
   static const videoExtensions = {
-    'mp4', 'mov', 'mkv', 'webm', '3gp', 'avi', 'm4v',
+    'mp4',
+    'mov',
+    'mkv',
+    'webm',
+    '3gp',
+    'avi',
+    'm4v',
   };
 
   static MediaKind? kindOf(String path) {

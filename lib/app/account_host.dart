@@ -8,9 +8,8 @@ import '../domain/accounts/accounts_controller.dart';
 /// down.
 typedef AccountSession = ({Widget app, Future<void> Function() close});
 
-typedef AccountSessionFactory = Future<AccountSession> Function(
-  AccountEntry account,
-);
+typedef AccountSessionFactory =
+    Future<AccountSession> Function(AccountEntry account);
 
 /// Shows the app of the active account. When the active account changes it
 /// first closes the running Telegram client completely, then starts the other

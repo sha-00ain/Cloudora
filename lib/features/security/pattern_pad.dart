@@ -123,11 +123,7 @@ class _PatternPainter extends CustomPainter {
     if (path.isNotEmpty && f != null) canvas.drawLine(at(path.last), f, line);
     for (var i = 0; i < 9; i++) {
       final on = path.contains(i);
-      canvas.drawCircle(
-        at(i),
-        on ? 12 : 8,
-        Paint()..color = on ? color : idle,
-      );
+      canvas.drawCircle(at(i), on ? 12 : 8, Paint()..color = on ? color : idle);
       if (on) {
         canvas.drawCircle(
           at(i),

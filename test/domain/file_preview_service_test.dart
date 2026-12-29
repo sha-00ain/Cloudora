@@ -44,7 +44,10 @@ void main() {
       FilePreviewService.classify(rec('x', 10, 'text/plain')),
       PreviewKind.text,
     );
-    expect(FilePreviewService.classify(rec('a.zip', 10)), PreviewKind.unsupported);
+    expect(
+      FilePreviewService.classify(rec('a.zip', 10)),
+      PreviewKind.unsupported,
+    );
   });
 
   test('unsupported files are not downloaded', () async {
@@ -61,7 +64,10 @@ void main() {
       'paper.pdf': PreviewKind.pdf,
     };
     for (final e in kinds.entries) {
-      final f = await h.addFile(e.key, message: 20 + kinds.keys.toList().indexOf(e.key));
+      final f = await h.addFile(
+        e.key,
+        message: 20 + kinds.keys.toList().indexOf(e.key),
+      );
       final before = backend.downloads.length;
       final open = svc.open(f);
       await backend.waitForDownloads(before + 1);

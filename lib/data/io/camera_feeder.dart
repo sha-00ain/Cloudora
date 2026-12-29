@@ -15,7 +15,10 @@ abstract interface class CameraFeeder {
   bool get native;
 
   /// Opens the camera; every picture goes to [onFrame]. False when refused.
-  Future<bool> start(void Function(CameraFrame frame) onFrame, {bool front = true});
+  Future<bool> start(
+    void Function(CameraFrame frame) onFrame, {
+    bool front = true,
+  });
 
   /// Switches between the front and the back camera.
   Future<bool> flip();
@@ -40,7 +43,10 @@ class PluginCameraFeeder implements CameraFeeder {
   bool get native => Platform.isWindows;
 
   @override
-  Future<bool> start(void Function(CameraFrame frame) onFrame, {bool front = true}) async {
+  Future<bool> start(
+    void Function(CameraFrame frame) onFrame, {
+    bool front = true,
+  }) async {
     if (!supported || native) return false;
     await stop();
     _onFrame = onFrame;
@@ -49,7 +55,10 @@ class PluginCameraFeeder implements CameraFeeder {
       final all = await availableCameras();
       if (all.isEmpty) return false;
       final want = front ? CameraLensDirection.front : CameraLensDirection.back;
-      final desc = all.firstWhere((c) => c.lensDirection == want, orElse: () => all.first);
+      final desc = all.firstWhere(
+        (c) => c.lensDirection == want,
+        orElse: () => all.first,
+      );
       final ctl = CameraController(
         desc,
         ResolutionPreset.medium,

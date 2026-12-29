@@ -107,7 +107,8 @@ class _CloudoraAppState extends State<CloudoraApp> {
       t = t.copyWith(
         pageTransitionsTheme: PageTransitionsTheme(
           builders: {
-            for (final p in TargetPlatform.values) p: const _InstantTransitions(),
+            for (final p in TargetPlatform.values)
+              p: const _InstantTransitions(),
           },
         ),
       );
@@ -171,7 +172,12 @@ class _CloudoraAppState extends State<CloudoraApp> {
         builder: (context, _) => MaterialApp(
           onGenerateTitle: (context) => AppEdition.current.title,
           debugShowCheckedModeBanner: false,
-          theme: _font(CloudoraTheme.light(accent: _settings.accent, preset: _settings.themePreset)),
+          theme: _font(
+            CloudoraTheme.light(
+              accent: _settings.accent,
+              preset: _settings.themePreset,
+            ),
+          ),
           darkTheme: _font(
             CloudoraTheme.dark(
               amoled: _settings.amoled,

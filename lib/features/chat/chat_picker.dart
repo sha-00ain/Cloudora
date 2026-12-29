@@ -89,7 +89,11 @@ class _ChatPickerDialogState extends State<_ChatPickerDialog> {
                               fileId: c.avatarFileId,
                               radius: 18,
                             ),
-                            title: Text(chatTitle(l, c), maxLines: 1, overflow: TextOverflow.ellipsis),
+                            title: Text(
+                              chatTitle(l, c),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                             onTap: () => Navigator.pop(context, c),
                           ),
                       ],
@@ -99,7 +103,10 @@ class _ChatPickerDialogState extends State<_ChatPickerDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.cancel),
+        ),
       ],
     );
   }

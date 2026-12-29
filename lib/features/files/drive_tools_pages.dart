@@ -63,8 +63,7 @@ class _StorageAnalyticsPageState extends State<StorageAnalyticsPage> {
                 for (final c in d.byCategory)
                   _BarRow(
                     label: categoryLabel(l, c.category),
-                    detail:
-                        l.homeStorageSummary(c.count, formatBytes(c.bytes)),
+                    detail: l.homeStorageSummary(c.count, formatBytes(c.bytes)),
                     fraction: d.totalBytes == 0 ? 0 : c.bytes / d.totalBytes,
                   ),
                 const SizedBox(height: Gaps.md),
@@ -72,8 +71,7 @@ class _StorageAnalyticsPageState extends State<StorageAnalyticsPage> {
                 for (final f in d.byFolder)
                   _BarRow(
                     label: f.folderId == null ? l.toolsRoot : f.name,
-                    detail:
-                        l.homeStorageSummary(f.count, formatBytes(f.bytes)),
+                    detail: l.homeStorageSummary(f.count, formatBytes(f.bytes)),
                     fraction: d.totalBytes == 0 ? 0 : f.bytes / d.totalBytes,
                   ),
                 const SizedBox(height: Gaps.md),
@@ -82,13 +80,20 @@ class _StorageAnalyticsPageState extends State<StorageAnalyticsPage> {
                   ListTile(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
-                    title: Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    title: Text(
+                      f.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     trailing: Text(formatBytes(f.size)),
                   ),
                 if (d.trashedFiles > 0) ...[
                   const SizedBox(height: Gaps.md),
                   Text(
-                    l.toolsStorageTrash(d.trashedFiles, formatBytes(d.trashedBytes)),
+                    l.toolsStorageTrash(
+                      d.trashedFiles,
+                      formatBytes(d.trashedBytes),
+                    ),
                     key: const Key('analytics-trash'),
                   ),
                 ],
@@ -198,7 +203,10 @@ class _DuplicatesPageState extends State<DuplicatesPage> {
           : ListView(
               padding: const EdgeInsets.all(Gaps.md),
               children: [
-                Text(l.toolsDupNote, style: Theme.of(context).textTheme.bodySmall),
+                Text(
+                  l.toolsDupNote,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
                 const SizedBox(height: Gaps.sm),
                 Text(
                   l.toolsDupSummary(formatBytes(wasted), groups.length),
@@ -224,7 +232,12 @@ class _DuplicatesPageState extends State<DuplicatesPage> {
                             g.name,
                             style: Theme.of(context).textTheme.titleSmall,
                           ),
-                          Text(l.toolsDupGroup(g.files.length, formatBytes(g.size))),
+                          Text(
+                            l.toolsDupGroup(
+                              g.files.length,
+                              formatBytes(g.size),
+                            ),
+                          ),
                           Text(
                             l.toolsDupKeep,
                             style: Theme.of(context).textTheme.bodySmall,
@@ -252,7 +265,11 @@ class _DuplicatesPageState extends State<DuplicatesPage> {
 enum _RenameMode { replace, affix, sequence }
 
 class BulkRenamePage extends StatefulWidget {
-  const BulkRenamePage({required this.controller, required this.files, super.key});
+  const BulkRenamePage({
+    required this.controller,
+    required this.files,
+    super.key,
+  });
   final FilesController controller;
 
   /// The files to rename, in the order they are shown.
@@ -316,7 +333,9 @@ class _BulkRenamePageState extends State<BulkRenamePage> {
     });
     if (!mounted) return;
     messenger.showSnackBar(
-      SnackBar(content: Text(l.toolsRenameResult(r.done.length, r.failed.length))),
+      SnackBar(
+        content: Text(l.toolsRenameResult(r.done.length, r.failed.length)),
+      ),
     );
     Navigator.of(context).pop();
   }
@@ -328,14 +347,21 @@ class _BulkRenamePageState extends State<BulkRenamePage> {
     RenameStatus.conflict => l.toolsRenameConflict,
   };
 
-  Widget _field(String key, TextEditingController c, String label,
-      {TextInputType? type}) => Padding(
+  Widget _field(
+    String key,
+    TextEditingController c,
+    String label, {
+    TextInputType? type,
+  }) => Padding(
     padding: const EdgeInsets.only(bottom: Gaps.sm),
     child: TextField(
       key: Key(key),
       controller: c,
       keyboardType: type,
-      decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
+      decoration: InputDecoration(
+        labelText: label,
+        border: const OutlineInputBorder(),
+      ),
     ),
   );
 
@@ -345,7 +371,8 @@ class _BulkRenamePageState extends State<BulkRenamePage> {
     final preview = _preview;
     final count = preview.where((e) => e.willRename).length;
     final blocked = preview.any(
-      (e) => e.status == RenameStatus.conflict || e.status == RenameStatus.invalid,
+      (e) =>
+          e.status == RenameStatus.conflict || e.status == RenameStatus.invalid,
     );
     return Scaffold(
       appBar: AppBar(title: Text(l.toolsRenameTitle)),
@@ -380,8 +407,12 @@ class _BulkRenamePageState extends State<BulkRenamePage> {
             _field('rename-suffix', _suffix, l.toolsRenameSuffix),
           ] else ...[
             _field('rename-base', _base, l.toolsRenameBase),
-            _field('rename-start', _start, l.toolsRenameStart,
-                type: TextInputType.number),
+            _field(
+              'rename-start',
+              _start,
+              l.toolsRenameStart,
+              type: TextInputType.number,
+            ),
           ],
           const Divider(),
           for (final e in preview)
@@ -389,7 +420,11 @@ class _BulkRenamePageState extends State<BulkRenamePage> {
               key: Key('preview-${e.file.id}'),
               dense: true,
               contentPadding: EdgeInsets.zero,
-              title: Text(e.file.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+              title: Text(
+                e.file.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
               subtitle: Text(
                 e.status == RenameStatus.invalid ? '—' : '→ ${e.newName}',
                 maxLines: 1,

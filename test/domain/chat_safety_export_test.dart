@@ -16,7 +16,10 @@ void main() {
     }
 
     test('ordinary links are not flagged', () {
-      expect(LinkSafety.check('see https://example.com/page and https://t.me/x'), isEmpty);
+      expect(
+        LinkSafety.check('see https://example.com/page and https://t.me/x'),
+        isEmpty,
+      );
       expect(LinkSafety.check('no links here'), isEmpty);
       expect(LinkSafety.check('https://example.com/report.pdf'), isEmpty);
     });
@@ -36,7 +39,9 @@ void main() {
     });
 
     test('each link is judged on its own', () {
-      final w = LinkSafety.check('https://example.com https://bit.ly/a http://1.2.3.4/');
+      final w = LinkSafety.check(
+        'https://example.com https://bit.ly/a http://1.2.3.4/',
+      );
       expect(w.map((e) => e.risk), [LinkRisk.shortener, LinkRisk.ipAddress]);
     });
 
@@ -75,7 +80,10 @@ void main() {
     test('text is oldest first and describes media', () {
       final t = ChatTranscript.text(msgs, title: 'Team');
       expect(t.startsWith('Team\n====\n'), isTrue);
-      expect(t.indexOf('2026-01-01 08:00'), lessThan(t.indexOf('2026-01-02 09:05')));
+      expect(
+        t.indexOf('2026-01-01 08:00'),
+        lessThan(t.indexOf('2026-01-02 09:05')),
+      );
       expect(t, contains('Ann: [Photo] look'));
       expect(t, contains('Me: a <b> & "c"\n    line2'));
     });
@@ -99,8 +107,10 @@ void main() {
     tearDown(() => dir.deleteSync(recursive: true));
 
     test('pages through the whole history and writes a file', () async {
-      final r = await ChatExportAction(g, directory: () async => dir.path)
-          .run(1, 'My/Chat', ExportFormat.text, now: DateTime(2026, 3, 4));
+      final r = await ChatExportAction(
+        g,
+        directory: () async => dir.path,
+      ).run(1, 'My/Chat', ExportFormat.text, now: DateTime(2026, 3, 4));
       expect(r.count, 230);
       expect(r.truncated, isFalse);
       expect(r.path, '${dir.path}/My_Chat-20260304.txt');
@@ -109,23 +119,38 @@ void main() {
 
     test('a second export does not overwrite the first', () async {
       final a = ChatExportAction(g, directory: () async => dir.path);
-      final r1 = await a.run(1, 'C', ExportFormat.html, now: DateTime(2026, 3, 4));
-      final r2 = await a.run(1, 'C', ExportFormat.html, now: DateTime(2026, 3, 4));
+      final r1 = await a.run(
+        1,
+        'C',
+        ExportFormat.html,
+        now: DateTime(2026, 3, 4),
+      );
+      final r2 = await a.run(
+        1,
+        'C',
+        ExportFormat.html,
+        now: DateTime(2026, 3, 4),
+      );
       expect(r2.path, isNot(r1.path));
       expect(r2.path, endsWith('(1).html'));
     });
 
     test('very long chats are cut and reported', () async {
-      final r = await ChatExportAction(g, directory: () async => dir.path, maxMessages: 100)
-          .run(1, 'C', ExportFormat.text, now: DateTime(2026, 3, 4));
+      final r = await ChatExportAction(
+        g,
+        directory: () async => dir.path,
+        maxMessages: 100,
+      ).run(1, 'C', ExportFormat.text, now: DateTime(2026, 3, 4));
       expect(r.count, 100);
       expect(r.truncated, isTrue);
     });
 
     test('an empty chat still gives a file', () async {
       g.pages = [];
-      final r = await ChatExportAction(g, directory: () async => dir.path)
-          .run(1, '', ExportFormat.text, now: DateTime(2026, 3, 4));
+      final r = await ChatExportAction(
+        g,
+        directory: () async => dir.path,
+      ).run(1, '', ExportFormat.text, now: DateTime(2026, 3, 4));
       expect(r.count, 0);
       expect(r.path, '${dir.path}/chat-20260304.txt');
     });

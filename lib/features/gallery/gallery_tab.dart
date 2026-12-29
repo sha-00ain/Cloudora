@@ -1,4 +1,3 @@
-
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -28,7 +27,9 @@ class GalleryTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final scope = AppScope.of(context);
-    if (scope.backupHub == null || scope.mediaScanner == null || scope.galleryPrefs == null) {
+    if (scope.backupHub == null ||
+        scope.mediaScanner == null ||
+        scope.galleryPrefs == null) {
       return Center(child: Text(l.galleryNotAvailable));
     }
     // Used on its own (tests): bring our own host.
@@ -85,6 +86,7 @@ class _GalleryBodyState extends State<_GalleryBody> {
       _scroll.jumpTo((pos.pixels + 14).clamp(0, pos.maxScrollExtent));
     }
   }
+
   final _label = ValueNotifier<String>('');
 
   @override
@@ -165,7 +167,10 @@ class _GalleryBodyState extends State<_GalleryBody> {
                         Positioned(
                           top: 8,
                           left: 12,
-                          child: _DatePill(label: _label, onMore: _openPhotosView),
+                          child: _DatePill(
+                            label: _label,
+                            onMore: _openPhotosView,
+                          ),
                         ),
                       ],
                     ),
@@ -176,19 +181,26 @@ class _GalleryBodyState extends State<_GalleryBody> {
     );
   }
 
-  void _openPhotosView() => Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (_) => const PhotosViewPage()),
-  );
+  void _openPhotosView() => Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => const PhotosViewPage()));
 
   // ---------------------------------------------------------------- header
 
-  Widget _header(BuildContext context, GalleryController c, AppLocalizations l) {
+  Widget _header(
+    BuildContext context,
+    GalleryController c,
+    AppLocalizations l,
+  ) {
     final theme = Theme.of(context);
     if (c.selecting) {
       return Material(
         color: theme.colorScheme.secondaryContainer,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Gaps.sm, vertical: Gaps.xs),
+          padding: const EdgeInsets.symmetric(
+            horizontal: Gaps.sm,
+            vertical: Gaps.xs,
+          ),
           child: Row(
             children: [
               IconButton(
@@ -211,7 +223,10 @@ class _GalleryBodyState extends State<_GalleryBody> {
                   c.clearSelection();
                 },
               ),
-              TextButton(onPressed: c.selectAllVisible, child: Text(l.gallerySelectAll)),
+              TextButton(
+                onPressed: c.selectAllVisible,
+                child: Text(l.gallerySelectAll),
+              ),
               FilledButton.icon(
                 key: const Key('gallery-backup-selected'),
                 icon: const Icon(Icons.cloud_upload_outlined),
@@ -250,10 +265,16 @@ class _GalleryBodyState extends State<_GalleryBody> {
     if (d == today) return l.photosToday;
     if (d == today.subtract(const Duration(days: 1))) return l.photosYesterday;
     final locale = Localizations.localeOf(context).toString();
-    return d.year == now.year ? DateFormat.MMMEd(locale).format(d) : DateFormat.yMMMd(locale).format(d);
+    return d.year == now.year
+        ? DateFormat.MMMEd(locale).format(d)
+        : DateFormat.yMMMd(locale).format(d);
   }
 
-  Widget _timeline(BuildContext context, GalleryController c, AppLocalizations l) {
+  Widget _timeline(
+    BuildContext context,
+    GalleryController c,
+    AppLocalizations l,
+  ) {
     final theme = Theme.of(context);
     final settings = AppScope.of(context).settings;
     final tile = photosTileExtent(context);
@@ -301,8 +322,11 @@ class _GalleryBodyState extends State<_GalleryBody> {
                   padding: const EdgeInsets.symmetric(vertical: Gaps.xl),
                   child: Column(
                     children: [
-                      Icon(Icons.photo_library_outlined, size: 56,
-                          color: theme.colorScheme.outline),
+                      Icon(
+                        Icons.photo_library_outlined,
+                        size: 56,
+                        color: theme.colorScheme.outline,
+                      ),
                       const SizedBox(height: Gaps.sm),
                       Text(
                         c.items.isEmpty ? l.galleryEmpty : l.galleryNoMatches,
@@ -315,9 +339,9 @@ class _GalleryBodyState extends State<_GalleryBody> {
                         OutlinedButton(
                           key: const Key('gallery-allow-access'),
                           onPressed: () async {
-                            await AppScope.of(context)
-                                .backupPlatform
-                                ?.requestMediaAccess();
+                            await AppScope.of(
+                              context,
+                            ).backupPlatform?.requestMediaAccess();
                             await c.refresh();
                           },
                           child: Text(l.galleryAllowAccess),
@@ -331,15 +355,20 @@ class _GalleryBodyState extends State<_GalleryBody> {
         ),
         for (final s in sections) ...[
           if (showDates)
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(Gaps.md, Gaps.md, Gaps.md, Gaps.xs),
-            sliver: SliverToBoxAdapter(
-              child: Text(
-                MaterialLocalizations.of(context).formatFullDate(s.day),
-                style: theme.textTheme.titleSmall,
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(
+                Gaps.md,
+                Gaps.md,
+                Gaps.md,
+                Gaps.xs,
+              ),
+              sliver: SliverToBoxAdapter(
+                child: Text(
+                  MaterialLocalizations.of(context).formatFullDate(s.day),
+                  style: theme.textTheme.titleSmall,
+                ),
               ),
             ),
-          ),
           SliverPadding(
             padding: const EdgeInsets.symmetric(horizontal: Gaps.md),
             sliver: SliverGrid.builder(
@@ -368,9 +397,17 @@ class _GalleryBodyState extends State<_GalleryBody> {
         ],
         if (cloudOnly.isNotEmpty) ...[
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(Gaps.md, Gaps.lg, Gaps.md, Gaps.xs),
+            padding: const EdgeInsets.fromLTRB(
+              Gaps.md,
+              Gaps.lg,
+              Gaps.md,
+              Gaps.xs,
+            ),
             sliver: SliverToBoxAdapter(
-              child: Text(l.galleryOnlyCloud, style: theme.textTheme.titleSmall),
+              child: Text(
+                l.galleryOnlyCloud,
+                style: theme.textTheme.titleSmall,
+              ),
             ),
           ),
           SliverPadding(
@@ -408,11 +445,14 @@ class _GalleryBodyState extends State<_GalleryBody> {
       ],
     );
   }
-
 }
 
 class AlbumPage extends StatelessWidget {
-  const AlbumPage({required this.album, required this.controller, required this.onOpen});
+  const AlbumPage({
+    required this.album,
+    required this.controller,
+    required this.onOpen,
+  });
 
   final GalleryAlbum album;
   final GalleryController controller;
@@ -450,7 +490,8 @@ class MediaImage extends StatelessWidget {
   final int size;
 
   @override
-  Widget build(BuildContext context) => MediaThumbnail(media: media, size: size);
+  Widget build(BuildContext context) =>
+      MediaThumbnail(media: media, size: size);
 }
 
 class MediaTile extends StatelessWidget {
@@ -490,7 +531,11 @@ class MediaTile extends StatelessWidget {
           MediaImage(media: media, size: 256),
           if (media.kind == MediaKind.video)
             const Center(
-              child: Icon(Icons.play_circle_fill, color: Colors.white70, size: 32),
+              child: Icon(
+                Icons.play_circle_fill,
+                color: Colors.white70,
+                size: 32,
+              ),
             ),
           if (controller.isFavorite(media))
             const Positioned(
@@ -498,20 +543,24 @@ class MediaTile extends StatelessWidget {
               left: 4,
               child: Icon(Icons.favorite, size: 16, color: Colors.white),
             ),
-          if (AppScope.of(context).settings.flag('photos.cloudIcons', fallback: true))
-          Positioned(
-            right: 4,
-            bottom: 4,
-            child: Icon(
-              controller.isBackedUp(media)
-                  ? Icons.cloud_done
-                  : Icons.cloud_off_outlined,
-              size: 16,
-              color: Colors.white,
-              shadows: const [Shadow(blurRadius: 3)],
-              semanticLabel: controller.isBackedUp(media) ? 'backed up' : null,
+          if (AppScope.of(
+            context,
+          ).settings.flag('photos.cloudIcons', fallback: true))
+            Positioned(
+              right: 4,
+              bottom: 4,
+              child: Icon(
+                controller.isBackedUp(media)
+                    ? Icons.cloud_done
+                    : Icons.cloud_off_outlined,
+                size: 16,
+                color: Colors.white,
+                shadows: const [Shadow(blurRadius: 3)],
+                semanticLabel: controller.isBackedUp(media)
+                    ? 'backed up'
+                    : null,
+              ),
             ),
-          ),
           if (selected)
             ColoredBox(
               color: scheme.primary.withValues(alpha: 0.35),
@@ -581,7 +630,9 @@ class _DatePill extends StatelessWidget {
 /// Month) and screen.
 double photosTileExtent(BuildContext context) {
   final desktop = PlatformMetrics.of(context).isDesktop;
-  final base = switch (AppScope.of(context).settings.text('photos.layout', fallback: 'day')) {
+  final base = switch (AppScope.of(
+    context,
+  ).settings.text('photos.layout', fallback: 'day')) {
     'comfortable' => 170.0,
     'month' => 78.0,
     _ => 112.0,

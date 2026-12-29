@@ -94,7 +94,9 @@ void tall(WidgetTester tester) {
 }
 
 Future<void> longPressBubble(WidgetTester tester, String text) async {
-  final card = find.ancestor(of: find.text(text), matching: find.byType(Card)).first;
+  final card = find
+      .ancestor(of: find.text(text), matching: find.byType(Card))
+      .first;
   await tester.longPressAt(tester.getTopLeft(card) + const Offset(3, 3));
 }
 
@@ -158,14 +160,17 @@ void main() {
       expect(g.locations.single, (1, 23.8, 90.4));
     });
 
-    test('voice notes under one second are refused, failures are reported', () async {
-      expect(await c.sendVoice('/x.ogg', 0), isFalse);
-      expect(await c.sendVoice('/x.ogg', 4), isTrue);
-      expect(g.voiceNotes.single, (1, '/x.ogg', 4));
-      g.failExtra = true;
-      expect(await c.sendVoice('/x.ogg', 4), isFalse);
-      expect(c.notice, ConversationNotice.sendFailed);
-    });
+    test(
+      'voice notes under one second are refused, failures are reported',
+      () async {
+        expect(await c.sendVoice('/x.ogg', 0), isFalse);
+        expect(await c.sendVoice('/x.ogg', 4), isTrue);
+        expect(g.voiceNotes.single, (1, '/x.ogg', 4));
+        g.failExtra = true;
+        expect(await c.sendVoice('/x.ogg', 4), isFalse);
+        expect(c.notice, ConversationNotice.sendFailed);
+      },
+    );
   });
 
   group('TDLib gateway', () {
@@ -223,7 +228,10 @@ void main() {
         'chat_id': 1,
         'is_outgoing': true,
         'date': 1,
-        'content': {'@type': 'messageText', 'text': {'text': 'x'}},
+        'content': {
+          '@type': 'messageText',
+          'text': {'text': 'x'},
+        },
       };
       await g.setAdmin(1, 9, admin: true);
       var status = sent.last['status'] as Map;
@@ -250,7 +258,12 @@ void main() {
         }).canPromote,
         isTrue,
       );
-      expect(TdlibChatGateway.rightsOf({'@type': 'chatMemberStatusCreator'}).canPromote, isTrue);
+      expect(
+        TdlibChatGateway.rightsOf({
+          '@type': 'chatMemberStatusCreator',
+        }).canPromote,
+        isTrue,
+      );
     });
   });
 
@@ -261,7 +274,11 @@ void main() {
           title: 'T',
           description: '',
           memberCount: 3,
-          rights: MyChatRights(isAdmin: true, canPromote: true, canRestrict: true),
+          rights: MyChatRights(
+            isAdmin: true,
+            canPromote: true,
+            canRestrict: true,
+          ),
         )
         ..memberList = const [
           ChatMember(userId: 1, name: 'Ann', role: MemberRole.member),
@@ -275,14 +292,19 @@ void main() {
       expect(await c.setAdmin(c.members[1], admin: false), isTrue);
       expect(c.members[1].role, MemberRole.member);
       expect(await c.setAdmin(c.members[2], admin: false), isFalse);
-      expect(await c.setAdmin(c.members[0], admin: true), isFalse); // already admin
+      expect(
+        await c.setAdmin(c.members[0], admin: true),
+        isFalse,
+      ); // already admin
       expect(g.adminCalls, [(10, 1, true), (10, 2, false)]);
       c.dispose();
     });
 
     test('without the promote right nothing is sent', () async {
       final g = FakeChatGateway()
-        ..memberList = const [ChatMember(userId: 1, name: 'Ann', role: MemberRole.member)];
+        ..memberList = const [
+          ChatMember(userId: 1, name: 'Ann', role: MemberRole.member),
+        ];
       final c = GroupInfoController(g, summary(10));
       await c.load();
       expect(await c.setAdmin(c.members[0], admin: true), isFalse);
@@ -305,7 +327,8 @@ void main() {
         host(
           Builder(
             builder: (context) => TextButton(
-              onPressed: () async => result = await runReportFlow(context, g, 5, messageIds: [9]),
+              onPressed: () async =>
+                  result = await runReportFlow(context, g, 5, messageIds: [9]),
               child: const Text('go'),
             ),
           ),
@@ -315,7 +338,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('report-option-a')));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(const Key('report-text')), 'it is spam');
+      await tester.enterText(
+        find.byKey(const Key('report-text')),
+        'it is spam',
+      );
       await tester.tap(find.byKey(const Key('report-text-send')));
       await tester.pumpAndSettle();
       expect(result, isTrue);
@@ -335,7 +361,8 @@ void main() {
         host(
           Builder(
             builder: (context) => TextButton(
-              onPressed: () async => result = await runReportFlow(context, g, 5),
+              onPressed: () async =>
+                  result = await runReportFlow(context, g, 5),
               child: const Text('go'),
             ),
           ),
@@ -349,10 +376,16 @@ void main() {
       expect(g.reportCalls, hasLength(1));
     });
 
-    testWidgets('chat menu report reaches the gateway and thanks the user', (tester) async {
+    testWidgets('chat menu report reaches the gateway and thanks the user', (
+      tester,
+    ) async {
       tall(tester);
       final g = FakeChatGateway();
-      await tester.pumpWidget(host(ConversationView(gateway: g, chat: summary(1), picker: FakePicker())));
+      await tester.pumpWidget(
+        host(
+          ConversationView(gateway: g, chat: summary(1), picker: FakePicker()),
+        ),
+      );
       await tester.pump();
       await tester.pump();
       await tester.tap(find.byKey(const Key('chat-more')));
@@ -360,13 +393,21 @@ void main() {
       await tester.tap(find.byKey(const Key('chat-report')));
       await tester.pumpAndSettle();
       expect(g.reportCalls.single.$1, 1);
-      expect(find.text('Thank you. Telegram received your report.'), findsOneWidget);
+      expect(
+        find.text('Thank you. Telegram received your report.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('own messages have no report entry', (tester) async {
       tall(tester);
-      final g = FakeChatGateway()..pages = [message(1, text: 'mine', outgoing: true)];
-      await tester.pumpWidget(host(ConversationView(gateway: g, chat: summary(1), picker: FakePicker())));
+      final g = FakeChatGateway()
+        ..pages = [message(1, text: 'mine', outgoing: true)];
+      await tester.pumpWidget(
+        host(
+          ConversationView(gateway: g, chat: summary(1), picker: FakePicker()),
+        ),
+      );
       await tester.pump();
       await tester.pump();
       await longPressBubble(tester, 'mine');
@@ -380,7 +421,11 @@ void main() {
     testWidgets('location dialog sends valid coordinates only', (tester) async {
       tall(tester);
       final g = FakeChatGateway();
-      await tester.pumpWidget(host(ConversationView(gateway: g, chat: summary(1), picker: FakePicker())));
+      await tester.pumpWidget(
+        host(
+          ConversationView(gateway: g, chat: summary(1), picker: FakePicker()),
+        ),
+      );
       await tester.pump();
       await tester.pump();
       await tester.tap(find.byKey(const Key('chat-more')));
@@ -392,7 +437,12 @@ void main() {
       await tester.enterText(find.byKey(const Key('location-lat')), '95');
       await tester.enterText(find.byKey(const Key('location-lng')), '90');
       await tester.pump();
-      expect(tester.widget<FilledButton>(find.byKey(const Key('location-send'))).onPressed, isNull);
+      expect(
+        tester
+            .widget<FilledButton>(find.byKey(const Key('location-send')))
+            .onPressed,
+        isNull,
+      );
       await tester.enterText(find.byKey(const Key('location-lat')), '23.8');
       await tester.pump();
       await tester.tap(find.byKey(const Key('location-send')));
@@ -405,7 +455,14 @@ void main() {
       final g = FakeChatGateway()..pages = [message(1, text: 'hola')];
       final r = _Reader();
       await tester.pumpWidget(
-        host(ConversationView(gateway: g, chat: summary(1), picker: FakePicker(), reader: r)),
+        host(
+          ConversationView(
+            gateway: g,
+            chat: summary(1),
+            picker: FakePicker(),
+            reader: r,
+          ),
+        ),
       );
       await tester.pump();
       await tester.pump();
@@ -421,7 +478,14 @@ void main() {
       final g = FakeChatGateway()..pages = [message(1, text: 'hola')];
       final r = _Reader()..ok = false;
       await tester.pumpWidget(
-        host(ConversationView(gateway: g, chat: summary(1), picker: FakePicker(), reader: r)),
+        host(
+          ConversationView(
+            gateway: g,
+            chat: summary(1),
+            picker: FakePicker(),
+            reader: r,
+          ),
+        ),
       );
       await tester.pump();
       await tester.pump();
@@ -437,7 +501,14 @@ void main() {
       final g = FakeChatGateway();
       final rec = _Recorder();
       await tester.pumpWidget(
-        host(ConversationView(gateway: g, chat: summary(1), picker: FakePicker(), recorder: rec)),
+        host(
+          ConversationView(
+            gateway: g,
+            chat: summary(1),
+            picker: FakePicker(),
+            recorder: rec,
+          ),
+        ),
       );
       await tester.pump();
       await tester.pump();
@@ -451,12 +522,21 @@ void main() {
       expect(find.byKey(const Key('voice-cancel')), findsNothing);
     });
 
-    testWidgets('voice: cancel discards, a denied permission shows a message', (tester) async {
+    testWidgets('voice: cancel discards, a denied permission shows a message', (
+      tester,
+    ) async {
       tall(tester);
       final g = FakeChatGateway();
       final rec = _Recorder();
       await tester.pumpWidget(
-        host(ConversationView(gateway: g, chat: summary(1), picker: FakePicker(), recorder: rec)),
+        host(
+          ConversationView(
+            gateway: g,
+            chat: summary(1),
+            picker: FakePicker(),
+            recorder: rec,
+          ),
+        ),
       );
       await tester.pump();
       await tester.pump();
@@ -478,7 +558,14 @@ void main() {
       final g = FakeChatGateway();
       final rec = _Recorder()..clip = null;
       await tester.pumpWidget(
-        host(ConversationView(gateway: g, chat: summary(1), picker: FakePicker(), recorder: rec)),
+        host(
+          ConversationView(
+            gateway: g,
+            chat: summary(1),
+            picker: FakePicker(),
+            recorder: rec,
+          ),
+        ),
       );
       await tester.pump();
       await tester.pump();
@@ -499,7 +586,9 @@ void main() {
           memberCount: 1,
           rights: MyChatRights(isAdmin: true, canPromote: true),
         )
-        ..memberList = const [ChatMember(userId: 1, name: 'Ann', role: MemberRole.member)];
+        ..memberList = const [
+          ChatMember(userId: 1, name: 'Ann', role: MemberRole.member),
+        ];
       final chat = ChatSummary(
         id: 10,
         title: 'T',
@@ -524,7 +613,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.longPress(find.byKey(const Key('member-1')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('member-remove')), findsNothing); // no restrict right
+      expect(
+        find.byKey(const Key('member-remove')),
+        findsNothing,
+      ); // no restrict right
       await tester.tap(find.byKey(const Key('member-make-admin')));
       await tester.pumpAndSettle();
       expect(g.adminCalls, [(10, 1, true)]);
@@ -541,18 +633,21 @@ void main() {
       return (s, bio);
     }
 
-    test('needs a passcode, support and a successful check to turn on', () async {
-      final (s, bio) = await setup();
-      expect(s.biometricSupported, isTrue);
-      bio.accept = false;
-      expect(await s.setBiometric(true), isFalse);
-      expect(s.biometricEnabled, isFalse);
-      bio.accept = true;
-      expect(await s.setBiometric(true), isTrue);
-      expect(s.biometricEnabled, isTrue);
-      expect(await s.setBiometric(false), isTrue);
-      expect(s.biometricEnabled, isFalse);
-    });
+    test(
+      'needs a passcode, support and a successful check to turn on',
+      () async {
+        final (s, bio) = await setup();
+        expect(s.biometricSupported, isTrue);
+        bio.accept = false;
+        expect(await s.setBiometric(true), isFalse);
+        expect(s.biometricEnabled, isFalse);
+        bio.accept = true;
+        expect(await s.setBiometric(true), isTrue);
+        expect(s.biometricEnabled, isTrue);
+        expect(await s.setBiometric(false), isTrue);
+        expect(s.biometricEnabled, isFalse);
+      },
+    );
 
     test('unsupported phones cannot enable it', () async {
       final (s, _) = await setup(supported: false);

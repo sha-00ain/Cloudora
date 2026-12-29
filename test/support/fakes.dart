@@ -56,7 +56,9 @@ class FakeTdTransport implements TdTransport {
     sent.add(request);
     if (!_started) {
       _started = true;
-      scheduleMicrotask(() => emitState('authorizationStateWaitTdlibParameters'));
+      scheduleMicrotask(
+        () => emitState('authorizationStateWaitTdlibParameters'),
+      );
     }
     const ok = <String, dynamic>{'@type': 'ok'};
     switch (request['@type']) {
@@ -239,14 +241,14 @@ class FakeAuthGateway implements AuthGateway {
     // Start-up is recorded only; scripted failures/blocks target user actions.
     calls.add('initialize');
   }
+
   @override
   Future<void> submitPhoneNumber(String phoneNumber) =>
       _record('phone', phoneNumber);
   @override
   Future<void> submitCode(String code) => _record('code', code);
   @override
-  Future<void> submitPassword(String password) =>
-      _record('password', password);
+  Future<void> submitPassword(String password) => _record('password', password);
   @override
   Future<void> requestQrLogin() => _record('qr');
   @override
