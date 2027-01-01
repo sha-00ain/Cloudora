@@ -6,6 +6,7 @@ plugins {
 // Credentials come from the environment (CI secrets); never from the source tree.
 val apiId: String = System.getenv("CLOUDORA_API_ID") ?: ""
 val apiHash: String = System.getenv("CLOUDORA_API_HASH") ?: ""
+val obf: String = System.getenv("CLOUDORA_OBF") ?: ""
 
 android {
     namespace = "com.cloudora.lite"
@@ -22,6 +23,7 @@ android {
         ndk { abiFilters += "arm64-v8a" }
         buildConfigField("long", "API_ID", "${apiId.ifEmpty { "0" }}L")
         buildConfigField("String", "API_HASH", "\"$apiHash\"")
+        buildConfigField("String", "OBF", "\"$obf\"")
         externalNativeBuild { cmake { cppFlags += "-Os" } }
     }
 

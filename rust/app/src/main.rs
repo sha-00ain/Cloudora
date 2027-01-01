@@ -85,6 +85,12 @@ fn lang() -> Lang {
 }
 
 fn credentials() -> Option<(i64, String)> {
+    // Release builds carry the obfuscated blob (see core/src/creds.rs); plain variables are for development.
+    if let Some(blob) = option_env!("CLOUDORA_OBF") {
+        if let Some(c) = cloudora_core::creds::decode(blob) {
+            return Some(c);
+        }
+    }
     let id = option_env!("CLOUDORA_API_ID")
         .map(String::from)
         .or_else(|| std::env::var("CLOUDORA_API_ID").ok())?;
@@ -414,9 +420,11 @@ fn refresh_chats(ui: &MainWindow, s: &Session) {
             .collect()
     });
     ui.set_folders(ModelRc::new(VecModel::from(folder_rows)));
+    let hide_stories = with_state(|st| st.settings.hide_stories);
     let story_rows: Vec<FolderRow> = s.with_store(|st| {
         st.stories()
             .iter()
+            .filter(|_| !hide_stories)
             .take(30)
             .map(|sc| FolderRow {
                 id: sc.chat_id.to_string().into(),
@@ -939,8 +947,15 @@ fn set_emoji(ui: &MainWindow, cat: usize) {
 
 fn more_sheet(ui: &MainWindow) {
     let l = lang();
-    let (auto, has_pin) =
-        with_state(|st| (st.settings.autostart, !st.settings.lock_hash.is_empty()));
+    let (auto, has_pin, saver, hide_st, hidden) = with_state(|st| {
+        (
+            st.settings.autostart,
+            !st.settings.lock_hash.is_empty(),
+            st.settings.data_saver,
+            st.settings.hide_stories,
+            st.settings.start_hidden,
+        )
+    });
     let keep = SESSION_KEEP_DELETED.with(|k| k.get());
     let mark = |on: bool| if on { "✔ " } else { "" };
     let mut items = vec![
@@ -962,6 +977,19 @@ fn more_sheet(ui: &MainWindow) {
             &format!("{}{}", mark(auto), tr(l, Key::autostart)),
             "m:autostart",
         ),
+        item(
+            &format!("{}{}", mark(saver), tr(l, Key::data_saver)),
+            "m:t:saver",
+        ),
+        item(
+            &format!("{}{}", mark(hide_st), tr(l, Key::hide_stories)),
+            "m:t:stories",
+        ),
+        item(
+            &format!("{}{}", mark(hidden), tr(l, Key::start_hidden)),
+            "m:t:hidden",
+        ),
+        item(tr(l, Key::poll_create), "m:poll"),
         item(tr(l, Key::set_pin), "m:pinset"),
         item(tr(l, Key::check_updates), "m:update"),
         item(tr(l, Key::accounts), "m:accounts"),
@@ -1064,6 +1092,13 @@ fn extra_action(
             return Some(true);
         }
         "noop" => return Some(true),
+        "delcontact" => {
+            if let Some(ChatKind::Private(uid)) = s.with_store(|st| st.chat(chat).map(|c| c.kind)) {
+                s.remove_contact(uid);
+                ui.set_toast(tr(l, Key::done).into());
+            }
+            return Some(false);
+        }
         "admin" => {
             s.load_admin_members(chat);
             return Some(false);
@@ -1188,6 +1223,41 @@ fn extra_action(
         "qrclear" => {
             with_state(|st| st.settings.quick_replies.clear());
             save_settings();
+            return Some(false);
+        }
+        "m:t:saver" | "m:t:stories" | "m:t:hidden" => {
+            let on = with_state(|st| match action {
+                "m:t:saver" => {
+                    st.settings.data_saver = !st.settings.data_saver;
+                    st.settings.data_saver
+                }
+                "m:t:stories" => {
+                    st.settings.hide_stories = !st.settings.hide_stories;
+                    st.settings.hide_stories
+                }
+                _ => {
+                    st.settings.start_hidden = !st.settings.start_hidden;
+                    st.settings.start_hidden
+                }
+            });
+            save_settings();
+            if action == "m:t:saver" {
+                s.set_data_saver(on);
+            }
+            refresh_chats(ui, s);
+            more_sheet(ui);
+            return Some(true);
+        }
+        "m:poll" => {
+            if ui.get_open_id().parse::<i64>().is_ok() {
+                open_prompt(
+                    ui,
+                    "poll",
+                    tr(l, Key::poll_create),
+                    tr(l, Key::poll_hint),
+                    false,
+                );
+            }
             return Some(false);
         }
         "m:autostart" => {
@@ -1446,6 +1516,15 @@ fn prompt_accepted(ui: &MainWindow, s: &Session, text: &str) {
                 ui.set_toast(tr(l, Key::not_found).into());
             }
         }
+        "poll" => {
+            let ok = ui
+                .get_open_id()
+                .parse::<i64>()
+                .is_ok_and(|id| s.send_poll(id, text));
+            if !ok {
+                ui.set_toast(tr(l, Key::poll_bad).into());
+            }
+        }
         "pwold_set" => {
             let old = if text == "-" { "" } else { text };
             with_state(|st| st.prompt_action = format!("pwnew:{old}"));
@@ -1545,6 +1624,7 @@ fn main() -> Result<(), slint::PlatformError> {
     let (session, events) = Session::start(cfg, Arc::new(td));
     let session = Arc::new(session);
     session.set_video_decoder(anim::video_supported());
+    session.set_data_saver(settings.data_saver);
 
     ui.on_submit_phone({
         let s = session.clone();
@@ -1704,6 +1784,7 @@ fn main() -> Result<(), slint::PlatformError> {
                 items.push(item(tr(l, Key::translate), "translate"));
                 items.push(item(tr(l, Key::copy), "copy"));
             }
+            items.push(item(tr(l, Key::copy_link), "mlink"));
             items.push(item(tr(l, Key::remind_me), "remind"));
             for (i, url) in links.iter().take(4).enumerate() {
                 let label: String = url.chars().take(48).collect();
@@ -1773,6 +1854,8 @@ fn main() -> Result<(), slint::PlatformError> {
             items.push(item(tr(l, Key::export_json), "export_json"));
             if group {
                 items.push(danger(tr(l, Key::leave_chat), "leave"));
+            } else {
+                items.push(danger(tr(l, Key::delete_contact), "delcontact"));
             }
             show_sheet(&ui, &title, items);
         }
@@ -1839,6 +1922,7 @@ fn main() -> Result<(), slint::PlatformError> {
                     show_sheet(&ui, tr(l, Key::delete_confirm), items);
                     keep_open = true;
                 }
+                "mlink" => s.message_link(open, msg),
                 "sel" => with_state(|st| {
                     if let Some(p) = st.selected.iter().position(|x| *x == msg) {
                         st.selected.remove(p);
@@ -2386,7 +2470,9 @@ fn main() -> Result<(), slint::PlatformError> {
             }
         });
     }
-    ui.show()?;
+    if !with_state(|st| st.settings.start_hidden) {
+        ui.show()?;
+    }
     let result = slint::run_event_loop_until_quit();
     drop(anim_timer);
     result
@@ -2538,6 +2624,10 @@ fn apply(ui: &MainWindow, s: &Session, ev: Event) {
             }
         }
         Event::OpenPath(p) => notify::open_path(Path::new(&p)),
+        Event::CopyText(t) => {
+            notify::copy_text(&t);
+            ui.set_toast(tr(lang(), Key::copied).into());
+        }
         Event::Story {
             title,
             index,

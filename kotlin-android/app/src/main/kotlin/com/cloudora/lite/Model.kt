@@ -156,6 +156,9 @@ class Store {
 
     var keepDeleted = false
 
+    /** Data saver: photos download only when the user taps them. */
+    var dataSaver = false
+
     /** Pinned message of the open chat: id to one-line text. */
     var pinned: Pair<Long, String>? = null
 
@@ -239,7 +242,7 @@ class Store {
     fun pendingDownloads(): List<Int> {
         val want = ArrayList<Int>()
         for ((idx, m) in messages.withIndex()) {
-            if (m.fileId != 0 && (m.mediaKind == MediaKind.PHOTO || (m.mediaKind == MediaKind.STICKER && !m.animated) ||
+            if (m.fileId != 0 && ((m.mediaKind == MediaKind.PHOTO && !dataSaver) || (m.mediaKind == MediaKind.STICKER && !m.animated) ||
                     (m.animated && m.anim != "tgs" && m.size <= 3_000_000 && messages.size - idx <= 20) ||
                     (m.mediaKind == MediaKind.VOICE && m.size < 1_000_000))) want.add(m.fileId)
         }

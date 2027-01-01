@@ -41,6 +41,8 @@ pub enum Event {
     },
     /// Public chats found by a search: (chat id, title).
     Found(Vec<(i64, String)>),
+    /// Text the UI should put on the clipboard.
+    CopyText(String),
     /// A story is ready to show (photo, or a video file to hand to the system player).
     Story {
         chat_id: i64,
@@ -601,6 +603,57 @@ impl Session {
                 }
             }
         });
+    }
+
+    /// Creates a poll (or a quiz when an option is marked `*`) from `Question | a | b`.
+    pub fn send_poll(&self, chat_id: i64, spec: &str) -> bool {
+        let Some(p) = crate::poll::parse(spec) else {
+            return false;
+        };
+        let text = |t: &str| Json::obj([("@type", "formattedText".into()), ("text", t.into())]);
+        let options: Vec<Json> = p
+            .options
+            .iter()
+            .map(|o| Json::obj([("@type", "inputPollOption".into()), ("text", text(o))]))
+            .collect();
+        let kind = match p.correct {
+            Some(i) => Json::obj([
+                ("@type", "inputPollTypeQuiz".into()),
+                ("correct_option_id", (i as i64).into()),
+            ]),
+            None => Json::obj([
+                ("@type", "inputPollTypeRegular".into()),
+                ("allow_multiple_answers", false.into()),
+            ]),
+        };
+        self.send_content(
+            chat_id,
+            Json::obj([
+                ("@type", "inputMessagePoll".into()),
+                ("question", text(&p.question)),
+                ("options", options.into()),
+                ("is_anonymous", true.into()),
+                ("type", kind),
+            ]),
+        );
+        true
+    }
+
+    /// Link to a message (public chats and channels); arrives as `Event::CopyText`.
+    pub fn message_link(&self, chat_id: i64, message_id: i64) {
+        self.query(
+            Json::obj([
+                ("@type", "getMessageLink".into()),
+                ("chat_id", chat_id.into()),
+                ("message_id", message_id.into()),
+                ("for_album", false.into()),
+                ("for_comment", false.into()),
+            ]),
+            |r, _| {
+                let link = r.get("link").str_or("").to_string();
+                (!link.is_empty()).then_some(Event::CopyText(link))
+            },
+        );
     }
 
     /// Sends an OGG/Opus voice note.
@@ -1361,6 +1414,10 @@ impl Session {
     }
 
     /// Keeps server-deleted messages visible (marked) until the app closes.
+    pub fn set_data_saver(&self, on: bool) {
+        self.store.lock().unwrap().set_data_saver(on);
+    }
+
     pub fn set_video_decoder(&self, on: bool) {
         self.store.lock().unwrap().set_video_decoder(on);
     }

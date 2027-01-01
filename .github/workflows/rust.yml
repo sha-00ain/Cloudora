@@ -12,12 +12,6 @@ on:
       - '.github/workflows/rust.yml'
   workflow_dispatch:
     inputs:
-      embed_credentials:
-        description: >-
-          Embed the APP_API_ID / APP_API_HASH repository secrets so sign-in
-          works. ONLY use in a PRIVATE repository.
-        type: boolean
-        default: false
       media_foundation:
         description: >-
           Build with Windows Media Foundation (MP4/WebM animations and video stickers).
@@ -84,15 +78,19 @@ jobs:
         working-directory: rust/app
         shell: bash
         env:
-          EMBED: ${{ inputs.embed_credentials || vars.EMBED_CREDENTIALS }}
+          EMBED: ${{ vars.EMBED_CREDENTIALS }}
           MF: ${{ inputs.media_foundation }}
           TG_ID: ${{ secrets.APP_API_ID }}
           TG_HASH: ${{ secrets.APP_API_HASH }}
         run: |
           set -euo pipefail
-          if [ "$EMBED" = "true" ]; then
-            [ -n "$TG_ID" ] && [ -n "$TG_HASH" ] || { echo "::error::APP_API_ID / APP_API_HASH secrets are not set."; exit 1; }
-            export CLOUDORA_API_ID="$TG_ID" CLOUDORA_API_HASH="$TG_HASH"
+          # The hash is embedded only as an obfuscated blob (never readable in the binary, never in the repo).
+          # Set the repository variable EMBED_CREDENTIALS=false to build without it.
+          if [ "$EMBED" != "false" ]; then
+            [ -n "$TG_ID" ] && [ -n "$TG_HASH" ] || { echo "::error::Add the APP_API_ID and APP_API_HASH repository secrets."; exit 1; }
+            export TG_ID TG_HASH
+            CLOUDORA_OBF=$(python3 "$GITHUB_WORKSPACE/scripts/ci/obfuscate_creds.py" 2>/dev/null || python "$GITHUB_WORKSPACE/scripts/ci/obfuscate_creds.py")
+            export CLOUDORA_OBF
           fi
           if [ "$MF" = "false" ]; then cargo build --release; else cargo build --release --features mf; fi
 

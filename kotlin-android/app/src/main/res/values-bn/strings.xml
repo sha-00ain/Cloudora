@@ -183,6 +183,16 @@
     <string name="account_switch_note">অ্যাপ বেছে নেওয়া অ্যাকাউন্টে আবার চালু হবে</string>
     <string name="tray_open">Cloudora খুলুন</string>
     <string name="tray_quit">বন্ধ করুন</string>
+    <string name="poll_create">নতুন পোল</string>
+    <string name="poll_hint">প্রশ্ন | অপশন | অপশন   (কুইজে সঠিকটির আগে *)</string>
+    <string name="poll_bad">পোলে প্রশ্ন ও ২–১০টি অপশন লাগবে</string>
+    <string name="copy_link">মেসেজ লিংক কপি</string>
+    <string name="copied">কপি হয়েছে</string>
+    <string name="delete_contact">কন্টাক্ট মুছুন</string>
+    <string name="data_saver">ডাটা সেভার (ছবি ট্যাপে)</string>
+    <string name="hide_stories">স্টোরি বার লুকান</string>
+    <string name="start_hidden">ট্রে-তে চালু হোক</string>
+    <string name="biometric">ফিঙ্গারপ্রিন্ট/ফেস দিয়ে আনলক</string>
     <string name="mark_all_read">সব চ্যাট পড়া হিসেবে চিহ্নিত করুন</string>
     <string name="two_step">টু-স্টেপ পাসওয়ার্ড</string>
     <string name="two_step_set">নতুন পাসওয়ার্ড</string>

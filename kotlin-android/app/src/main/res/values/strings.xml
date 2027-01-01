@@ -183,6 +183,16 @@
     <string name="account_switch_note">The app restarts into the chosen account</string>
     <string name="tray_open">Open Cloudora</string>
     <string name="tray_quit">Quit</string>
+    <string name="poll_create">New poll</string>
+    <string name="poll_hint">Question | option | option   (* marks the right answer of a quiz)</string>
+    <string name="poll_bad">A poll needs a question and 2–10 options</string>
+    <string name="copy_link">Copy message link</string>
+    <string name="copied">Copied</string>
+    <string name="delete_contact">Delete contact</string>
+    <string name="data_saver">Data saver (photos on tap)</string>
+    <string name="hide_stories">Hide stories bar</string>
+    <string name="start_hidden">Start in tray</string>
+    <string name="biometric">Unlock with fingerprint/face</string>
     <string name="mark_all_read">Mark all chats as read</string>
     <string name="two_step">Two-step password</string>
     <string name="two_step_set">New password (leave current empty if none)</string>

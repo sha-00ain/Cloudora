@@ -51,6 +51,12 @@ pub struct Settings {
     pub quick_replies: Vec<String>,
     /// Windows: start with the user's session.
     pub autostart: bool,
+    /// Photos download only when tapped (saves mobile data and disk).
+    pub data_saver: bool,
+    /// Hide the stories row above the chat list.
+    pub hide_stories: bool,
+    /// Windows: start minimised to the tray.
+    pub start_hidden: bool,
     /// App lock (PIN): random salt and stretched hash; both empty = no lock.
     pub lock_salt: String,
     pub lock_hash: String,
@@ -73,6 +79,9 @@ impl Settings {
             mute_words: String::new(),
             quick_replies: Vec::new(),
             autostart: false,
+            data_saver: false,
+            hide_stories: false,
+            start_hidden: false,
             lock_salt: String::new(),
             lock_hash: String::new(),
             check_updates: true,
@@ -101,6 +110,9 @@ impl Settings {
                 "mute_words" => s.mute_words = decode_list(v).join(","),
                 "quick_replies" => s.quick_replies = decode_list(v),
                 "autostart" => s.autostart = v == "1",
+                "data_saver" => s.data_saver = v == "1",
+                "hide_stories" => s.hide_stories = v == "1",
+                "start_hidden" => s.start_hidden = v == "1",
                 "lock_salt" => s.lock_salt = v.chars().filter(char::is_ascii_hexdigit).collect(),
                 "lock_hash" => s.lock_hash = v.chars().filter(char::is_ascii_hexdigit).collect(),
                 "check_updates" => s.check_updates = v != "0",
@@ -112,7 +124,7 @@ impl Settings {
 
     pub fn serialize(&self) -> String {
         format!(
-            "theme={}\naccent={:06x}\nlang={}\nnotifications={}\nenter_to_send={}\nread_receipts={}\nbackground={}\nfont_percent={}\ncompact={}\nmute_words={}\nquick_replies={}\nautostart={}\nlock_salt={}\nlock_hash={}\ncheck_updates={}\n",
+            "theme={}\naccent={:06x}\nlang={}\nnotifications={}\nenter_to_send={}\nread_receipts={}\nbackground={}\nfont_percent={}\ncompact={}\nmute_words={}\nquick_replies={}\nautostart={}\ndata_saver={}\nhide_stories={}\nstart_hidden={}\nlock_salt={}\nlock_hash={}\ncheck_updates={}\n",
             self.theme,
             self.accent,
             self.lang.code(),
@@ -125,6 +137,9 @@ impl Settings {
             encode_list(&[self.mute_words.replace('\n', ",")]),
             encode_list(&self.quick_replies),
             self.autostart as u8,
+            self.data_saver as u8,
+            self.hide_stories as u8,
+            self.start_hidden as u8,
             self.lock_salt,
             self.lock_hash,
             self.check_updates as u8
@@ -166,6 +181,9 @@ mod tests {
             mute_words: "spam,promo".into(),
             quick_replies: vec!["On my way".into(), "a|b\nc 100%".into()],
             autostart: true,
+            data_saver: true,
+            hide_stories: true,
+            start_hidden: true,
             lock_salt: "0a1b".into(),
             lock_hash: "ff00".into(),
             check_updates: false,

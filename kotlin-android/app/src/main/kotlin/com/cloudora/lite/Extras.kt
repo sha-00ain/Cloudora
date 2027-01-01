@@ -119,6 +119,14 @@ object Extras {
             labels.add(ctx.getString(R.string.open_link) + ": " + u.removePrefix("https://").removePrefix("http://").take(32))
             actions.add { openLink(ctx, u) }
         }
+        labels.add(ctx.getString(R.string.copy_link))
+        actions.add {
+            session.messageLink(chatId, m.id) { link ->
+                val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("link", link))
+                toast(ctx, ctx.getString(R.string.copied))
+            }
+        }
         labels.add(ctx.getString(R.string.message_info))
         actions.add {
             val who = if (m.outgoing) "me" else session.store.userName(m.sender)
@@ -141,6 +149,14 @@ object Extras {
     // ---- chat menu additions ------------------------------------------------------------
 
     fun addChatItems(ctx: Context, session: Session, c: Chat, labels: MutableList<String>, actions: MutableList<() -> Unit>) {
+        if (c.kind == ChatKind.PRIVATE && c.userId != 0L) {
+            labels.add(ctx.getString(R.string.delete_contact))
+            actions.add {
+                AlertDialog.Builder(ctx).setMessage(ctx.getString(R.string.delete_contact) + "?")
+                    .setPositiveButton(R.string.ok) { _, _ -> session.removeContact(c.userId) }
+                    .setNegativeButton(android.R.string.cancel, null).show()
+            }
+        }
         if (c.kind == ChatKind.GROUP || c.kind == ChatKind.CHANNEL) {
             labels.add(ctx.getString(R.string.members_list)); actions.add { session.members(c.id) }
             labels.add(ctx.getString(R.string.invite_link)); actions.add { session.inviteLink(c.id) }
@@ -186,6 +202,7 @@ object Extras {
             R.string.search_public, R.string.proxy, R.string.proxy_off, R.string.keep_deleted, R.string.mute_words,
             R.string.quick_replies, R.string.app_lock, R.string.check_updates,
             R.string.accounts, R.string.secret_chat, R.string.custom_accent, R.string.set_profile_photo, R.string.mark_all_read, R.string.two_step, R.string.two_step_remove,
+            R.string.data_saver, R.string.hide_stories, R.string.biometric, R.string.poll_create,
         )
         val labels = items.map { r ->
             val s = ctx.getString(r)
@@ -193,6 +210,9 @@ object Extras {
                 R.string.keep_deleted -> "$s: " + if (session.store.keepDeleted) "✓" else "–"
                 R.string.mute_words -> "$s: ${prefs.muteWords}"
                 R.string.app_lock -> "$s: " + if (prefs.lockHash.isNotEmpty()) "✓" else "–"
+                R.string.data_saver -> "$s: " + if (prefs.dataSaver) "✓" else "–"
+                R.string.hide_stories -> "$s: " + if (prefs.hideStories) "✓" else "–"
+                R.string.biometric -> "$s: " + if (prefs.biometric) "✓" else "–"
                 else -> s
             }
         }
@@ -233,6 +253,16 @@ object Extras {
                     else toast(ctx, ctx.getString(R.string.not_found))
                 }
                 R.string.set_profile_photo -> onProfilePhoto()
+                R.string.data_saver -> { prefs.dataSaver = !prefs.dataSaver; session.store.dataSaver = prefs.dataSaver }
+                R.string.hide_stories -> prefs.hideStories = !prefs.hideStories
+                R.string.biometric -> prefs.biometric = !prefs.biometric
+                R.string.poll_create -> {
+                    val chatId = session.store.open
+                    if (chatId == null) toast(ctx, ctx.getString(R.string.poll_bad))
+                    else ask(ctx, ctx.getString(R.string.poll_create), ctx.getString(R.string.poll_hint)) {
+                        if (!session.sendPoll(chatId, it)) toast(ctx, ctx.getString(R.string.poll_bad))
+                    }
+                }
                 R.string.accounts -> accountsDialog(ctx, prefs)
                 R.string.secret_chat -> session.loadContacts { list ->
                     if (list.isEmpty()) toast(ctx, ctx.getString(R.string.no_contacts))
@@ -361,6 +391,24 @@ object Extras {
     }
 
     /** Asks for the PIN until correct; [ok] runs once unlocked. */
+    @android.annotation.SuppressLint("MissingPermission")
+    @android.annotation.TargetApi(28)
+    private fun biometric(ctx: Context, d: AlertDialog, ok: () -> Unit) {
+        try {
+            val cb = android.os.CancellationSignal()
+            d.setOnDismissListener { cb.cancel() }
+            android.hardware.biometrics.BiometricPrompt.Builder(ctx)
+                .setTitle(ctx.getString(R.string.biometric))
+                .setNegativeButton(ctx.getString(android.R.string.cancel), ctx.mainExecutor) { _, _ -> }
+                .build()
+                .authenticate(cb, ctx.mainExecutor, object : android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(result: android.hardware.biometrics.BiometricPrompt.AuthenticationResult?) {
+                        if (d.isShowing) { d.dismiss(); ok() }
+                    }
+                })
+        } catch (_: Exception) {}
+    }
+
     fun unlock(ctx: Context, prefs: Prefs, ok: () -> Unit, cancel: () -> Unit) {
         val e = EditText(ctx).apply {
             hint = ctx.getString(R.string.enter_pin)
@@ -370,6 +418,7 @@ object Extras {
             .setPositiveButton(R.string.ok, null)
             .setNegativeButton(android.R.string.cancel) { _, _ -> cancel() }.create()
         d.setOnShowListener {
+            if (prefs.biometric && ctx is android.app.Activity && android.os.Build.VERSION.SDK_INT >= 28) biometric(ctx, d, ok)
             d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 if (hash(prefs.lockSalt, e.text.toString()) == prefs.lockHash) { d.dismiss(); ok() }
                 else { e.setText(""); e.error = ctx.getString(R.string.wrong_pin) }

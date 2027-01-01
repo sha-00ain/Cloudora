@@ -1,5 +1,11 @@
 # Changelog
 
+### 35z23 — obfuscated credentials, polls, links, data saver
+
+- Credentials: builds embed API id/hash only as an obfuscated blob (`CLOUDORA_OBF`, made in CI from the `APP_API_ID`/`APP_API_HASH` secrets); nothing readable is in the repo or in `strings` of the binary. Set repository variable `EMBED_CREDENTIALS=false` to disable. Obfuscation is hardening, not absolute secrecy.
+- Both clients: create polls/quizzes (`Question | a | *right`), copy message link, delete contact, data saver (photos on tap), hide stories bar.
+- Windows: start hidden in tray. Android: fingerprint/face unlock (optional, with PIN), receive shared images.
+
 ### 35z22 — CI fixes, Flutter removed, auto builds
 
 - Fix (Android): `Store.chats` was private but used by the UI and session.

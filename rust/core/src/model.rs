@@ -285,6 +285,8 @@ pub struct Store {
     /// Chat folders (id, name) in the user's order.
     folders: Vec<(i64, String)>,
     keep_deleted: bool,
+    /// false = photos wait until tapped (data saver).
+    no_auto_photos: bool,
     /// Chats with active stories, newest first.
     stories: Vec<StoryChat>,
     /// The UI can decode MP4/WebM (Media Foundation / Android MediaCodec).
@@ -755,7 +757,7 @@ impl Store {
             .enumerate()
             .filter(|(i, m)| {
                 m.media.file_id != 0
-                    && (m.media.kind == MediaKind::Photo
+                    && ((m.media.kind == MediaKind::Photo && !self.no_auto_photos)
                         || (m.media.kind == MediaKind::Sticker && !m.media.animated)
                         || (m.media.animated
                             && *i >= recent
@@ -820,6 +822,10 @@ impl Store {
     /// Keep messages that were deleted on the server visible (marked) until the app closes.
     pub fn set_keep_deleted(&mut self, on: bool) {
         self.keep_deleted = on;
+    }
+
+    pub fn set_data_saver(&mut self, on: bool) {
+        self.no_auto_photos = on;
     }
 
     pub fn set_video_decoder(&mut self, on: bool) {

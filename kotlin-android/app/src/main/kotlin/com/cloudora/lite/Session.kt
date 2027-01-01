@@ -102,8 +102,8 @@ class Session(private val ctx: Context, var listener: SessionListener) {
             "use_chat_info_database" to true,
             "use_message_database" to false,
             "use_secret_chats" to true,
-            "api_id" to BuildConfig.API_ID,
-            "api_hash" to BuildConfig.API_HASH,
+            "api_id" to Creds.id(),
+            "api_hash" to Creds.hash(),
             "system_language_code" to java.util.Locale.getDefault().language,
             "device_model" to android.os.Build.MODEL,
             "system_version" to "Android ${android.os.Build.VERSION.RELEASE}",
@@ -750,6 +750,33 @@ class Session(private val ctx: Context, var listener: SessionListener) {
         chatId,
         req("inputMessagePhoto", "photo" to req("inputFileLocal", "path" to path), "caption" to input("")),
     )
+
+    /** "Question | option | *right option" -> poll or quiz. False when the text is not a valid poll. */
+    fun sendPoll(chatId: Long, spec: String): Boolean {
+        val parts = spec.split('|').map { it.trim() }.filter { it.isNotEmpty() }
+        if (parts.size < 3 || parts.size > 11 || parts[0].length > 255) return false
+        val opts = parts.drop(1)
+        val right = opts.indexOfFirst { it.startsWith("*") }
+        val texts = opts.map { it.removePrefix("*").trim() }
+        if (texts.any { it.isEmpty() || it.length > 100 }) return false
+        val options = org.json.JSONArray()
+        for (o in texts) options.put(req("inputPollOption", "text" to input(o)))
+        val type = if (right >= 0) req("inputPollTypeQuiz", "correct_option_ids" to org.json.JSONArray().put(right))
+        else req("inputPollTypeRegular", "allow_multiple_answers" to false)
+        sendContent(
+            chatId,
+            req("inputMessagePoll", "question" to input(parts[0]), "options" to options, "is_anonymous" to true, "type" to type),
+        )
+        return true
+    }
+
+    fun messageLink(chatId: Long, messageId: Long, then: (String) -> Unit) {
+        client.send(req("getMessageLink", "chat_id" to chatId, "message_id" to messageId, "media_timestamp" to 0, "for_album" to false, "in_message_thread" to false)) { r ->
+            main.post { if (r.kind() == "error") listener.onError(R.string.err_generic) else then(r.str("link")) }
+        }
+    }
+
+    fun removeContact(userId: Long) = run(req("removeContacts", "user_ids" to org.json.JSONArray().put(userId)))
 
     fun sendFile(chatId: Long, path: String) = sendContent(
         chatId,

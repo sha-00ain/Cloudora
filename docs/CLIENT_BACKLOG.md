@@ -1,3 +1,5 @@
+> Note: checkboxes below are stale; CHANGELOG.md is the source of truth for what is done.
+
 # Cloudora lite clients: full backlog (Windows Rust + Android Kotlin)
 
 Goal: stay small, fast and low-RAM while covering what Telegram's official apps and the popular

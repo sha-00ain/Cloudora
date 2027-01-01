@@ -258,7 +258,7 @@ class ChatsScreen(
 
     private fun rebuildStories() {
         val list = session.store.stories
-        (storyChips.parent as? View)?.visibility = if (list.isEmpty() || archived) View.GONE else View.VISIBLE
+        (storyChips.parent as? View)?.visibility = if (list.isEmpty() || archived || Prefs(context).hideStories) View.GONE else View.VISIBLE
         storyChips.removeAllViews()
         for (sc in list.take(30)) {
             val unread = sc.unread()

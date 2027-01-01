@@ -53,6 +53,7 @@ class MainActivity : Activity(), SessionListener {
         }
         // One TDLib client per process: survives activity re-creation (language change, rotation).
         session = SessionHolder.obtain(this, this)
+        session.store.dataSaver = prefs.dataSaver
         Extras.hook(this, session)
         notifier = Notifier(applicationContext).also { it.createChannels() }
         BackgroundService.sync(this, prefs.background)
@@ -203,6 +204,7 @@ class MainActivity : Activity(), SessionListener {
 
     private var unlocked = false
     private var pendingShare: String? = null
+    private var pendingImage: Uri? = null
 
     override fun onStart() {
         super.onStart()
@@ -225,6 +227,14 @@ class MainActivity : Activity(), SessionListener {
     /** Text shared from another app: pick a chat, then send it. */
     private fun takeShare(intent: android.content.Intent?) {
         if (intent?.action != android.content.Intent.ACTION_SEND) return
+        if (intent.type?.startsWith("image/") == true) {
+            @Suppress("DEPRECATION")
+            val uri = intent.getParcelableExtra<Uri>(android.content.Intent.EXTRA_STREAM) ?: return
+            intent.action = null
+            pendingImage = uri
+            offerShare()
+            return
+        }
         val t = intent.getStringExtra(android.content.Intent.EXTRA_TEXT) ?: return
         intent.action = null
         pendingShare = t
@@ -232,12 +242,23 @@ class MainActivity : Activity(), SessionListener {
     }
 
     private fun offerShare() {
-        val t = pendingShare ?: return
+        val t = pendingShare
+        val img = pendingImage
+        if (t == null && img == null) return
         if (session.auth !is AuthState.Ready) return
         pendingShare = null
+        pendingImage = null
         val list = session.store.chatList().take(40)
         android.app.AlertDialog.Builder(this).setTitle(R.string.forward_to)
-            .setItems(list.map { it.title }.toTypedArray()) { _, i -> session.sendText(list[i].id, t); openChat(list[i].id) }
+            .setItems(list.map { it.title }.toTypedArray()) { _, i ->
+                val id = list[i].id
+                if (t != null) session.sendText(id, t)
+                if (img != null) thread {
+                    val f = copyToCache(img)?.absolutePath
+                    if (f != null) runOnUiThread { session.sendPhoto(id, f) }
+                }
+                openChat(id)
+            }
             .setNegativeButton(android.R.string.cancel, null).show()
     }
 

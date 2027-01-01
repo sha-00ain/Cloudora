@@ -52,6 +52,18 @@ class Prefs(ctx: Context) {
         }
         set(v) = sp.edit().putString("accounts", v.joinToString("\n") { "${it.first}|${it.second.replace('\n', ' ').replace('|', ' ')}" }).apply()
 
+    var dataSaver: Boolean
+        get() = sp.getBoolean("data_saver", false)
+        set(v) = sp.edit().putBoolean("data_saver", v).apply()
+
+    var hideStories: Boolean
+        get() = sp.getBoolean("hide_stories", false)
+        set(v) = sp.edit().putBoolean("hide_stories", v).apply()
+
+    var biometric: Boolean
+        get() = sp.getBoolean("biometric", false)
+        set(v) = sp.edit().putBoolean("biometric", v).apply()
+
     var muteWords: String
         get() = sp.getString("mute_words", "") ?: ""
         set(v) = sp.edit().putString("mute_words", v).apply()
