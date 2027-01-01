@@ -32,22 +32,16 @@ class _NativeSelfViewState extends State<NativeSelfView> {
     final f = widget.fetch();
     if (f == null) return;
     _decoding = true;
-    ui.decodeImageFromPixels(
-      f.rgba,
-      f.width,
-      f.height,
-      ui.PixelFormat.bgra8888,
-      (image) {
-        _decoding = false;
-        if (!mounted) {
-          image.dispose();
-          return;
-        }
-        final old = _image;
-        setState(() => _image = image);
-        old?.dispose();
-      },
-    );
+    ui.decodeImageFromPixels(f.rgba, f.width, f.height, ui.PixelFormat.bgra8888, (image) {
+      _decoding = false;
+      if (!mounted) {
+        image.dispose();
+        return;
+      }
+      final old = _image;
+      setState(() => _image = image);
+      old?.dispose();
+    });
   }
 
   @override

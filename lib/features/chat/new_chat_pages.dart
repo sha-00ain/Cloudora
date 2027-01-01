@@ -57,9 +57,7 @@ class _ContactPickerPageState extends State<ContactPickerPage> {
     final shown = [
       for (final c in _all)
         if (!widget.excludeUserIds.contains(c.userId) &&
-            (q.isEmpty ||
-                c.name.toLowerCase().contains(q) ||
-                (c.username ?? '').toLowerCase().contains(q)))
+            (q.isEmpty || c.name.toLowerCase().contains(q) || (c.username ?? '').toLowerCase().contains(q)))
           c,
     ];
     return Scaffold(
@@ -68,9 +66,7 @@ class _ContactPickerPageState extends State<ContactPickerPage> {
         actions: [
           TextButton(
             key: const Key('picker-done'),
-            onPressed: _picked.isEmpty
-                ? null
-                : () => Navigator.pop(context, _picked.toList()),
+            onPressed: _picked.isEmpty ? null : () => Navigator.pop(context, _picked.toList()),
             child: Text('${widget.actionLabel} (${_picked.length})'),
           ),
         ],
@@ -115,9 +111,7 @@ class _ContactPickerPageState extends State<ContactPickerPage> {
                           radius: 18,
                         ),
                         title: Text(c.name),
-                        subtitle: c.username == null
-                            ? null
-                            : Text('@${c.username}'),
+                        subtitle: c.username == null ? null : Text('@${c.username}'),
                       );
                     },
                   ),
@@ -204,10 +198,7 @@ class _TextDialogState extends State<_TextDialog> {
         ],
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l.cancel),
-        ),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
         FilledButton(
           key: const Key('new-text-ok'),
           onPressed: () {
@@ -224,19 +215,12 @@ class _TextDialogState extends State<_TextDialog> {
 }
 
 /// New group: pick people, name it, create. Returns the new chat.
-Future<ChatSummary?> newGroupFlow(
-  BuildContext context,
-  ChatGateway gateway,
-) async {
+Future<ChatSummary?> newGroupFlow(BuildContext context, ChatGateway gateway) async {
   final l = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final ids = await Navigator.of(context).push<List<int>>(
     MaterialPageRoute(
-      builder: (_) => ContactPickerPage(
-        gateway: gateway,
-        title: l.newGroup,
-        actionLabel: l.next,
-      ),
+      builder: (_) => ContactPickerPage(gateway: gateway, title: l.newGroup, actionLabel: l.next),
     ),
   );
   if (ids == null || ids.isEmpty || !context.mounted) return null;
@@ -255,10 +239,7 @@ Future<ChatSummary?> newGroupFlow(
   }
 }
 
-Future<ChatSummary?> newChannelFlow(
-  BuildContext context,
-  ChatGateway gateway,
-) async {
+Future<ChatSummary?> newChannelFlow(BuildContext context, ChatGateway gateway) async {
   final l = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   var description = '';
@@ -279,10 +260,7 @@ Future<ChatSummary?> newChannelFlow(
   }
 }
 
-Future<ChatSummary?> joinLinkFlow(
-  BuildContext context,
-  ChatGateway gateway,
-) async {
+Future<ChatSummary?> joinLinkFlow(BuildContext context, ChatGateway gateway) async {
   final l = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final link = await _askText(

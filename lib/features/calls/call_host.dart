@@ -21,9 +21,7 @@ class CallHost extends StatelessWidget {
   Widget build(BuildContext context) {
     final group = controller.group;
     return ListenableBuilder(
-      listenable: group == null
-          ? controller
-          : Listenable.merge([controller, group]),
+      listenable: group == null ? controller : Listenable.merge([controller, group]),
       builder: (context, _) {
         final call = controller.call;
         return Stack(
@@ -162,15 +160,17 @@ class _CallScreenState extends State<_CallScreen> {
     final emojis = call.ready?.emojis ?? const <String>[];
     final showControls =
         call.phase == CallPhase.active || call.phase == CallPhase.connecting;
-    final inVideo =
-        call.isVideo &&
+    final inVideo = call.isVideo &&
         (call.phase == CallPhase.active || call.phase == CallPhase.connecting);
     return Material(
       key: const Key('call-screen'),
       color: inVideo ? Colors.black : scheme.surface,
       child: Stack(
         children: [
-          if (inVideo) Positioned.fill(child: _RemoteVideo(controller: c)),
+          if (inVideo)
+            Positioned.fill(
+              child: _RemoteVideo(controller: c),
+            ),
           if (inVideo && c.cameraPreview != null)
             Positioned(
               top: 48,
@@ -183,18 +183,7 @@ class _CallScreenState extends State<_CallScreen> {
                 child: c.cameraPreview!,
               ),
             ),
-          _callBody(
-            context,
-            l,
-            c,
-            call,
-            scheme,
-            name,
-            status,
-            emojis,
-            showControls,
-            inVideo,
-          ),
+          _callBody(context, l, c, call, scheme, name, status, emojis, showControls, inVideo),
         ],
       ),
     );
@@ -318,9 +307,7 @@ class _CallScreenState extends State<_CallScreen> {
                 TextButton(
                   key: const Key('call-close'),
                   onPressed: c.dismiss,
-                  child: Text(
-                    MaterialLocalizations.of(context).closeButtonLabel,
-                  ),
+                  child: Text(MaterialLocalizations.of(context).closeButtonLabel),
                 )
               else
                 _RoundButton(
@@ -368,37 +355,25 @@ class _RemoteVideoState extends State<_RemoteVideo> {
     final f = widget.controller.remoteFrame.value;
     if (f == null || _decoding) return;
     _decoding = true;
-    ui.decodeImageFromPixels(
-      f.rgba,
-      f.width,
-      f.height,
-      ui.PixelFormat.rgba8888,
-      (img) {
-        _decoding = false;
-        if (!mounted) {
-          img.dispose();
-          return;
-        }
-        final old = _image;
-        setState(() => _image = img);
-        old?.dispose();
-      },
-    );
+    ui.decodeImageFromPixels(f.rgba, f.width, f.height, ui.PixelFormat.rgba8888, (img) {
+      _decoding = false;
+      if (!mounted) {
+        img.dispose();
+        return;
+      }
+      final old = _image;
+      setState(() => _image = img);
+      old?.dispose();
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final img = _image;
-    if (img == null ||
-        !widget.controller.remoteVideoOn &&
-            widget.controller.remoteFrame.value == null) {
+    if (img == null || !widget.controller.remoteVideoOn && widget.controller.remoteFrame.value == null) {
       return const ColoredBox(color: Colors.black);
     }
-    return RawImage(
-      key: const Key('call-remote-video'),
-      image: img,
-      fit: BoxFit.cover,
-    );
+    return RawImage(key: const Key('call-remote-video'), image: img, fit: BoxFit.cover);
   }
 }
 

@@ -90,8 +90,7 @@ class VaultActions {
       return const VaultDecryptFailed(null);
     }
     try {
-      final dir =
-          await (_downloadDirectory ?? controller.services.downloadDirectory)();
+      final dir = await (_downloadDirectory ?? controller.services.downloadDirectory)();
       final target = await _freeName(dir, VaultCipher.originalName(file.name));
       await cipher.decryptFile(File(handle.path!), File(target), password);
       return VaultDecrypted(target);
@@ -110,7 +109,7 @@ class VaultActions {
     final dot = name.lastIndexOf('.');
     final base = dot > 0 ? name.substring(0, dot) : name;
     final ext = dot > 0 ? name.substring(dot) : '';
-    for (var i = 1; ; i++) {
+    for (var i = 1;; i++) {
       candidate = '$dir/$base ($i)$ext';
       if (!await File(candidate).exists()) return candidate;
     }

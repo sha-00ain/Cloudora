@@ -86,11 +86,7 @@ class BrandCredits extends StatelessWidget {
         Text(l.brandDeveloper, style: label),
         const SizedBox(height: 2),
         for (final name in Branding.developers)
-          Text(
-            name,
-            key: Key('credit-developer-$name'),
-            style: theme.textTheme.titleMedium,
-          ),
+          Text(name, key: Key('credit-developer-$name'), style: theme.textTheme.titleMedium),
       ],
     );
   }

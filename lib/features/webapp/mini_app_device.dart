@@ -89,9 +89,7 @@ final class SystemMiniAppDevice implements MiniAppDevice {
 
   @override
   Stream<List<double>>? accelerometer(Duration every) => _hasSensors
-      ? accelerometerEventStream(
-          samplingPeriod: every,
-        ).map((e) => [e.x, e.y, e.z])
+      ? accelerometerEventStream(samplingPeriod: every).map((e) => [e.x, e.y, e.z])
       : null;
 
   @override
@@ -113,8 +111,7 @@ final class SystemMiniAppDevice implements MiniAppDevice {
   Future<bool> locationAvailable() async {
     try {
       if (!await Geolocator.isLocationServiceEnabled()) return false;
-      return await Geolocator.checkPermission() !=
-          LocationPermission.deniedForever;
+      return await Geolocator.checkPermission() != LocationPermission.deniedForever;
     } on Object {
       return false;
     }
@@ -128,15 +125,11 @@ final class SystemMiniAppDevice implements MiniAppDevice {
       if (perm == LocationPermission.denied) {
         perm = await Geolocator.requestPermission();
       }
-      if (perm == LocationPermission.denied ||
-          perm == LocationPermission.deniedForever) {
+      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
         return null;
       }
       final pos = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 20),
-        ),
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 20)),
       );
       return DeviceFix(
         latitude: pos.latitude,
@@ -166,32 +159,16 @@ final class SystemMiniAppDevice implements MiniAppDevice {
   }
 
   @override
-  Future<String?> download(
-    Uri url,
-    String fileName, {
-    bool temp = false,
-  }) async {
+  Future<String?> download(Uri url, String fileName, {bool temp = false}) async {
     if (url.scheme != 'https') return null;
-    final client = HttpClient()
-      ..connectionTimeout = const Duration(seconds: 20);
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
     try {
-      final dir = temp
-          ? await Directory.systemTemp.createTemp('cloudora_mini')
-          : Directory(await defaultDownloadDirectory());
-      final safe = p
-          .basename(fileName)
-          .replaceAll(RegExp(r'[<>:"/\\|?*\x00-\x1f]'), '_');
-      final name = safe.isEmpty || safe == '.' || safe == '..'
-          ? 'download'
-          : safe;
+      final dir = temp ? await Directory.systemTemp.createTemp('cloudora_mini') : Directory(await defaultDownloadDirectory());
+      final safe = p.basename(fileName).replaceAll(RegExp(r'[<>:"/\\|?*\x00-\x1f]'), '_');
+      final name = safe.isEmpty || safe == '.' || safe == '..' ? 'download' : safe;
       var target = File(p.join(dir.path, name));
       for (var i = 1; await target.exists(); i++) {
-        target = File(
-          p.join(
-            dir.path,
-            '${p.basenameWithoutExtension(name)} ($i)${p.extension(name)}',
-          ),
-        );
+        target = File(p.join(dir.path, '${p.basenameWithoutExtension(name)} ($i)${p.extension(name)}'));
       }
       final req = await client.getUrl(url);
       final res = await req.close();
@@ -215,8 +192,7 @@ final class SystemMiniAppDevice implements MiniAppDevice {
   }
 
   @override
-  bool get canFullscreen =>
-      Platform.isAndroid || Platform.isIOS || Platform.isWindows;
+  bool get canFullscreen => Platform.isAndroid || Platform.isIOS || Platform.isWindows;
 
   @override
   Future<void> setFullscreen({required bool on}) async {
@@ -224,9 +200,7 @@ final class SystemMiniAppDevice implements MiniAppDevice {
       if (Platform.isWindows) {
         await windowManager.setFullScreen(on);
       } else {
-        await SystemChrome.setEnabledSystemUIMode(
-          on ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
-        );
+        await SystemChrome.setEnabledSystemUIMode(on ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge);
       }
     } on Object {
       // not possible here: the page simply stays windowed
@@ -234,20 +208,14 @@ final class SystemMiniAppDevice implements MiniAppDevice {
   }
 
   @override
-  Future<void> lockOrientation({
-    required bool locked,
-    required bool landscape,
-  }) async {
+  Future<void> lockOrientation({required bool locked, required bool landscape}) async {
     if (!_hasSensors) return;
     try {
       await SystemChrome.setPreferredOrientations(
         !locked
             ? const <DeviceOrientation>[]
             : landscape
-            ? const [
-                DeviceOrientation.landscapeLeft,
-                DeviceOrientation.landscapeRight,
-              ]
+            ? const [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]
             : const [DeviceOrientation.portraitUp],
       );
     } on Object {

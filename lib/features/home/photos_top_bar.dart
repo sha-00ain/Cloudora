@@ -34,9 +34,7 @@ class PhotosTopBar extends StatelessWidget {
               onTap: bundle == null
                   ? null
                   : () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => BackupStatusPage(bundle: bundle),
-                      ),
+                      MaterialPageRoute<void>(builder: (_) => BackupStatusPage(bundle: bundle)),
                     ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
@@ -45,9 +43,7 @@ class PhotosTopBar extends StatelessWidget {
                     : ListenableBuilder(
                         listenable: bundle.runner,
                         builder: (_, _) => Text(
-                          bundle.runner.config.enabled
-                              ? l.photosBackupOn
-                              : l.photosBackupOff,
+                          bundle.runner.config.enabled ? l.photosBackupOn : l.photosBackupOff,
                           key: const Key('top-backup-text'),
                           style: theme.textTheme.titleMedium,
                           overflow: TextOverflow.ellipsis,
@@ -68,9 +64,7 @@ class PhotosTopBar extends StatelessWidget {
               final state = auth.state;
               final account = state is AuthAuthorized ? state.account : null;
               final name = account?.displayName ?? '';
-              final initial = name.trim().isEmpty
-                  ? '?'
-                  : String.fromCharCode(name.trim().runes.first).toUpperCase();
+              final initial = name.trim().isEmpty ? '?' : String.fromCharCode(name.trim().runes.first).toUpperCase();
               return InkWell(
                 key: const Key('top-avatar'),
                 borderRadius: BorderRadius.circular(24),

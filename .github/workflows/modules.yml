@@ -1,0 +1,39 @@
+name: Build add-ons
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  voice:
+    name: Voice add-on (opusenc)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: false
+          install: >-
+            mingw-w64-ucrt-x86_64-opus-tools
+            zip
+      - name: Pack opusenc with the DLLs it needs
+        run: |
+          mkdir pack
+          cp "$(which opusenc.exe)" pack/
+          ldd pack/opusenc.exe | awk '/ucrt64/ {print $3}' | xargs -I{} cp {} pack/
+          (cd pack && zip -q ../cloudora-voice.zip *)
+          size=$(( $(stat -c %s cloudora-voice.zip) / 1024 ))
+          sum=$(sha256sum cloudora-voice.zip | cut -d' ' -f1)
+          echo "Add this line to modules/modules.txt (after uploading the zip to a release):" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          echo "voice|Voice messages|opusenc.exe|https://github.com/sha-00ain/Cloudora/releases/download/modules/cloudora-voice.zip|$sum|$size" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: cloudora-voice-addon
+          path: cloudora-voice.zip

@@ -77,8 +77,9 @@ class Session(private val ctx: Context, var listener: SessionListener) {
             "authorizationStateWaitPassword" -> AuthState.WaitPassword(s.str("password_hint"))
             "authorizationStateWaitRegistration" -> AuthState.NoAccount
             "authorizationStateReady" -> {
-                client.send(req("getMe")) {}
+                client.send(req("getMe")) { r -> Extras.labelAccount(Prefs(ctx), "${r.str("first_name")} ${r.str("last_name")}".trim()) }
                 client.send(req("loadChats", "chat_list" to req("chatListMain"), "limit" to 100)) {}
+                client.send(req("loadActiveStories", "story_list" to req("storyListMain"))) {}
                 AuthState.Ready
             }
             "authorizationStateLoggingOut", "authorizationStateClosing", "authorizationStateClosed" -> AuthState.Closed
@@ -88,17 +89,19 @@ class Session(private val ctx: Context, var listener: SessionListener) {
     }
 
     private fun parameters(): JSONObject {
-        val dir = File(ctx.filesDir, "tdlib").apply { mkdirs() }
+        val acc = Prefs(ctx).account
+        val sfx = if (acc == 0) "" else "-$acc"
+        val dir = File(ctx.filesDir, "tdlib$sfx").apply { mkdirs() }
         return req(
             "setTdlibParameters",
             "use_test_dc" to false,
             "database_directory" to dir.absolutePath,
-            "files_directory" to File(ctx.filesDir, "files").absolutePath,
+            "files_directory" to File(ctx.filesDir, "files$sfx").absolutePath,
             "database_encryption_key" to databaseKey(),
             "use_file_database" to false,
             "use_chat_info_database" to true,
             "use_message_database" to false,
-            "use_secret_chats" to false,
+            "use_secret_chats" to true,
             "api_id" to BuildConfig.API_ID,
             "api_hash" to BuildConfig.API_HASH,
             "system_language_code" to java.util.Locale.getDefault().language,
@@ -110,7 +113,8 @@ class Session(private val ctx: Context, var listener: SessionListener) {
 
     /** Random 256-bit key kept in the app's private storage (protected by the Android sandbox). */
     private fun databaseKey(): String {
-        val f = File(ctx.filesDir, "db.key")
+        val acc = Prefs(ctx).account
+        val f = File(ctx.filesDir, if (acc == 0) "db.key" else "db$acc.key")
         if (f.exists()) f.readText().trim().takeIf { it.isNotEmpty() }?.let { return it }
         val bytes = ByteArray(32).also { SecureRandom().nextBytes(it) }
         val key = Base64.encodeToString(bytes, Base64.NO_WRAP)
@@ -154,6 +158,7 @@ class Session(private val ctx: Context, var listener: SessionListener) {
         listener.onMessages()
         client.send(req("openChat", "chat_id" to id))
         loadHistory(id, 2)
+        loadPinned(id)
         fetchDetails(id)
     }
 
@@ -245,6 +250,502 @@ class Session(private val ctx: Context, var listener: SessionListener) {
         sendContent(chatId, req("inputMessageText", "text" to input(t)))
     }
 
+    fun sendReply(chatId: Long, text: String, replyTo: Long) {
+        val t = text.trim()
+        if (t.isEmpty()) return
+        val r = req("sendMessage", "chat_id" to chatId, "input_message_content" to req("inputMessageText", "text" to input(t)))
+        if (replyTo != 0L) r.put("reply_to", req("inputMessageReplyToMessage", "message_id" to replyTo))
+        run(r)
+    }
+
+    fun editText(chatId: Long, messageId: Long, text: String) {
+        val t = text.trim()
+        if (t.isEmpty()) return
+        run(req("editMessageText", "chat_id" to chatId, "message_id" to messageId,
+            "input_message_content" to req("inputMessageText", "text" to input(t))))
+    }
+
+    fun deleteMessage(chatId: Long, id: Long, revoke: Boolean) =
+        run(req("deleteMessages", "chat_id" to chatId, "message_ids" to org.json.JSONArray().put(id), "revoke" to revoke))
+
+    fun deleteMessages(chatId: Long, ids: Collection<Long>, revoke: Boolean) =
+        run(req("deleteMessages", "chat_id" to chatId, "message_ids" to org.json.JSONArray(ids.toList()), "revoke" to revoke))
+
+    fun forwardMany(toChat: Long, fromChat: Long, ids: Collection<Long>, copy: Boolean) = run(
+        req("forwardMessages", "chat_id" to toChat, "from_chat_id" to fromChat,
+            "message_ids" to org.json.JSONArray(ids.sorted()), "send_copy" to copy, "remove_caption" to false),
+    )
+
+    fun adminMembers(chatId: Long, done: (List<Pair<Long, String>>) -> Unit) {
+        val c = store.chats[chatId] ?: return
+        val request = when {
+            c.kind == ChatKind.PRIVATE || c.typeId == 0L -> return
+            c.isSuper -> req("getSupergroupMembers", "supergroup_id" to c.typeId, "filter" to req("supergroupMembersFilterRecent"), "offset" to 0, "limit" to 50)
+            else -> req("getBasicGroupFullInfo", "basic_group_id" to c.typeId)
+        }
+        client.send(request) { r ->
+            val out = ArrayList<Pair<Long, String>>()
+            val arr = r.optJSONArray("members")
+            if (arr != null) for (i in 0 until arr.length()) {
+                val uid = arr.optJSONObject(i)?.obj("member_id")?.optLong("user_id", 0L) ?: continue
+                out.add(uid to store.userName(uid).ifEmpty { uid.toString() })
+            }
+            main.post { done(out) }
+        }
+    }
+
+    fun banMember(chatId: Long, userId: Long) = run(
+        req("setChatMemberStatus", "chat_id" to chatId, "member_id" to req("messageSenderUser", "user_id" to userId),
+            "status" to req("chatMemberStatusBanned", "banned_until_date" to 0)),
+    )
+
+    fun setProfilePhoto(path: String) = run(
+        req("setProfilePhoto", "photo" to req("inputChatPhotoStatic", "photo" to req("inputFileLocal", "path" to path)), "is_public" to false),
+    )
+
+    fun sendAlbum(chatId: Long, paths: List<String>) {
+        if (paths.size < 2) { paths.firstOrNull()?.let { sendPhoto(chatId, it) }; return }
+        val arr = org.json.JSONArray()
+        paths.take(10).forEach { arr.put(req("inputMessagePhoto", "photo" to req("inputFileLocal", "path" to it))) }
+        run(req("sendMessageAlbum", "chat_id" to chatId, "input_message_contents" to arr))
+    }
+
+    fun forward(toChat: Long, fromChat: Long, id: Long) = run(
+        req("forwardMessages", "chat_id" to toChat, "from_chat_id" to fromChat,
+            "message_ids" to org.json.JSONArray().put(id), "send_copy" to false, "remove_caption" to false),
+    )
+
+    fun react(chatId: Long, id: Long, emoji: String, add: Boolean) {
+        val type = req("reactionTypeEmoji", "emoji" to emoji)
+        run(
+            if (add) req("addMessageReaction", "chat_id" to chatId, "message_id" to id, "reaction_type" to type,
+                "is_big" to false, "update_recent_reactions" to true)
+            else req("removeMessageReaction", "chat_id" to chatId, "message_id" to id, "reaction_type" to type),
+        )
+    }
+
+    fun setPinned(chatId: Long, pinned: Boolean) =
+        run(req("toggleChatIsPinned", "chat_list" to req("chatListMain"), "chat_id" to chatId, "is_pinned" to pinned))
+
+    fun setMuted(chatId: Long, muted: Boolean) = run(
+        req("setChatNotificationSettings", "chat_id" to chatId, "notification_settings" to req(
+            "chatNotificationSettings",
+            "use_default_mute_for" to false, "mute_for" to (if (muted) 366 * 24 * 3600 else 0),
+            "use_default_sound" to true, "use_default_show_preview" to true, "use_default_mute_stories" to true,
+            "use_default_story_sound" to true, "use_default_show_story_poster" to true,
+            "use_default_disable_pinned_message_notifications" to true,
+            "use_default_disable_mention_notifications" to true,
+        )),
+    )
+
+    fun setArchived(chatId: Long, archived: Boolean) = run(
+        req("addChatToList", "chat_id" to chatId, "chat_list" to req(if (archived) "chatListArchive" else "chatListMain")),
+    )
+
+    fun markUnread(chatId: Long) =
+        run(req("toggleChatIsMarkedAsUnread", "chat_id" to chatId, "is_marked_as_unread" to true))
+
+    /** The archive list is not loaded by default. */
+    fun loadArchive() = run(req("loadChats", "chat_list" to req("chatListArchive"), "limit" to 100))
+
+    fun loadOlder() {
+        val chat = store.open ?: return
+        val from = store.oldestId()
+        if (from == 0L) return
+        client.send(
+            req("getChatHistory", "chat_id" to chat, "from_message_id" to from, "offset" to 0, "limit" to 40, "only_local" to false),
+        ) { r ->
+            main.post {
+                if (r.kind() != "error" && store.setHistoryOlder(chat, r) > 0) {
+                    for (f in store.pendingDownloads()) download(f, 1)
+                    listener.onMessages()
+                }
+            }
+        }
+    }
+
+    /** Saved contacts as (user id, name), sorted by name; delivered on the main thread. */
+    fun loadContacts(done: (List<Pair<Long, String>>) -> Unit) {
+        client.send(req("getContacts")) { r ->
+            main.post {
+                val ids = r.optJSONArray("user_ids")
+                if (ids == null) {
+                    done(emptyList())
+                    return@post
+                }
+                val out = ArrayList<Pair<Long, String>>()
+                val n = minOf(ids.length(), 200)
+                var left = n
+                if (left == 0) done(out)
+                for (i in 0 until n) {
+                    val uid = ids.optLong(i)
+                    client.send(req("getUser", "user_id" to uid)) { u ->
+                        main.post {
+                            val name = "${u.str("first_name")} ${u.str("last_name")}".trim()
+                            if (name.isNotEmpty()) out.add(uid to name)
+                            if (--left == 0) done(out.sortedBy { it.second.lowercase() })
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    fun startChat(userId: Long, done: (Long) -> Unit) {
+        client.send(req("createPrivateChat", "user_id" to userId, "force" to false)) { c ->
+            main.post { val id = c.optLong("id", 0L); if (id != 0L) done(id) }
+        }
+    }
+
+    fun startSecretChat(userId: Long, done: (Long) -> Unit) {
+        client.send(req("createNewSecretChat", "user_id" to userId)) { c ->
+            main.post { val id = c.optLong("id", 0L); if (id != 0L) done(id) }
+        }
+    }
+
+    /** Sends a recorded voice note (OGG/Opus file). [waveform] may be empty. */
+    fun sendVoice(chatId: Long, path: String, seconds: Int) = sendContent(
+        chatId,
+        req(
+            "inputMessageVoiceNote",
+            "voice_note" to req("inputFileLocal", "path" to path),
+            "duration" to seconds,
+            "waveform" to "",
+            "caption" to input(""),
+        ),
+    )
+
+    private fun loadPinned(chatId: Long) {
+        client.send(req("getChatPinnedMessage", "chat_id" to chatId)) { r ->
+            main.post {
+                if (store.open != chatId) return@post
+                store.pinned = if (r.kind() == "message") parseMessage(r).let { it.id to store.preview(it) } else null
+                listener.onMessages()
+            }
+        }
+    }
+
+    /** Result of a request that answers with one text: translation, invite link, member list. */
+    private fun ask(request: JSONObject, done: (JSONObject) -> String) {
+        client.send(request) { r ->
+            main.post {
+                if (r.kind() == "error") listener.onError(R.string.err_generic) else infoHandler?.invoke(done(r))
+            }
+        }
+    }
+
+    /** Set by the screen that wants to show Info texts (dialog). */
+    var infoHandler: ((String) -> Unit)? = null
+
+    fun translate(chatId: Long, id: Long, lang: String) =
+        ask(req("translateMessageText", "chat_id" to chatId, "message_id" to id, "to_language_code" to lang)) { it.str("text") }
+
+    fun inviteLink(chatId: Long) = ask(
+        req("createChatInviteLink", "chat_id" to chatId, "name" to "", "expiration_date" to 0, "member_limit" to 0, "creates_join_request" to false),
+    ) { it.str("invite_link") }
+
+    fun members(chatId: Long) {
+        val c = store.chats[chatId] ?: return
+        val request = when {
+            c.kind == ChatKind.PRIVATE || c.typeId == 0L -> return
+            c.isSuper -> req("getSupergroupMembers", "supergroup_id" to c.typeId, "filter" to req("supergroupMembersFilterRecent"), "offset" to 0, "limit" to 50)
+            else -> req("getBasicGroupFullInfo", "basic_group_id" to c.typeId)
+        }
+        ask(request) { r ->
+            val arr = r.optJSONArray("members")
+            val names = ArrayList<String>()
+            if (arr != null) for (i in 0 until arr.length()) {
+                val uid = arr.optJSONObject(i)?.obj("member_id")?.optLong("user_id", 0L) ?: continue
+                names.add(store.userName(uid).ifEmpty { uid.toString() })
+            }
+            names.joinToString("\n")
+        }
+    }
+
+    fun sendAt(chatId: Long, text: String, whenSec: Long) {
+        val t = text.trim()
+        if (t.isEmpty()) return
+        run(
+            req(
+                "sendMessage", "chat_id" to chatId,
+                "options" to req("messageSendOptions", "scheduling_state" to req("messageSchedulingStateSendAtDate", "send_date" to whenSec)),
+                "input_message_content" to req("inputMessageText", "text" to input(t)),
+            ),
+        )
+    }
+
+    fun remindMe(text: String, whenSec: Long) {
+        client.send(req("getMe")) { me -> main.post { val id = me.optLong("id", 0L); if (id != 0L) sendAt(id, text, whenSec) } }
+    }
+
+    fun setName(first: String, last: String) = run(req("setName", "first_name" to first.trim(), "last_name" to last.trim()))
+    fun setBio(bio: String) = run(req("setBio", "bio" to bio.trim()))
+    fun setUsername(u: String) = run(req("setUsername", "username" to u.trim().trimStart('@')))
+    fun addContact(phone: String, first: String, last: String) = run(
+        req("addContact", "contact" to req("contact", "phone_number" to phone.trim(), "first_name" to first.trim(), "last_name" to last.trim(), "user_id" to 0), "share_phone_number" to false),
+    )
+    /** Fetches the next unseen story of [chatId], downloads it and marks it seen. */
+    fun openStory(chatId: Long, done: (StoryData?) -> Unit) {
+        val sc = store.stories.firstOrNull { it.chatId == chatId } ?: return
+        val id = sc.nextId() ?: return
+        val title = store.chats[chatId]?.title ?: ""
+        Thread {
+            var data: StoryData? = null
+            try {
+                val story = client.call(req("getStory", "story_poster_chat_id" to chatId, "story_id" to id, "only_local" to false))
+                val content = story?.obj("content")
+                var video = false
+                var fileId = 0L
+                when (content?.kind()) {
+                    "storyContentVideo" -> { video = true; fileId = content.obj("video").obj("video").optLong("id", 0L) }
+                    "storyContentPhoto" -> {
+                        val sizes = content.obj("photo").optJSONArray("sizes")
+                        var bw = -1
+                        if (sizes != null) for (i in 0 until sizes.length()) {
+                            val s = sizes.optJSONObject(i) ?: continue
+                            val w = s.optInt("width", 0)
+                            if (w <= 1280 && w > bw) { bw = w; fileId = s.obj("photo").optLong("id", 0L) }
+                        }
+                    }
+                }
+                if (fileId != 0L) {
+                    val f = client.call(req("downloadFile", "file_id" to fileId, "priority" to 16, "offset" to 0, "limit" to 0, "synchronous" to true), 120000)
+                    val path = f?.obj("local")?.optString("path", "") ?: ""
+                    client.call(req("openStory", "story_poster_chat_id" to chatId, "story_id" to id))
+                    data = StoryData(title, sc.ids.indexOf(id), sc.ids.size, story?.obj("caption")?.optString("text", "") ?: "", video, path)
+                }
+            } catch (_: Exception) {}
+            main.post { done(data) }
+        }.start()
+    }
+
+    fun markAllRead() = run(req("readChatList", "chat_list" to req("chatListMain")))
+    fun setPassword(old: String, new: String) = run(
+        req("setPassword", "old_password" to old, "new_password" to new, "new_hint" to "", "set_recovery_email_address" to false),
+    )
+    fun leaveChat(chatId: Long) = run(req("leaveChat", "chat_id" to chatId))
+    fun setAutoDelete(chatId: Long, secs: Int) = run(req("setChatMessageAutoDeleteTime", "chat_id" to chatId, "message_auto_delete_time" to secs))
+
+    fun createGroup(title: String, userId: Long, done: (Long) -> Unit) {
+        client.send(req("createNewBasicGroupChat", "title" to title.trim(), "user_ids" to org.json.JSONArray().put(userId))) { r ->
+            main.post { val id = if (r.has("chat_id")) r.optLong("chat_id", 0L) else r.optLong("id", 0L); if (id != 0L) done(id) }
+        }
+    }
+
+    fun searchPublic(query: String, done: (List<Pair<Long, String>>) -> Unit) {
+        client.send(req("searchPublicChats", "query" to query.trim())) { r ->
+            main.post {
+                val ids = r.optJSONArray("chat_ids")
+                val out = ArrayList<Pair<Long, String>>()
+                if (ids != null) for (i in 0 until ids.length()) store.chats[ids.optLong(i)]?.let { out.add(it.id to it.title) }
+                done(out)
+            }
+        }
+    }
+
+    /** Accepts socks5://user:pass@host:port, mtproto://host:port/secret or host:port. */
+    fun setProxy(text: String): Boolean {
+        val t = text.trim()
+        val scheme = if ("://" in t) t.substringBefore("://").lowercase() else "socks5"
+        val rest = if ("://" in t) t.substringAfter("://") else t
+        fun hp(s: String): Pair<String, Int>? {
+            val h = s.substringBeforeLast(':', "")
+            val p = s.substringAfterLast(':', "").toIntOrNull() ?: return null
+            return if (h.isEmpty() || p !in 1..65535) null else h to p
+        }
+        val type: JSONObject
+        val server: Pair<String, Int>
+        when (scheme) {
+            "socks5", "socks" -> {
+                val auth = if ('@' in rest) rest.substringBeforeLast('@') else ""
+                server = hp(rest.substringAfterLast('@')) ?: return false
+                type = req("proxyTypeSocks5", "username" to auth.substringBefore(':'), "password" to auth.substringAfter(':', ""))
+            }
+            "mtproto", "mtproxy" -> {
+                val secret = rest.substringAfter('/', "")
+                if (secret.isEmpty()) return false
+                server = hp(rest.substringBefore('/')) ?: return false
+                type = req("proxyTypeMtproto", "secret" to secret)
+            }
+            else -> return false
+        }
+        run(req("addProxy", "server" to server.first, "port" to server.second, "enable" to true, "type" to type))
+        return true
+    }
+
+    fun disableProxy() = run(req("disableProxy"))
+
+    /** Writes the chat as HTML or JSON lines page by page; [done] gets a short result text. */
+    fun exportChat(chatId: Long, file: java.io.File, html: Boolean, done: (String) -> Unit) {
+        Thread {
+            var total = 0
+            val msg = try {
+                file.bufferedWriter().use { w ->
+                    val title = store.chats[chatId]?.title ?: ""
+                    if (html) w.write("<!doctype html><meta charset=utf-8><title>${esc(title)}</title><body style=\"font:15px sans-serif;max-width:720px;margin:2em auto\"><h1>${esc(title)}</h1>\n")
+                    var from = 0L
+                    while (total < 200_000) {
+                        val r = client.call(req("getChatHistory", "chat_id" to chatId, "from_message_id" to from, "offset" to 0, "limit" to 100, "only_local" to false)) ?: break
+                        val arr = r.optJSONArray("messages") ?: break
+                        if (arr.length() == 0) break
+                        for (i in 0 until arr.length()) {
+                            val m = parseMessage(arr.optJSONObject(i) ?: continue)
+                            from = m.id
+                            val who = if (m.outgoing) "me" else store.userName(m.sender).ifEmpty { title }
+                            if (html) w.write("<p><small>${esc(who)} · ${java.util.Date(m.date * 1000)}</small><br>${esc(m.text).replace("\n", "<br>")}</p>\n")
+                            else w.write(JSONObject().put("id", m.id).put("date", m.date).put("from", who).put("text", m.text).toString() + "\n")
+                            total++
+                        }
+                    }
+                    if (html) w.write("</body>")
+                }
+                "$total -> ${file.absolutePath}"
+            } catch (e: Exception) {
+                "Export failed: ${e.message}"
+            }
+            main.post { done(msg) }
+        }.start()
+    }
+
+    private fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+    fun sendSilent(chatId: Long, text: String, replyTo: Long) {
+        val t = text.trim()
+        if (t.isEmpty()) return
+        val r = req(
+            "sendMessage", "chat_id" to chatId,
+            "options" to req("messageSendOptions", "disable_notification" to true),
+            "input_message_content" to req("inputMessageText", "text" to input(t)),
+        )
+        if (replyTo != 0L) r.put("reply_to", req("inputMessageReplyToMessage", "message_id" to replyTo))
+        run(r)
+    }
+
+    fun forwardCopy(toChat: Long, fromChat: Long, id: Long) = run(
+        req("forwardMessages", "chat_id" to toChat, "from_chat_id" to fromChat,
+            "message_ids" to org.json.JSONArray().put(id), "send_copy" to true, "remove_caption" to false),
+    )
+
+    fun loadFolder(id: Long) = run(req("loadChats", "chat_list" to req("chatListFolder", "chat_folder_id" to id), "limit" to 100))
+
+    fun openSaved(done: (Long) -> Unit) {
+        client.send(req("getMe")) { me ->
+            main.post { val id = me.optLong("id", 0L); if (id != 0L) startChat(id, done) }
+        }
+    }
+
+    /** Votes in a poll; an empty list retracts the vote. */
+    fun votePoll(chatId: Long, messageId: Long, options: List<Int>) = run(
+        req(
+            "setPollAnswer", "chat_id" to chatId, "message_id" to messageId,
+            "option_ids" to org.json.JSONArray().also { a -> options.forEach { a.put(it) } },
+        ),
+    )
+
+    class SessionInfo(val id: Long, val device: String, val app: String, val current: Boolean, val lastActive: Long)
+
+    fun loadSessions(done: (List<SessionInfo>) -> Unit) {
+        client.send(req("getActiveSessions")) { r ->
+            main.post {
+                val arr = r.optJSONArray("sessions")
+                val out = ArrayList<SessionInfo>()
+                if (arr != null) for (i in 0 until arr.length()) {
+                    val s = arr.optJSONObject(i) ?: continue
+                    out.add(
+                        SessionInfo(
+                            s.optLong("id", 0L), s.str("device_model"),
+                            "${s.str("application_name")} ${s.str("application_version")}".trim(),
+                            s.optBoolean("is_current", false), s.optLong("last_active_date", 0L),
+                        ),
+                    )
+                }
+                out.sortWith(compareByDescending<SessionInfo> { it.current }.thenByDescending { it.lastActive })
+                done(out)
+            }
+        }
+    }
+
+    fun endSession(id: Long, then: () -> Unit) = run(req("terminateSession", "session_id" to id), then)
+    fun endOtherSessions(then: () -> Unit) = run(req("terminateAllOtherSessions"), then)
+
+    /** (files size, database size) in bytes. */
+    fun loadStorage(done: (Long, Long) -> Unit) {
+        client.send(req("getStorageStatisticsFast")) { r ->
+            main.post { done(r.optLong("files_size", 0L), r.optLong("database_size", 0L)) }
+        }
+    }
+
+    fun clearCache(then: () -> Unit) = run(
+        req(
+            "optimizeStorage", "size" to 0, "ttl" to 0, "count" to 0, "immunity_delay" to 0,
+            "file_types" to org.json.JSONArray(), "chat_ids" to org.json.JSONArray(),
+            "exclude_chat_ids" to org.json.JSONArray(), "return_deleted_file_statistics" to false, "chat_limit" to 0,
+        ),
+        then,
+    )
+
+    companion object {
+        /** Last seen, profile photo, calls, forwarded-message link. */
+        val PRIVACY = listOf(
+            "userPrivacySettingShowStatus", "userPrivacySettingShowProfilePhoto",
+            "userPrivacySettingAllowCalls", "userPrivacySettingShowLinkInForwardedMessages",
+        )
+    }
+
+    /** 0 everybody, 1 contacts, 2 nobody. */
+    fun loadPrivacy(which: Int, done: (Int) -> Unit) {
+        client.send(req("getUserPrivacySettingRules", "setting" to req(PRIVACY[which]))) { r ->
+            main.post {
+                val rules = r.optJSONArray("rules")
+                var level = 2
+                if (rules != null) for (i in 0 until rules.length()) {
+                    val k = rules.optJSONObject(i)?.kind() ?: continue
+                    if (k == "userPrivacySettingRuleAllowAll") { level = 0; break }
+                    if (k == "userPrivacySettingRuleAllowContacts") { level = 1; break }
+                    if (k == "userPrivacySettingRuleRestrictAll") { level = 2; break }
+                }
+                done(level)
+            }
+        }
+    }
+
+    fun setPrivacy(which: Int, level: Int) {
+        val rule = listOf("userPrivacySettingRuleAllowAll", "userPrivacySettingRuleAllowContacts", "userPrivacySettingRuleRestrictAll")[level]
+        run(
+            req(
+                "setUserPrivacySettingRules", "setting" to req(PRIVACY[which]),
+                "rules" to req("userPrivacySettingRules", "rules" to org.json.JSONArray().put(req(rule))),
+            ),
+        )
+    }
+
+    fun loadBlocked(done: (List<Pair<Long, String>>) -> Unit) {
+        client.send(req("getBlockedMessageSenders", "block_list" to req("blockListMain"), "offset" to 0, "limit" to 100)) { r ->
+            main.post {
+                val arr = r.optJSONArray("senders")
+                val ids = ArrayList<Long>()
+                if (arr != null) for (i in 0 until arr.length()) {
+                    val s = arr.optJSONObject(i) ?: continue
+                    if (s.kind() == "messageSenderUser") ids.add(s.optLong("user_id", 0L))
+                }
+                if (ids.isEmpty()) { done(emptyList()); return@post }
+                val out = ArrayList<Pair<Long, String>>()
+                var left = ids.size
+                for (uid in ids) client.send(req("getUser", "user_id" to uid)) { u ->
+                    main.post {
+                        out.add(uid to "${u.str("first_name")} ${u.str("last_name")}".trim())
+                        if (--left == 0) done(out)
+                    }
+                }
+            }
+        }
+    }
+
+    fun unblock(userId: Long, then: () -> Unit) = run(
+        req("setMessageSenderBlockList", "sender_id" to req("messageSenderUser", "user_id" to userId)),
+        then,
+    )
+
     fun sendPhoto(chatId: Long, path: String) = sendContent(
         chatId,
         req("inputMessagePhoto", "photo" to req("inputFileLocal", "path" to path), "caption" to input("")),
@@ -271,6 +772,9 @@ class Session(private val ctx: Context, var listener: SessionListener) {
             }
         }
     }
+
+    /** Downloads without opening (voice notes, viewer). */
+    fun fetch(fileId: Int) = download(fileId, 16)
 
     fun openMedia(fileId: Int) {
         val ready = store.requestOpen(fileId)

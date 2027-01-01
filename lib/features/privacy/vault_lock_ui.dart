@@ -119,11 +119,7 @@ class _VaultUnlockPageState extends State<VaultUnlockPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Icons.lock_outline,
-                size: 40,
-                color: theme.colorScheme.primary,
-              ),
+              Icon(Icons.lock_outline, size: 40, color: theme.colorScheme.primary),
               const SizedBox(height: Gaps.sm),
               Text(
                 pattern ? l.vaultDrawPattern : l.vaultEnterPasscode,
@@ -259,10 +255,7 @@ class _VaultNewSecretDialogState extends State<VaultNewSecretDialog> {
         ),
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l.cancel),
-        ),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
       ],
     );
   }

@@ -16,7 +16,6 @@ class IndexHarness {
 
   int _n = 0;
   int _t = 0;
-
   /// Deterministic ids/clock, shared by every repository built on this harness.
   String nextId() => 'id${++_n}';
   DateTime nextTime() => DateTime.utc(2026).add(Duration(seconds: ++_t));

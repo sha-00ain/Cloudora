@@ -17,10 +17,7 @@ String partName(String name, int index) =>
 /// Splits [path] into parts of at most [partBytes] inside a fresh temporary
 /// directory and returns the part paths in order. Files that fit in one part
 /// are returned unchanged. The file is streamed, never loaded into memory.
-Future<List<String>> splitFile(
-  String path, {
-  int partBytes = maxPartBytes,
-}) async {
+Future<List<String>> splitFile(String path, {int partBytes = maxPartBytes}) async {
   final file = File(path);
   final size = await file.length();
   if (size <= partBytes) return [path];

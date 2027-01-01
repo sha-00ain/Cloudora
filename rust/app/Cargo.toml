@@ -1,6 +1,6 @@
 [package]
 name = "cloudora"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Cloudora desktop client (Rust, Slint software renderer)."
@@ -20,6 +20,25 @@ slint = { version = "1.9", default-features = false, features = [
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif"] }
 # Native file dialog (Win32 on Windows); no async runtime pulled in.
 rfd = { version = "0.15", default-features = false }
+
+# Windows Media Foundation (system decoder) for MP4/WebM animations; opt-in: --features mf
+windows = { version = "0.58", optional = true, default-features = false, features = [
+  "Win32_Foundation",
+  "Win32_Media_MediaFoundation",
+  "Win32_System_Com",
+] }
+
+# Win32 bindings for the tray icon only (headers, no runtime code).
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+  "Win32_Foundation",
+  "Win32_System_LibraryLoader",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[features]
+mf = ["dep:windows"]
 
 [build-dependencies]
 slint-build = "1.9"

@@ -57,6 +57,14 @@ class TdClient(private val onUpdate: (JSONObject) -> Unit) {
         TdNative.send(clientId, request.toString().toByteArray(Charsets.UTF_8))
     }
 
+    /** Blocking request; call only from a background thread. */
+    fun call(request: JSONObject, timeoutMs: Long = 20000): JSONObject? {
+        val latch = java.util.concurrent.CountDownLatch(1)
+        var out: JSONObject? = null
+        send(request) { out = it; latch.countDown() }
+        return if (latch.await(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)) out else null
+    }
+
     fun stop() {
         running = false
     }

@@ -1,0 +1,4 @@
+# Cloudora add-ons, fetched by "More settings -> Add-ons".
+# Format: id|name|file inside the zip|https URL of the zip|sha256 of the zip|size in KB
+# Build the voice add-on with the "Build add-ons" workflow, upload the zip to a GitHub release,
+# then add its line here (the workflow prints the exact line).

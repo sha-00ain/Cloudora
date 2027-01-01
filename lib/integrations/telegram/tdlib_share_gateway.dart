@@ -58,10 +58,7 @@ class TdlibShareGateway implements ShareGateway {
       if (id == storage) continue;
       final Map<String, dynamic> chat;
       try {
-        chat = await _request(<String, dynamic>{
-          '@type': 'getChat',
-          'chat_id': id,
-        });
+        chat = await _request(<String, dynamic>{'@type': 'getChat', 'chat_id': id});
       } on TdError {
         continue;
       }
@@ -74,21 +71,15 @@ class TdlibShareGateway implements ShareGateway {
             ShareTarget(
               chatId: id,
               title: title,
-              kind: type['user_id'] == me
-                  ? ShareKind.savedMessages
-                  : ShareKind.person,
+              kind: type['user_id'] == me ? ShareKind.savedMessages : ShareKind.person,
             ),
           );
         case 'chatTypeBasicGroup':
-          result.add(
-            ShareTarget(chatId: id, title: title, kind: ShareKind.group),
-          );
+          result.add(ShareTarget(chatId: id, title: title, kind: ShareKind.group));
         case 'chatTypeSupergroup':
           // Broadcast channels are not shared to: only admins could post.
           if (type['is_channel'] != true) {
-            result.add(
-              ShareTarget(chatId: id, title: title, kind: ShareKind.group),
-            );
+            result.add(ShareTarget(chatId: id, title: title, kind: ShareKind.group));
           }
       }
     }

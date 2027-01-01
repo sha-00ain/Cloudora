@@ -40,7 +40,7 @@ impl Config {
             ("use_file_database", false.into()),
             ("use_chat_info_database", true.into()),
             ("use_message_database", false.into()),
-            ("use_secret_chats", false.into()),
+            ("use_secret_chats", true.into()),
             ("api_id", self.api_id.into()),
             ("api_hash", self.api_hash.as_str().into()),
             ("system_language_code", self.language.as_str().into()),
@@ -115,6 +115,22 @@ fn fill_random(buf: &mut [u8]) -> io::Result<()> {
 }
 
 const B64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+/// `n` random bytes as lowercase hex (salts).
+pub fn random_hex(n: usize) -> String {
+    let mut buf = vec![0u8; n];
+    if fill_random(&mut buf).is_err() {
+        // Extremely unlikely; fall back to the clock so a salt is never empty.
+        let t = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(1);
+        for (i, b) in buf.iter_mut().enumerate() {
+            *b = (t >> ((i % 16) * 8)) as u8;
+        }
+    }
+    buf.iter().map(|b| format!("{b:02x}")).collect()
+}
 
 pub fn base64_encode(data: &[u8]) -> String {
     let mut out = String::with_capacity(data.len().div_ceil(3) * 4);

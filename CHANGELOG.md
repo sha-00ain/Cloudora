@@ -1,6 +1,64 @@
 # Changelog
 
-### Phase 35z13 - Android client in Kotlin (start) and Rust fixes
+### 35z21 — tray, voice, accounts, stories, add-ons
+
+- Windows tray icon (Win32 via `windows-sys` bindings, no runtime crate); closing the window hides to tray when "background" is on. Menu: Open / Quit.
+- Accounts (both clients): add/switch/remove from More settings. One TDLib instance at a time; switching restarts into the chosen account folder, so unused accounts cost no RAM.
+- Stories (both): chips above the chat list; tap shows the next unseen story (photo in the viewer, video in the system player) and marks it seen.
+- Voice messages on Windows: recording with the system MCI recorder; encoding to OGG/Opus by the small optional "voice" add-on (`opusenc.exe`).
+- Add-on manager (Windows): More settings -> Add-ons downloads, SHA-256-verifies and unpacks add-ons listed in `modules/modules.txt`. Build the voice add-on with the "Build add-ons" workflow, upload the zip to a release, add the printed line to `modules/modules.txt`.
+- Fix: secret chats were disabled in TDLib parameters (`use_secret_chats`); now on in both clients.
+- Calls are NOT built: they need a native WebRTC/tgcalls engine that cannot be produced or tested here. The add-on manager is the place it would plug in.
+- Core tests 93.
+
+### 35z20 — secret chats, Windows multi-select
+
+- Secret chats (both clients): new secret chat from your contacts; TDLib does the end-to-end encryption, chats are marked 🔒.
+- Windows: multi-select through the right-click menu (Select, then delete or forward the selected messages).
+- Decided not to build (against the small/light/low-RAM goal or no OS decoder): multi-account (a second TDLib instance doubles RAM), calls (needs a native WebRTC engine), Lottie stickers, stories, forum topics and comments, widgets, tray, Windows voice recording (Telegram needs OGG/Opus, which Windows cannot record without a codec library).
+
+### 35z19 — animations with system decoders, admin, albums, custom accent
+
+- Animated stickers / GIFs. Windows: GIF and animated WebP via the `image` crate (two newest animated messages play, others show a still frame, frames scaled to 240 px); MP4/WebM via Windows Media Foundation (`--features mf`, workflow input `media_foundation`, default on). Android: `ImageDecoder`/`AnimatedImageDrawable` (Android 9+), MP4/WebM thumbnail + tap for a looping `VideoView`. TGS (Lottie) stickers have no system decoder and stay an emoji.
+- Albums (multi-photo send, both clients), set profile photo (both), remove member (admin, both), own accent colour (both), Android multi-select (forward / delete many).
+- Core tests 89.
+
+### 35z18 — remaining feasible items
+
+- Mark all chats read, two-step password set/change/remove, location messages shown with an OpenStreetMap link (both clients), Android jump-to-reply (tap the quote), Android APK size budget (warning only).
+- Not built (need native engines or are out of scope): animated stickers/GIF, calls, tray, multi-account, secret chats, stories, admin tools, topics, comments, albums, Windows voice record, custom theme editor, language packs, widgets.
+
+### 35z17 — all six batches (Windows + Android)
+
+- Batch 1: pinned-message banner (both), copy/open links. Batch 2: link-preview line, translate, remind-me, emoji picker, quick replies, rich text (Android Spannable). Batch 3: members, invite link, leave, create group, edit name/bio/username, add contact, search public chats. Batch 4: proxy, auto-delete timer, chat export (HTML/JSON), PIN app lock. Batch 5: keep-deleted (this session only), mute words, message info. Batch 6: update check, autostart (Windows), crash log, Android share-to-Cloudora, exe size gate in CI.
+- Core tests 88, clippy clean. UI/Kotlin not compiled here; run the workflows and paste errors.
+
+### 35z16 — batch 1 (chat quality of life) + full backlog
+
+- `docs/CLIENT_BACKLOG.md`: every remaining phase and every alternative-client/fork feature grouped into batches 1-6, plus what will not be built.
+- Chat folders (tabs), Saved messages, send without sound (Windows bell toggle, Android long-press send), forward without author, copy text and tappable links (Android), text size and compact chat list (Windows).
+- Core tests 71, clippy clean. UI/Kotlin changes not compiled here; run the workflows and paste errors.
+
+## 35z15 — phases 3, 4, 6, 7, 9 (Windows + Android lite clients), version 0.2.0
+
+- Media: photo viewer with zoom/pan (wheel + buttons on Windows, pinch on Android); static WebP stickers are drawn (animated ones show their emoji); Android plays voice notes in-app and records them (OGG/Opus, Android 10+, hold the mic). Windows opens voice notes in the system player.
+- Connection and background: "Connecting… / Updating… / Waiting for network…" banner, unread count in the Windows title, optional Android foreground service ("Keep running in background") with its own message-notification listener.
+- Polls: view results, vote, retract (single and multiple choice, live updates). Channel posts show view counts.
+- Privacy and security: last seen / photo / calls / forwarded-link audience, active sessions (end one / all others), blocked users (unblock), storage use and "clear downloaded files".
+- Local option "Mark messages as read when opened" (off = read quietly; Windows chat menu has "Mark as read").
+- Release: Inno Setup installer + idle-memory measurement in the Rust workflow; Android release signing from repository secrets (ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD), debug key when absent.
+- Core tests: 69 pass, clippy clean. Slint/Kotlin/Inno/Gradle changes are NOT compiled here; run the workflows and paste errors.
+- Not done: calls (needs the native tgcalls engine), Windows tray icon (unverifiable Win32 FFI), Windows voice recording, animated stickers/GIF playback, stories, multi-account, Drive/backup (paused).
+
+## 35z14 — Rust/Kotlin phases 1–2 (message actions, chat management)
+
+- Core (tested): reply, edit, delete (me/everyone), forward, reactions, pin, mute, archive, mark unread, older history, contacts/new chat, own profile.
+- Windows (Slint): right-click message/chat menus, reply/edit banner, per-chat drafts, forward picker, archived view, new-chat list, profile in settings, older-history on scroll-to-top.
+- Android (Kotlin): same actions via long-press menus, archive/new chat in the top menu, older history, drafts. Own-profile view not ported yet.
+- `scripts/gen/android_from_rust.py` regenerates Android strings and themes from the Rust core.
+- Not compiled here (Slint/Kotlin need CI); run the Rust client and Android (Kotlin) workflows and paste errors.
+
+## Phase 35z13 - Android client in Kotlin (start) and Rust fixes
 
 - New **`kotlin-android/`**: a native Kotlin Android Cloudora (Views + RecyclerView, JNI to TDLib, no Compose). Same features, themes and strings as the Windows client. Manual workflow **Android (Kotlin)**. See `docs/ANDROID_KOTLIN.md`.
 - Rust client: fixed the first CI build errors (`row` is a reserved Slint property, deprecated `viewport-*`, unused import on Windows). Images are now decoded by our own code (jpeg/png/webp/gif only) and shrunk to 640 px (photos) / 128 px (avatars), which also keeps AVIF/EXR/TIFF out of the binary.

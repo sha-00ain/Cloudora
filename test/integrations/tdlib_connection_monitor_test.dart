@@ -24,43 +24,33 @@ void main() {
       'connectionStateConnectingToProxy',
       'connectionStateUpdating',
     ]) {
-      expect(
-        connectionStatusOf(_update(s)),
-        ConnectionStatus.connecting,
-        reason: s,
-      );
+      expect(connectionStatusOf(_update(s)), ConnectionStatus.connecting, reason: s);
     }
     expect(connectionStatusOf(_update('connectionStateNew')), isNull);
-    expect(
-      connectionStatusOf(<String, dynamic>{'@type': 'updateOption'}),
-      isNull,
-    );
+    expect(connectionStatusOf(<String, dynamic>{'@type': 'updateOption'}), isNull);
     expect(
       connectionStatusOf(<String, dynamic>{'@type': 'updateConnectionState'}),
       isNull,
     );
   });
 
-  test(
-    'monitor starts unknown, reports changes once, ignores other updates',
-    () async {
-      final updates = StreamController<Map<String, dynamic>>.broadcast();
-      final monitor = TdlibConnectionMonitor(updates.stream);
-      final seen = <ConnectionStatus>[];
-      monitor.changes.listen(seen.add);
-      expect(monitor.current, ConnectionStatus.unknown);
+  test('monitor starts unknown, reports changes once, ignores other updates', () async {
+    final updates = StreamController<Map<String, dynamic>>.broadcast();
+    final monitor = TdlibConnectionMonitor(updates.stream);
+    final seen = <ConnectionStatus>[];
+    monitor.changes.listen(seen.add);
+    expect(monitor.current, ConnectionStatus.unknown);
 
-      updates
-        ..add(<String, dynamic>{'@type': 'updateOption'})
-        ..add(_update('connectionStateWaitingForNetwork'))
-        ..add(_update('connectionStateWaitingForNetwork'))
-        ..add(_update('connectionStateReady'));
-      await Future<void>.delayed(Duration.zero);
+    updates
+      ..add(<String, dynamic>{'@type': 'updateOption'})
+      ..add(_update('connectionStateWaitingForNetwork'))
+      ..add(_update('connectionStateWaitingForNetwork'))
+      ..add(_update('connectionStateReady'));
+    await Future<void>.delayed(Duration.zero);
 
-      expect(seen, [ConnectionStatus.offline, ConnectionStatus.online]);
-      expect(monitor.current, ConnectionStatus.online);
-      await monitor.dispose();
-      await updates.close();
-    },
-  );
+    expect(seen, [ConnectionStatus.offline, ConnectionStatus.online]);
+    expect(monitor.current, ConnectionStatus.online);
+    await monitor.dispose();
+    await updates.close();
+  });
 }

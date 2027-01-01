@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart'
-    show AppLifecycleState, Widget, WidgetsBinding;
+import 'package:flutter/widgets.dart' show AppLifecycleState, Widget, WidgetsBinding;
 
 import '../../data/io/call_engine.dart';
 import '../../data/io/camera_feeder.dart';
@@ -13,13 +12,7 @@ import '../../domain/calls/call_models.dart';
 import 'group_call_controller.dart';
 import 'self_view.dart';
 
-enum CallNotice {
-  microphoneDenied,
-  startFailed,
-  noCommonVersion,
-  engineFailed,
-  cameraDenied,
-}
+enum CallNotice { microphoneDenied, startFailed, noCommonVersion, engineFailed, cameraDenied }
 
 /// One call at a time: glues Telegram's signalling ([CallGateway]) to the
 /// audio engine ([CallEngine]) and to the phone ([CallPlatform]).
@@ -82,9 +75,7 @@ class CallController extends ChangeNotifier {
   StreamSubscription<int>? _remoteSub;
 
   /// The newest picture from the other side (video calls).
-  final ValueNotifier<RemoteFrame?> remoteFrame = ValueNotifier<RemoteFrame?>(
-    null,
-  );
+  final ValueNotifier<RemoteFrame?> remoteFrame = ValueNotifier<RemoteFrame?>(null);
 
   bool get cameraOn => _cameraOn;
   bool get remoteVideoOn => _remoteVideo == 2;
@@ -94,9 +85,7 @@ class CallController extends ChangeNotifier {
     if (!_cameraOn || camera == null) return null;
     if (!camera.native) return camera.preview();
     final session = _session;
-    return session is VideoCallSession
-        ? NativeSelfView(fetch: session.previewFrame)
-        : null;
+    return session is VideoCallSession ? NativeSelfView(fetch: session.previewFrame) : null;
   }
 
   bool get supported => _engine.available;
@@ -176,9 +165,7 @@ class CallController extends ChangeNotifier {
     } on Object {
       // Telegram will still tell us the final state; end locally anyway.
     }
-    _finish(
-      call.phase == CallPhase.ringingIn ? CallEnd.declined : CallEnd.hungUp,
-    );
+    _finish(call.phase == CallPhase.ringingIn ? CallEnd.declined : CallEnd.hungUp);
   }
 
   Future<void> _setCamera(bool on) async {
@@ -187,9 +174,7 @@ class CallController extends ChangeNotifier {
     if (camera == null || session is! VideoCallSession) return;
     final video = session;
     if (on) {
-      final ok = camera.native
-          ? video.grabCamera()
-          : await camera.start(video.pushFrame);
+      final ok = camera.native ? video.grabCamera() : await camera.start(video.pushFrame);
       if (!ok) {
         _notice = CallNotice.cameraDenied;
         _cameraOn = false;

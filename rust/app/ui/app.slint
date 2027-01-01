@@ -1,22 +1,166 @@
 import { ListView } from "std-widgets.slint";
 import { Theme, T } from "theme.slint";
-import { ChatRow, MsgRow, ThemeRow, IconBtn, PathIcon, MenuIcon, Field, Btn, Toggle, Avatar, ChatItem, Bubble, ThemeChip } from "widgets.slint";
+import { ChatRow, MsgRow, ThemeRow, PollOptRow, FolderRow, SheetItem, SheetRow, IconBtn, PathIcon, MenuIcon, Field, Btn, Toggle, Avatar, ChatItem, Bubble, ThemeChip } from "widgets.slint";
 
-export { Theme, T, ChatRow, MsgRow, ThemeRow }
+export { Theme, T, ChatRow, MsgRow, ThemeRow, PollOptRow, FolderRow, SheetItem }
 
 component MessageList inherits Rectangle {
     in property <[MsgRow]> messages;
     in property <bool> group-chat;
     in property <int> scroll-tick;
     callback open-media(string);
+    callback menu(string);
+    callback view-photo(string);
+    callback vote(string, int);
+    callback reached-top();
     changed scroll-tick => {
         list.content-y = min(0px, list.visible-height - list.content-height);
     }
     list := ListView {
+        changed content-y => {
+            if (self.content-y >= -2px && self.content-height > self.visible-height) {
+                root.reached-top();
+            }
+        }
         for m in root.messages: Bubble {
             data: m;
             show-sender: root.group-chat;
             open-media(id) => { root.open-media(id); }
+            view-photo(id) => { root.view-photo(id); }
+            vote(id, i) => { root.vote(id, i); }
+            menu(id) => { root.menu(id); }
+        }
+    }
+}
+
+// Reply / edit banner, text field and send button. The text is pushed in from
+// outside (`prefill`) because elements inside `if` cannot be reached directly.
+component Composer inherits Rectangle {
+    in property <string> banner;
+    in property <string> prefill;
+    in property <int> prefill-tick;
+    in property <bool> enter-to-send;
+    in-out property <bool> silent: false;
+    in property <bool> recording: false;
+    callback mic();
+    callback send(string);
+    callback edited(string);
+    callback attach();
+    callback cancel-banner();
+    callback emoji();
+    callback quick();
+    changed prefill-tick => {
+        field.text = root.prefill;
+        field.focus-field();
+    }
+    background: Theme.header-bg;
+    VerticalLayout {
+        if root.banner != "": Rectangle {
+            height: 40px;
+            HorizontalLayout {
+                padding-left: 14px;
+                padding-right: 8px;
+                spacing: 8px;
+                Rectangle {
+                    width: 3px;
+                    border-radius: 1.5px;
+                    background: Theme.accent;
+                }
+                Text {
+                    text: root.banner;
+                    font-size: 13px * Theme.font-scale;
+                    overflow: elide;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                    color: Theme.subtle;
+                }
+                IconBtn {
+                    size: 32px;
+                    clicked => { root.cancel-banner(); }
+                    PathIcon {
+                        x: 4px;
+                        y: 4px;
+                        commands: "M6 6 L18 18 M18 6 L6 18";
+                    }
+                }
+            }
+        }
+        HorizontalLayout {
+            padding: 10px;
+            spacing: 8px;
+            height: 60px;
+            IconBtn {
+                size: 40px;
+                clicked => { root.attach(); }
+                PathIcon {
+                    x: 8px;
+                    y: 8px;
+                    commands: "M20 11 L12 19 C9.5 21.5 5.5 17.5 8 15 L15.5 7.5 C17 6 19 8 17.5 9.5 L10.5 16.5";
+                }
+            }
+            field := Field {
+                horizontal-stretch: 1;
+                pill: true;
+                placeholder: T.message;
+                edited(t) => { root.edited(t); }
+                accepted(t) => {
+                    if (root.enter-to-send) {
+                        root.send(t);
+                    }
+                }
+            }
+            Rectangle {
+                width: 32px;
+                Text {
+                    text: "😊";
+                    font-size: 18px;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+                TouchArea { clicked => { root.emoji(); } }
+            }
+            Rectangle {
+                width: 32px;
+                Text {
+                    text: "💬";
+                    font-size: 18px;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+                TouchArea { clicked => { root.quick(); } }
+            }
+            Rectangle {
+                width: 32px;
+                Text {
+                    text: root.recording ? "⏹" : "🎤";
+                    font-size: 18px;
+                    color: root.recording ? Theme.danger : Theme.text;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+                TouchArea { clicked => { root.mic(); } }
+            }
+            Rectangle {
+                width: 36px;
+                Text {
+                    text: root.silent ? "🔕" : "🔔";
+                    font-size: 18px;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+                TouchArea { clicked => { root.silent = !root.silent; } }
+            }
+            IconBtn {
+                size: 40px;
+                background: Theme.accent;
+                clicked => { root.send(field.text); }
+                PathIcon {
+                    x: 8px;
+                    y: 8px;
+                    tint: Theme.accent-text;
+                    commands: "M3 11 L21 3 L13 21 L11 13 Z";
+                }
+            }
         }
     }
 }
@@ -45,14 +189,14 @@ component AuthCard inherits Rectangle {
         }
         Text {
             text: root.heading;
-            font-size: 26px;
+            font-size: 26px * Theme.font-scale;
             font-weight: 700;
             horizontal-alignment: center;
             color: Theme.text;
         }
         Text {
             text: root.sub;
-            font-size: 14px;
+            font-size: 14px * Theme.font-scale;
             wrap: word-wrap;
             horizontal-alignment: center;
             color: Theme.subtle;
@@ -87,7 +231,7 @@ component AuthCard inherits Rectangle {
         }
         Text {
             text: root.notice;
-            font-size: 13px;
+            font-size: 13px * Theme.font-scale;
             wrap: word-wrap;
             horizontal-alignment: center;
             color: Theme.danger;
@@ -96,7 +240,8 @@ component AuthCard inherits Rectangle {
 }
 
 export component MainWindow inherits Window {
-    title: "Cloudora";
+    in property <string> window-title: "Cloudora";
+    title: root.window-title;
     min-width: 340px;
     min-height: 440px;
     preferred-width: 1000px;
@@ -123,6 +268,42 @@ export component MainWindow inherits Window {
     in-out property <bool> chat-open: false;
     in property <int> scroll-tick;
     in property <string> toast;
+    in property <string> banner;
+    in property <string> conn-text;
+    in property <string> pinned-text;
+    in-out property <bool> prompt-open: false;
+    in property <string> prompt-title;
+    in property <string> prompt-hint;
+    in property <bool> prompt-secret: false;
+    in property <[[string]]> emoji-rows;
+    in property <[string]> emoji-tabs;
+    in-out property <bool> emoji-open: false;
+    in-out property <bool> locked: false;
+    in property <string> lock-error;
+    in property <[FolderRow]> folders;
+    in property <[FolderRow]> stories;
+    in property <bool> recording: false;
+    callback open-story(string);
+    callback toggle-record();
+    in-out property <bool> silent: false;
+    in-out property <bool> compact-on: false;
+    in-out property <int> font-percent: 100;
+    in-out property <image> viewer-image;
+    in-out property <bool> viewer-open: false;
+    in-out property <float> viewer-scale: 1.0;
+    in-out property <length> viewer-x: 0px;
+    in-out property <length> viewer-y: 0px;
+    in-out property <bool> read-receipts-on: true;
+    in property <bool> folder-all: true;
+    in property <string> prefill;
+    in property <int> prefill-tick;
+    in property <string> sheet-title;
+    in property <[SheetItem]> sheet-items;
+    in-out property <bool> sheet-open: false;
+    in-out property <bool> archive-view: false;
+    in property <string> profile-name;
+    in property <string> profile-phone;
+    in property <string> profile-username;
     // Info panel
     in property <string> info-username;
     in property <string> info-phone;
@@ -155,6 +336,30 @@ export component MainWindow inherits Window {
     callback set-notifications(bool);
     callback set-enter-to-send(bool);
     callback dismiss-toast();
+    callback view-photo(string);
+    callback viewer-closed();
+    callback vote(string, int);
+    callback open-privacy();
+    callback open-more();
+    callback open-emoji();
+    callback open-quick();
+    callback emoji-picked(string);
+    callback emoji-tab(int);
+    callback prompt-accept(string);
+    callback unlock(string);
+    callback select-folder(string);
+    callback saved-messages();
+    callback set-font-percent(int);
+    callback set-compact(bool);
+    callback set-read-receipts(bool);
+    callback message-menu(string);
+    callback chat-menu(string);
+    callback sheet-pick(string);
+    callback draft-changed(string);
+    callback cancel-compose();
+    callback load-older();
+    callback new-chat();
+    callback toggle-archive();
 
     property <bool> wide: root.width >= 760px;
     property <length> list-width: 340px;
@@ -217,7 +422,7 @@ export component MainWindow inherits Window {
         padding: 24px;
         Text {
             text: T.qr-title;
-            font-size: 26px;
+            font-size: 26px * Theme.font-scale;
             font-weight: 700;
             horizontal-alignment: center;
             color: Theme.text;
@@ -241,7 +446,7 @@ export component MainWindow inherits Window {
         }
         Text {
             text: T.qr-sub;
-            font-size: 14px;
+            font-size: 14px * Theme.font-scale;
             wrap: word-wrap;
             horizontal-alignment: center;
             color: Theme.subtle;
@@ -256,7 +461,7 @@ export component MainWindow inherits Window {
         }
         Text {
             text: root.notice;
-            font-size: 13px;
+            font-size: 13px * Theme.font-scale;
             horizontal-alignment: center;
             color: Theme.danger;
         }
@@ -288,6 +493,79 @@ export component MainWindow inherits Window {
                         edited(t) => { root.search-chats(t); }
                     }
                 }
+                if root.conn-text != "": Rectangle {
+                    height: 26px;
+                    background: Theme.accent;
+                    Text {
+                        text: root.conn-text;
+                        font-size: 12px * Theme.font-scale;
+                        font-weight: 600;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        color: Theme.accent-text;
+                    }
+                }
+                if root.folders.length > 0 && !root.archive-view: Rectangle {
+                    height: 42px;
+                    Flickable {
+                        viewport-width: chips.preferred-width;
+                        chips := HorizontalLayout {
+                            padding: 6px;
+                            spacing: 6px;
+                            Rectangle {
+                                width: all-label.preferred-width + 24px;
+                                border-radius: 15px;
+                                background: root.folder-all ? Theme.accent : Theme.hover;
+                                all-label := Text {
+                                    text: T.all-chats;
+                                    font-size: 14px * Theme.font-scale;
+                                    color: root.folder-all ? Theme.accent-text : Theme.text;
+                                }
+                                TouchArea { clicked => { root.select-folder("0"); } }
+                            }
+                            for f in root.folders: Rectangle {
+                                width: label.preferred-width + 24px;
+                                border-radius: 15px;
+                                background: f.selected ? Theme.accent : Theme.hover;
+                                label := Text {
+                                    text: f.name;
+                                    font-size: 14px * Theme.font-scale;
+                                    color: f.selected ? Theme.accent-text : Theme.text;
+                                }
+                                TouchArea { clicked => { root.select-folder(f.id); } }
+                            }
+                        }
+                    }
+                }
+                if root.stories.length > 0 && !root.archive-view: Rectangle {
+                    height: 42px;
+                    Flickable {
+                        viewport-width: story-chips.preferred-width;
+                        story-chips := HorizontalLayout {
+                            padding: 6px;
+                            spacing: 6px;
+                            for s in root.stories: Rectangle {
+                                width: story-label.preferred-width + 24px;
+                                border-radius: 15px;
+                                border-width: 2px;
+                                border-color: s.selected ? Theme.accent : Theme.divider;
+                                story-label := Text {
+                                    text: s.name;
+                                    font-size: 13px * Theme.font-scale;
+                                    color: Theme.text;
+                                }
+                                TouchArea { clicked => { root.open-story(s.id); } }
+                            }
+                        }
+                    }
+                }
+                if root.archive-view: Text {
+                    text: T.archived-chats;
+                    font-size: 13px * Theme.font-scale;
+                    font-weight: 600;
+                    horizontal-alignment: center;
+                    color: Theme.accent;
+                }
                 Rectangle {
                     vertical-stretch: 1;
                     ListView {
@@ -295,6 +573,7 @@ export component MainWindow inherits Window {
                             data: r;
                             selected: root.wide && r.id == root.open-id;
                             clicked => { root.open-chat(r.id); }
+                            menu(id) => { root.chat-menu(id); }
                         }
                     }
                     if root.chats.length == 0: Text {
@@ -309,7 +588,7 @@ export component MainWindow inherits Window {
                 x: 8px;
                 y: 52px;
                 width: 220px;
-                height: 104px;
+                height: 236px;
                 Rectangle {
                     background: Theme.bg;
                     border-radius: 10px;
@@ -317,6 +596,18 @@ export component MainWindow inherits Window {
                     border-color: Theme.divider;
                     VerticalLayout {
                         padding: 6px;
+                        SheetRow {
+                            data: { label: T.new-chat, action: "", danger: false, accent: false };
+                            picked(a) => { root.new-chat(); }
+                        }
+                        SheetRow {
+                            data: { label: T.saved-messages, action: "", danger: false, accent: false };
+                            picked(a) => { root.saved-messages(); }
+                        }
+                        SheetRow {
+                            data: { label: root.archive-view ? T.chats : T.archived-chats, action: "", danger: false, accent: false };
+                            picked(a) => { root.toggle-archive(); }
+                        }
                         Rectangle {
                             height: 44px;
                             border-radius: 8px;
@@ -324,7 +615,7 @@ export component MainWindow inherits Window {
                             Text {
                                 x: 12px;
                                 text: T.settings;
-                                font-size: 15px;
+                                font-size: 15px * Theme.font-scale;
                                 vertical-alignment: center;
                                 color: Theme.text;
                             }
@@ -339,7 +630,7 @@ export component MainWindow inherits Window {
                             Text {
                                 x: 12px;
                                 text: T.log-out;
-                                font-size: 15px;
+                                font-size: 15px * Theme.font-scale;
                                 vertical-alignment: center;
                                 color: Theme.danger;
                             }
@@ -389,14 +680,14 @@ export component MainWindow inherits Window {
                             horizontal-stretch: 1;
                             Text {
                                 text: root.open-title;
-                                font-size: 16px;
+                                font-size: 16px * Theme.font-scale;
                                 font-weight: 600;
                                 overflow: elide;
                                 color: Theme.text;
                             }
                             Text {
                                 text: root.open-subtitle;
-                                font-size: 13px;
+                                font-size: 13px * Theme.font-scale;
                                 overflow: elide;
                                 color: Theme.subtle;
                             }
@@ -447,12 +738,40 @@ export component MainWindow inherits Window {
                 }
                 Rectangle {
                     vertical-stretch: 1;
+                    if root.pinned-text != "": Rectangle {
+                        y: 0px;
+                        height: 36px;
+                        width: parent.width;
+                        background: Theme.header-bg;
+                        z: 5;
+                        HorizontalLayout {
+                            padding-left: 14px;
+                            padding-right: 14px;
+                            spacing: 8px;
+                            Rectangle {
+                                width: 3px;
+                                background: Theme.accent;
+                            }
+                            Text {
+                                text: "📌 " + root.pinned-text;
+                                font-size: 13px * Theme.font-scale;
+                                overflow: elide;
+                                vertical-alignment: center;
+                                horizontal-stretch: 1;
+                                color: Theme.subtle;
+                            }
+                        }
+                    }
                     MessageList {
                         visible: root.chat-open;
                         messages: root.messages;
                         group-chat: root.group-chat;
                         scroll-tick: root.scroll-tick;
                         open-media(id) => { root.open-media(id); }
+                        menu(id) => { root.message-menu(id); }
+                        view-photo(id) => { root.view-photo(id); }
+                        vote(id, i) => { root.vote(id, i); }
+                        reached-top => { root.load-older(); }
                     }
                     if !root.chat-open: Rectangle {
                         width: sel-text.preferred-width + 28px;
@@ -461,7 +780,7 @@ export component MainWindow inherits Window {
                         background: Theme.bubble-in.with-alpha(0.85);
                         sel-text := Text {
                             text: T.select-chat;
-                            font-size: 13px;
+                            font-size: 13px * Theme.font-scale;
                             font-weight: 600;
                             horizontal-alignment: center;
                             vertical-alignment: center;
@@ -470,45 +789,21 @@ export component MainWindow inherits Window {
                     }
                 }
                 if root.chat-open: Rectangle {
-                    height: 60px;
-                    background: Theme.header-bg;
-                    HorizontalLayout {
-                        padding: 10px;
-                        spacing: 8px;
-                        IconBtn {
-                            size: 40px;
-                            clicked => { attach.show(); }
-                            PathIcon {
-                                x: 8px;
-                                y: 8px;
-                                commands: "M20 11 L12 19 C9.5 21.5 5.5 17.5 8 15 L15.5 7.5 C17 6 19 8 17.5 9.5 L10.5 16.5";
-                            }
-                        }
-                        composer := Field {
-                            horizontal-stretch: 1;
-                            pill: true;
-                            placeholder: T.message;
-                            accepted(t) => {
-                                if (root.enter-to-send) {
-                                    root.send(t);
-                                    composer.clear();
-                                }
-                            }
-                        }
-                        IconBtn {
-                            size: 40px;
-                            background: Theme.accent;
-                            clicked => {
-                                root.send(composer.text);
-                                composer.clear();
-                            }
-                            PathIcon {
-                                x: 8px;
-                                y: 8px;
-                                tint: Theme.accent-text;
-                                commands: "M3 11 L21 3 L13 21 L11 13 Z";
-                            }
-                        }
+                    height: root.banner != "" ? 100px : 60px;
+                    Composer {
+                        banner: root.banner;
+                        prefill: root.prefill;
+                        prefill-tick: root.prefill-tick;
+                        enter-to-send: root.enter-to-send;
+                        silent <=> root.silent;
+                        recording: root.recording;
+                        mic => { root.toggle-record(); }
+                        send(t) => { root.send(t); }
+                        edited(t) => { root.draft-changed(t); }
+                        attach => { attach.show(); }
+                        cancel-banner => { root.cancel-compose(); }
+                        emoji => { root.open-emoji(); }
+                        quick => { root.open-quick(); }
                     }
                     attach := PopupWindow {
                         x: 8px;
@@ -529,7 +824,7 @@ export component MainWindow inherits Window {
                                     Text {
                                         x: 12px;
                                         text: T.attach-photo;
-                                        font-size: 15px;
+                                        font-size: 15px * Theme.font-scale;
                                         vertical-alignment: center;
                                         color: Theme.text;
                                     }
@@ -544,7 +839,7 @@ export component MainWindow inherits Window {
                                     Text {
                                         x: 12px;
                                         text: T.attach-file;
-                                        font-size: 15px;
+                                        font-size: 15px * Theme.font-scale;
                                         vertical-alignment: center;
                                         color: Theme.text;
                                     }
@@ -569,7 +864,7 @@ export component MainWindow inherits Window {
                 HorizontalLayout {
                     Text {
                         text: T.info;
-                        font-size: 16px;
+                        font-size: 16px * Theme.font-scale;
                         font-weight: 600;
                         horizontal-stretch: 1;
                         color: Theme.text;
@@ -595,7 +890,7 @@ export component MainWindow inherits Window {
                 }
                 Text {
                     text: root.open-title;
-                    font-size: 18px;
+                    font-size: 18px * Theme.font-scale;
                     font-weight: 700;
                     wrap: word-wrap;
                     horizontal-alignment: center;
@@ -603,21 +898,21 @@ export component MainWindow inherits Window {
                 }
                 Text {
                     text: root.open-subtitle;
-                    font-size: 13px;
+                    font-size: 13px * Theme.font-scale;
                     horizontal-alignment: center;
                     color: Theme.subtle;
                 }
                 if root.info-username != "": VerticalLayout {
-                    Text { text: root.info-username; font-size: 14px; color: Theme.accent; }
-                    Text { text: T.username; font-size: 12px; color: Theme.subtle; }
+                    Text { text: root.info-username; font-size: 14px * Theme.font-scale; color: Theme.accent; }
+                    Text { text: T.username; font-size: 12px * Theme.font-scale; color: Theme.subtle; }
                 }
                 if root.info-phone != "": VerticalLayout {
-                    Text { text: root.info-phone; font-size: 14px; color: Theme.text; }
-                    Text { text: T.phone; font-size: 12px; color: Theme.subtle; }
+                    Text { text: root.info-phone; font-size: 14px * Theme.font-scale; color: Theme.text; }
+                    Text { text: T.phone; font-size: 12px * Theme.font-scale; color: Theme.subtle; }
                 }
                 if root.info-desc != "": VerticalLayout {
-                    Text { text: root.info-desc; font-size: 14px; wrap: word-wrap; color: Theme.text; }
-                    Text { text: root.private-chat ? T.bio : T.description; font-size: 12px; color: Theme.subtle; }
+                    Text { text: root.info-desc; font-size: 14px * Theme.font-scale; wrap: word-wrap; color: Theme.text; }
+                    Text { text: root.private-chat ? T.bio : T.description; font-size: 12px * Theme.font-scale; color: Theme.subtle; }
                 }
                 Rectangle { vertical-stretch: 1; }
             }
@@ -644,7 +939,7 @@ export component MainWindow inherits Window {
                 HorizontalLayout {
                     Text {
                         text: T.settings;
-                        font-size: 18px;
+                        font-size: 18px * Theme.font-scale;
                         font-weight: 700;
                         horizontal-stretch: 1;
                         color: Theme.text;
@@ -659,7 +954,10 @@ export component MainWindow inherits Window {
                         }
                     }
                 }
-                Text { text: T.theme; font-size: 13px; font-weight: 600; color: Theme.accent; }
+                Text { text: T.my-profile; font-size: 13px * Theme.font-scale; font-weight: 600; color: Theme.accent; }
+                Text { text: root.profile-name; font-size: 16px * Theme.font-scale; font-weight: 600; overflow: elide; color: Theme.text; }
+                Text { text: root.profile-phone + (root.profile-username != "" ? "   " + root.profile-username : ""); font-size: 13px * Theme.font-scale; overflow: elide; color: Theme.subtle; }
+                Text { text: T.theme; font-size: 13px * Theme.font-scale; font-weight: 600; color: Theme.accent; }
                 ListView {
                     vertical-stretch: 1;
                     for th in root.themes: ThemeChip {
@@ -667,7 +965,7 @@ export component MainWindow inherits Window {
                         clicked => { root.set-theme(th.id); }
                     }
                 }
-                Text { text: T.language; font-size: 13px; font-weight: 600; color: Theme.accent; }
+                Text { text: T.language; font-size: 13px * Theme.font-scale; font-weight: 600; color: Theme.accent; }
                 HorizontalLayout {
                     spacing: 8px;
                     Btn {
@@ -685,7 +983,7 @@ export component MainWindow inherits Window {
                     height: 36px;
                     Text {
                         text: T.notifications;
-                        font-size: 15px;
+                        font-size: 15px * Theme.font-scale;
                         vertical-alignment: center;
                         horizontal-stretch: 1;
                         color: Theme.text;
@@ -701,9 +999,79 @@ export component MainWindow inherits Window {
                 }
                 HorizontalLayout {
                     height: 36px;
+                    spacing: 8px;
+                    Text {
+                        text: T.font-size + ": " + root.font-percent + "%";
+                        font-size: 15px * Theme.font-scale;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        color: Theme.text;
+                    }
+                    Btn {
+                        label: "A−";
+                        flat: true;
+                        width: 48px;
+                        clicked => { root.set-font-percent(root.font-percent - 10); }
+                    }
+                    Btn {
+                        label: "A+";
+                        flat: true;
+                        width: 48px;
+                        clicked => { root.set-font-percent(root.font-percent + 10); }
+                    }
+                }
+                HorizontalLayout {
+                    height: 36px;
+                    Text {
+                        text: T.compact-list;
+                        font-size: 15px * Theme.font-scale;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        color: Theme.text;
+                    }
+                    Rectangle {
+                        width: 40px;
+                        Toggle {
+                            y: 7px;
+                            on: root.compact-on;
+                            toggled(v) => { root.set-compact(v); }
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    height: 36px;
+                    Text {
+                        text: T.read-receipts;
+                        font-size: 15px * Theme.font-scale;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        overflow: elide;
+                        color: Theme.text;
+                    }
+                    Rectangle {
+                        width: 40px;
+                        Toggle {
+                            y: 7px;
+                            on: root.read-receipts-on;
+                            toggled(v) => { root.set-read-receipts(v); }
+                        }
+                    }
+                }
+                Btn {
+                    label: T.more-settings;
+                    flat: true;
+                    clicked => { root.open-more(); }
+                }
+                Btn {
+                    label: T.privacy-security;
+                    flat: true;
+                    clicked => { root.open-privacy(); }
+                }
+                HorizontalLayout {
+                    height: 36px;
                     Text {
                         text: T.enter-to-send;
-                        font-size: 15px;
+                        font-size: 15px * Theme.font-scale;
                         vertical-alignment: center;
                         horizontal-stretch: 1;
                         color: Theme.text;
@@ -715,6 +1083,241 @@ export component MainWindow inherits Window {
                             on: root.enter-to-send;
                             toggled(v) => { root.set-enter-to-send(v); }
                         }
+                    }
+                }
+            }
+        }
+    }
+
+    // ---- text prompt -------------------------------------------------------------------------------
+    if root.prompt-open: Rectangle {
+        width: root.width;
+        height: root.height;
+        background: #00000066;
+        TouchArea { clicked => { root.prompt-open = false; } }
+        Rectangle {
+            width: min(380px, root.width - 24px);
+            height: 150px;
+            border-radius: 14px;
+            background: Theme.bg;
+            TouchArea { }
+            VerticalLayout {
+                padding: 14px;
+                spacing: 10px;
+                Text {
+                    text: root.prompt-title;
+                    font-size: 15px * Theme.font-scale;
+                    font-weight: 700;
+                    overflow: elide;
+                    color: Theme.text;
+                }
+                pfield := Field {
+                    placeholder: root.prompt-hint;
+                    secret: root.prompt-secret;
+                    accepted(t) => {
+                        root.prompt-open = false;
+                        root.prompt-accept(t);
+                    }
+                }
+                Btn {
+                    label: T.ok;
+                    clicked => {
+                        root.prompt-open = false;
+                        root.prompt-accept(pfield.text);
+                    }
+                }
+            }
+        }
+    }
+
+    // ---- emoji picker ---------------------------------------------------------------------------------
+    if root.emoji-open: Rectangle {
+        width: root.width;
+        height: root.height;
+        background: #00000066;
+        TouchArea { clicked => { root.emoji-open = false; } }
+        Rectangle {
+            width: min(360px, root.width - 24px);
+            height: min(420px, root.height - 24px);
+            border-radius: 14px;
+            background: Theme.bg;
+            TouchArea { }
+            VerticalLayout {
+                padding: 8px;
+                spacing: 4px;
+                HorizontalLayout {
+                    height: 36px;
+                    for tab[i] in root.emoji-tabs: Rectangle {
+                        border-radius: 8px;
+                        TouchArea { clicked => { root.emoji-tab(i); } }
+                        Text {
+                            text: tab;
+                            font-size: 20px;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+                ListView {
+                    vertical-stretch: 1;
+                    for erow in root.emoji-rows: HorizontalLayout {
+                        height: 40px;
+                        for e in erow: Rectangle {
+                            width: 40px;
+                            background: et.has-hover ? Theme.hover : transparent;
+                            border-radius: 8px;
+                            et := TouchArea {
+                                clicked => {
+                                    root.emoji-open = false;
+                                    root.emoji-picked(e);
+                                }
+                            }
+                            Text {
+                                text: e;
+                                font-size: 22px;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ---- app lock -------------------------------------------------------------------------------------
+    if root.locked: Rectangle {
+        width: root.width;
+        height: root.height;
+        background: Theme.bg;
+        TouchArea { }
+        VerticalLayout {
+            alignment: center;
+            padding: 24px;
+            spacing: 12px;
+            Text {
+                text: "🔒 Cloudora";
+                font-size: 22px * Theme.font-scale;
+                font-weight: 700;
+                horizontal-alignment: center;
+                color: Theme.text;
+            }
+            lfield := Field {
+                max-width: 260px;
+                horizontal-stretch: 1;
+                placeholder: T.enter-pin;
+                secret: true;
+                accepted(t) => { root.unlock(t); }
+            }
+            Text {
+                text: root.lock-error;
+                font-size: 13px * Theme.font-scale;
+                horizontal-alignment: center;
+                color: Theme.danger;
+            }
+        }
+    }
+
+    // ---- photo viewer (zoom with the wheel or the buttons, drag to pan) ---------------------------
+    if root.viewer-open: Rectangle {
+        width: root.width;
+        height: root.height;
+        background: #000000e6;
+        clip: true;
+        Image {
+            source: root.viewer-image;
+            width: (root.width - 40px) * root.viewer-scale;
+            height: (root.height - 120px) * root.viewer-scale;
+            x: (root.width - self.width) / 2 + root.viewer-x;
+            y: (root.height - self.height) / 2 + root.viewer-y;
+            image-fit: contain;
+        }
+        TouchArea {
+            property <length> last-x;
+            property <length> last-y;
+            scroll-event(e) => {
+                root.viewer-scale = max(1.0, min(8.0, root.viewer-scale + (e.delta-y > 0px ? 0.25 : -0.25)));
+                if (root.viewer-scale == 1.0) {
+                    root.viewer-x = 0px;
+                    root.viewer-y = 0px;
+                }
+                EventResult.accept
+            }
+            pointer-event(e) => {
+                if (e.kind == PointerEventKind.down) {
+                    self.last-x = self.mouse-x;
+                    self.last-y = self.mouse-y;
+                }
+            }
+            moved => {
+                if (root.viewer-scale > 1.0) {
+                    root.viewer-x += self.mouse-x - self.last-x;
+                    root.viewer-y += self.mouse-y - self.last-y;
+                }
+                self.last-x = self.mouse-x;
+                self.last-y = self.mouse-y;
+            }
+        }
+        HorizontalLayout {
+            y: root.height - 64px;
+            height: 48px;
+            alignment: center;
+            spacing: 12px;
+            IconBtn {
+                size: 44px;
+                clicked => { root.viewer-scale = max(1.0, root.viewer-scale - 0.5); }
+                PathIcon { x: 10px; y: 10px; tint: #ffffff; commands: "M5 12 L19 12"; }
+            }
+            IconBtn {
+                size: 44px;
+                clicked => { root.viewer-scale = min(8.0, root.viewer-scale + 0.5); }
+                PathIcon { x: 10px; y: 10px; tint: #ffffff; commands: "M5 12 L19 12 M12 5 L12 19"; }
+            }
+            IconBtn {
+                size: 44px;
+                clicked => {
+                    root.viewer-scale = 1.0;
+                    root.viewer-x = 0px;
+                    root.viewer-y = 0px;
+                    root.viewer-open = false;
+                    root.viewer-closed();
+                }
+                PathIcon { x: 10px; y: 10px; tint: #ffffff; commands: "M6 6 L18 18 M18 6 L6 18"; }
+            }
+        }
+    }
+
+    // ---- action sheet (message / chat menu, pickers) ------------------------------------------
+    if root.sheet-open: Rectangle {
+        width: root.width;
+        height: root.height;
+        background: #00000066;
+        TouchArea {
+            clicked => { root.sheet-open = false; }
+        }
+        Rectangle {
+            width: min(360px, root.width - 24px);
+            height: min(root.sheet-items.length * 44px + 72px, root.height - 24px);
+            border-radius: 14px;
+            background: Theme.bg;
+            TouchArea { }
+            VerticalLayout {
+                padding: 10px;
+                spacing: 4px;
+                Text {
+                    text: root.sheet-title;
+                    font-size: 15px * Theme.font-scale;
+                    font-weight: 700;
+                    overflow: elide;
+                    height: 30px;
+                    vertical-alignment: center;
+                    color: Theme.text;
+                }
+                ListView {
+                    vertical-stretch: 1;
+                    for it in root.sheet-items: SheetRow {
+                        data: it;
+                        picked(a) => { root.sheet-pick(a); }
                     }
                 }
             }
@@ -733,7 +1336,7 @@ export component MainWindow inherits Window {
             x: 14px;
             width: parent.width - 28px;
             text: root.toast;
-            font-size: 13px;
+            font-size: 13px * Theme.font-scale;
             wrap: word-wrap;
             vertical-alignment: center;
             color: Theme.bg;

@@ -55,8 +55,7 @@ abstract final class PrivacyRules {
     PrivacyKey.peerToPeer => 'userPrivacySettingAllowPeerToPeerCalls',
     PrivacyKey.chatInvites => 'userPrivacySettingAllowChatInvites',
     PrivacyKey.calls => 'userPrivacySettingAllowCalls',
-    PrivacyKey.voiceMessages =>
-      'userPrivacySettingAllowPrivateVoiceAndVideoNoteMessages',
+    PrivacyKey.voiceMessages => 'userPrivacySettingAllowPrivateVoiceAndVideoNoteMessages',
   };
 
   /// First base rule wins: AllowAll, then AllowContacts, otherwise nobody.

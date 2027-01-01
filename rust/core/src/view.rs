@@ -115,6 +115,20 @@ pub fn group_digits(n: i64) -> String {
     out
 }
 
+/// "950", "1.2K", "3.4M" (view counters).
+pub fn compact_count(n: i64) -> String {
+    let n = n.max(0);
+    let one = |v: f64, unit: &str| {
+        let s = format!("{v:.1}");
+        format!("{}{unit}", s.strip_suffix(".0").unwrap_or(&s))
+    };
+    match n {
+        0..=999 => n.to_string(),
+        1_000..=999_999 => one(n as f64 / 1_000.0, "K"),
+        _ => one(n as f64 / 1_000_000.0, "M"),
+    }
+}
+
 /// "1.4 MB", "820 KB".
 pub fn file_size(bytes: i64) -> String {
     const KB: f64 = 1024.0;
@@ -185,6 +199,14 @@ mod tests {
         assert_eq!(list_time(Lang::En, 0, now, 0), "");
         assert!(different_day(now, now - 86_400, 0));
         assert!(!different_day(now, now - 60, 0));
+    }
+
+    #[test]
+    fn compact_counts() {
+        assert_eq!(compact_count(950), "950");
+        assert_eq!(compact_count(1_200), "1.2K");
+        assert_eq!(compact_count(2_000), "2K");
+        assert_eq!(compact_count(3_400_000), "3.4M");
     }
 
     #[test]

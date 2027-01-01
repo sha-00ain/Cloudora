@@ -121,7 +121,9 @@ class _MusicPageState extends State<MusicPage> {
               const Divider(height: 1),
               Expanded(
                 child: ListView(
-                  children: [for (final t in c.tracks) _trackTile(t)],
+                  children: [
+                    for (final t in c.tracks) _trackTile(t),
+                  ],
                 ),
               ),
             ],

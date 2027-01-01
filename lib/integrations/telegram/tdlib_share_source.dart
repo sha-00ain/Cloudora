@@ -45,10 +45,7 @@ import 'td_transport.dart';
       if (sizes is List && sizes.isNotEmpty) {
         Map<dynamic, dynamic>? best;
         for (final s in sizes) {
-          if (s is Map &&
-              (best == null ||
-                  ((s['width'] as num?) ?? 0) >
-                      ((best['width'] as num?) ?? 0))) {
+          if (s is Map && (best == null || ((s['width'] as num?) ?? 0) > ((best['width'] as num?) ?? 0))) {
             best = s;
           }
         }
@@ -91,11 +88,7 @@ class TdlibShareSources implements ShareSourceProvider {
   }
 
   @override
-  Future<ShareSource> openShareFile(
-    int fileId, {
-    required int size,
-    required String mime,
-  }) async {
+  Future<ShareSource> openShareFile(int fileId, {required int size, required String mime}) async {
     if (size <= 0) throw StateError('Unknown size');
     final s = _Source([_TdFile(_request, fileId, size)], mime);
     await s.start();
@@ -158,10 +151,7 @@ class _TdFile {
     if (_begun) return;
     _begun = true;
     _users[id] = (_users[id] ?? 0) + 1;
-    final info = await _request(<String, dynamic>{
-      '@type': 'getFile',
-      'file_id': id,
-    });
+    final info = await _request(<String, dynamic>{'@type': 'getFile', 'file_id': id});
     final local = info['local'];
     final done = local is Map && local['is_downloading_completed'] == true;
     if (done) return;
@@ -184,21 +174,14 @@ class _TdFile {
     var lastReadable = -1;
     var restarted = false;
     while (pos <= end && !_released) {
-      final info = await _request(<String, dynamic>{
-        '@type': 'getFile',
-        'file_id': id,
-      });
+      final info = await _request(<String, dynamic>{'@type': 'getFile', 'file_id': id});
       final local = info['local'];
       final m = local is Map ? local : const <String, dynamic>{};
       final path = m['path'] is String ? m['path'] as String : '';
       final done = m['is_downloading_completed'] == true;
       final active = m['is_downloading_active'] == true;
-      final offset = m['download_offset'] is int
-          ? m['download_offset'] as int
-          : 0;
-      final prefix = m['downloaded_prefix_size'] is int
-          ? m['downloaded_prefix_size'] as int
-          : 0;
+      final offset = m['download_offset'] is int ? m['download_offset'] as int : 0;
+      final prefix = m['downloaded_prefix_size'] is int ? m['downloaded_prefix_size'] as int : 0;
       final from = done ? 0 : offset;
       final to = done ? size : offset + prefix;
       if (path.isNotEmpty && pos >= from && pos < to) {
@@ -221,8 +204,7 @@ class _TdFile {
       // Stalled or the reader is ahead of the sequential download: ask
       // Telegram to continue from where this reader is.
       final waited = DateTime.now().difference(idleSince);
-      if (!active && !restarted ||
-          waited > const Duration(seconds: 20) && !restarted) {
+      if (!active && !restarted || waited > const Duration(seconds: 20) && !restarted) {
         restarted = true;
         await _download(pos);
       }

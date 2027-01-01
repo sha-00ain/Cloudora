@@ -29,7 +29,7 @@ class MainActivity : Activity(), SessionListener {
     private var chats: ChatsScreen? = null
     private var chat: ChatScreen? = null
     private var settings: SettingsScreen? = null
-    private var notifId = 1000
+    private lateinit var notifier: Notifier
 
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(Prefs.localized(base))
@@ -38,7 +38,12 @@ class MainActivity : Activity(), SessionListener {
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
-        theme = Themes.find(prefs.theme)
+        val old = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { th, e ->
+            try { java.io.File(filesDir, "crash.log").appendText("${java.util.Date()} ${th.name}\n${e.stackTraceToString()}\n") } catch (_: Exception) {}
+            old?.uncaughtException(th, e)
+        }
+        theme = Extras.currentTheme(prefs)
         root = FrameLayout(this)
         setContentView(root)
         applyTheme()
@@ -47,9 +52,12 @@ class MainActivity : Activity(), SessionListener {
             return
         }
         // One TDLib client per process: survives activity re-creation (language change, rotation).
-        session = shared?.also { it.listener = this } ?: Session(applicationContext, this).also { shared = it }
-        createChannel()
+        session = SessionHolder.obtain(this, this)
+        Extras.hook(this, session)
+        notifier = Notifier(applicationContext).also { it.createChannels() }
+        BackgroundService.sync(this, prefs.background)
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+        takeShare(intent)
         showForState()
     }
 
@@ -88,7 +96,7 @@ class MainActivity : Activity(), SessionListener {
         chats = null
         chat = null
         settings = null
-        theme = Themes.find(prefs.theme)
+        theme = Extras.currentTheme(prefs)
         applyTheme()
         showForState()
     }
@@ -104,7 +112,7 @@ class MainActivity : Activity(), SessionListener {
                 if (a.hint.isEmpty()) "" else getString(R.string.hint_prefix, a.hint),
                 R.string.password_hint, R.string.sign_in, true,
             ) { session.submitPassword(it) }
-            is AuthState.Ready -> showMain()
+            is AuthState.Ready -> { showMain(); offerShare() }
             is AuthState.NoAccount -> Toast.makeText(this, R.string.no_account, Toast.LENGTH_LONG).show()
             is AuthState.Unsupported -> Toast.makeText(this, R.string.unsupported_login, Toast.LENGTH_LONG).show()
             else -> Unit
@@ -135,10 +143,11 @@ class MainActivity : Activity(), SessionListener {
         onPickPhoto = { pick("image/*", REQ_PHOTO) },
         onPickFile = { pick("*/*", REQ_FILE) },
         onOpenMedia = { session.openMedia(it) },
+        onRequestMic = { requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 2) },
     ).also { chat = it }
 
     private fun openChat(id: Long) {
-        chat?.resetForNewChat()
+        chat?.resetForNewChat(id)
         session.openChat(id)
         setScreen(chatScreen())
         chat?.refresh()
@@ -157,13 +166,15 @@ class MainActivity : Activity(), SessionListener {
             onLang = { prefs.lang = it; recreate() },
             onClose = { closeSettings() },
             onLogOut = { closeSettings(); session.logOut() },
+            onPrivacy = { Privacy.show(this, session) },
+            onMore = { Extras.moreSettings(this, session, prefs, ::openChat, ::recreateKeepingSettings, { pick("image/*", REQ_PROFILE) }) { } },
         )
         settings = s
         setScreen(s)
     }
 
     private fun recreateKeepingSettings() {
-        theme = Themes.find(prefs.theme)
+        theme = Extras.currentTheme(prefs)
         applyTheme()
         auth = null
         chats = null
@@ -182,12 +193,52 @@ class MainActivity : Activity(), SessionListener {
 
     override fun onMessages() {
         chat?.refresh()
-        session.store.open?.let { session.markRead(it) }
+        if (prefs.readReceipts) session.store.open?.let { session.markRead(it) }
     }
 
     override fun onError(messageRes: Int) {
         auth?.error(messageRes)
         Toast.makeText(this, messageRes, Toast.LENGTH_SHORT).show()
+    }
+
+    private var unlocked = false
+    private var pendingShare: String? = null
+
+    override fun onStart() {
+        super.onStart()
+        if (!::prefs.isInitialized || prefs.lockHash.isEmpty() || unlocked) return
+        root.visibility = android.view.View.INVISIBLE
+        Extras.unlock(this, prefs, { unlocked = true; root.visibility = android.view.View.VISIBLE }, { finish() })
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) unlocked = false
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        takeShare(intent)
+    }
+
+    /** Text shared from another app: pick a chat, then send it. */
+    private fun takeShare(intent: android.content.Intent?) {
+        if (intent?.action != android.content.Intent.ACTION_SEND) return
+        val t = intent.getStringExtra(android.content.Intent.EXTRA_TEXT) ?: return
+        intent.action = null
+        pendingShare = t
+        offerShare()
+    }
+
+    private fun offerShare() {
+        val t = pendingShare ?: return
+        if (session.auth !is AuthState.Ready) return
+        pendingShare = null
+        val list = session.store.chatList().take(40)
+        android.app.AlertDialog.Builder(this).setTitle(R.string.forward_to)
+            .setItems(list.map { it.title }.toTypedArray()) { _, i -> session.sendText(list[i].id, t); openChat(list[i].id) }
+            .setNegativeButton(android.R.string.cancel, null).show()
     }
 
     override fun onBackPressed() {
@@ -208,6 +259,7 @@ class MainActivity : Activity(), SessionListener {
         val i = Intent(Intent.ACTION_GET_CONTENT).apply {
             type = mime
             addCategory(Intent.CATEGORY_OPENABLE)
+            if (code == REQ_PHOTO) putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
         }
         startActivityForResult(i, code)
     }
@@ -215,14 +267,23 @@ class MainActivity : Activity(), SessionListener {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        val uri = data?.data ?: return
-        val chatId = session.store.open ?: return
-        if (resultCode != RESULT_OK) return
+        if (resultCode != RESULT_OK || data == null) return
+        val uris = ArrayList<Uri>()
+        data.clipData?.let { cd -> for (i in 0 until cd.itemCount) uris.add(cd.getItemAt(i).uri) }
+        if (uris.isEmpty()) data.data?.let { uris.add(it) }
+        if (uris.isEmpty()) return
+        val chatId = session.store.open ?: 0L
+        if (requestCode != REQ_PROFILE && chatId == 0L) return
         // Copy to the cache on a worker thread: TDLib needs a real file path.
         thread {
-            val f = copyToCache(uri) ?: return@thread
+            val files = uris.mapNotNull { copyToCache(it) }.map { it.absolutePath }
+            if (files.isEmpty()) return@thread
             runOnUiThread {
-                if (requestCode == REQ_PHOTO) session.sendPhoto(chatId, f.absolutePath) else session.sendFile(chatId, f.absolutePath)
+                when (requestCode) {
+                    REQ_PROFILE -> session.setProfilePhoto(files[0])
+                    REQ_PHOTO -> session.sendAlbum(chatId, files)
+                    else -> session.sendFile(chatId, files[0])
+                }
             }
         }
     }
@@ -256,33 +317,17 @@ class MainActivity : Activity(), SessionListener {
 
     // ---- notifications (while the app is running) ---------------------------------------------
 
-    private fun createChannel() {
-        if (Build.VERSION.SDK_INT >= 26) {
-            val ch = NotificationChannel("messages", getString(R.string.notifications), NotificationManager.IMPORTANCE_HIGH)
-            getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
-        }
+    override fun onDestroy() {
+        // Hand the shared client to the background listener so notifications keep working.
+        if (isFinishing && ::session.isInitialized) session.listener = BackgroundListener(applicationContext)
+        super.onDestroy()
     }
 
-    override fun onNotify(title: String, body: String) {
-        if (!prefs.notifications) return
-        if (Build.VERSION.SDK_INT >= 33 &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
-        ) return
-        val pi = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        val b = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(this, "messages")
-        else @Suppress("DEPRECATION") android.app.Notification.Builder(this)
-        val n = b.setSmallIcon(android.R.drawable.stat_notify_chat)
-            .setContentTitle(title)
-            .setContentText(body)
-            .setAutoCancel(true)
-            .setContentIntent(pi)
-            .build()
-        getSystemService(NotificationManager::class.java).notify(notifId++, n)
-    }
+    override fun onNotify(title: String, body: String) = notifier.message(title, body)
 
     companion object {
-        private var shared: Session? = null
         private const val REQ_PHOTO = 11
         private const val REQ_FILE = 12
+        private const val REQ_PROFILE = 13
     }
 }

@@ -74,3 +74,9 @@ Mini-app popups, cloud storage, biometrics, sensors added (unverified, not compi
 - `kotlin-android/` was never compiled (Maven/Google repos are unreachable from the sandbox). First run of "Android (Kotlin)" will likely report errors; fix from the log.
 - Regenerate `Themes.kt` / `strings.xml` from `rust/core/src/{theme,i18n}.rs` when those change.
 - Missing: closed-app notifications, calls, Drive, animated stickers, voice playback, replies/forward/reactions/edit, multi-account.
+
+## 35z14
+Phases 1–2 done (see CHANGELOG). Remaining: 3 media viewer/voice, 4 notifications/background, 5 calls, 6 stories/polls, 7 privacy/sessions/multi-account, 8 Drive (paused), 9 release. Android: own profile, Copy action. Copy is not offered on Windows (no clipboard API without an extra crate).
+
+## 35z15
+Phases 3, 4, 6, 7, 9 delivered (see CHANGELOG). Remaining: 5 calls (native engine), 8 Drive (paused), plus: Windows tray, animated stickers/GIF, stories, multi-account, own profile on Android, link previews, 2FA management. Owner tasks: Android keystore secrets, licence review, Bangla review, camera-scan the QR, run both workflows and send logs.

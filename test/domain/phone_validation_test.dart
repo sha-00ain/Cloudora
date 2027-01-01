@@ -18,10 +18,7 @@ void main() {
     });
 
     test('drops a single national trunk zero', () {
-      final r = validatePhone(
-        countryCode: '880',
-        nationalNumber: '01712345678',
-      );
+      final r = validatePhone(countryCode: '880', nationalNumber: '01712345678');
       expect((r as PhoneValid).e164, '+8801712345678');
     });
 

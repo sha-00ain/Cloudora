@@ -192,6 +192,34 @@ pub const THEMES: [Theme; 7] = [
     },
 ];
 
+/// Parses `#RRGGBB` / `RRGGBB`.
+pub fn parse_hex(s: &str) -> Option<u32> {
+    let s = s.trim().trim_start_matches('#');
+    if s.len() == 6 {
+        u32::from_str_radix(s, 16).ok()
+    } else {
+        None
+    }
+}
+
+/// `base` with the user's own accent colour; text on the accent is black or white, whichever reads better.
+pub fn with_accent(base: &Theme, accent: u32) -> Theme {
+    let on = if contrast(accent, 0xffffff) >= contrast(accent, 0x000000) {
+        0xffffff
+    } else {
+        0x000000
+    };
+    Theme {
+        accent,
+        accent_text: on,
+        sel_bg: accent,
+        sel_text: on,
+        bubble_out: accent,
+        bubble_out_text: on,
+        ..*base
+    }
+}
+
 pub fn find(id: &str) -> &'static Theme {
     THEMES.iter().find(|t| t.id == id).unwrap_or(&THEMES[0])
 }
@@ -217,6 +245,21 @@ pub fn contrast(a: u32, b: u32) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn custom_accent_keeps_text_readable() {
+        assert_eq!(parse_hex("#3390ec"), Some(0x3390ec));
+        assert_eq!(parse_hex("zz"), None);
+        for c in [
+            0x000000, 0xffffff, 0x3390ec, 0xff0000, 0x00ff00, 0x777777, 0xffff00,
+        ] {
+            for base in &THEMES {
+                let t = with_accent(base, c);
+                assert!(contrast(t.accent, t.accent_text) >= 4.5, "{c:06x}");
+                assert!(contrast(t.bubble_out, t.bubble_out_text) >= 4.5);
+            }
+        }
+    }
 
     #[test]
     fn ids_unique_and_default_exists() {

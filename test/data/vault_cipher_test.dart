@@ -8,11 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   late Directory dir;
   // Few KDF rounds and tiny chunks keep the tests fast and multi-chunk.
-  final cipher = VaultCipher(
-    iterations: 1000,
-    chunkSize: 1024,
-    random: Random(7),
-  );
+  final cipher = VaultCipher(iterations: 1000, chunkSize: 1024, random: Random(7));
 
   setUp(() => dir = Directory.systemTemp.createTempSync('vault_test'));
   tearDown(() => dir.deleteSync(recursive: true));
@@ -23,8 +19,7 @@ void main() {
     return f;
   }
 
-  Uint8List data(int n) =>
-      Uint8List.fromList(List.generate(n, (i) => (i * 31 + 7) & 255));
+  Uint8List data(int n) => Uint8List.fromList(List.generate(n, (i) => (i * 31 + 7) & 255));
 
   Future<File> seal(List<int> bytes, [String pw = 'correct horse']) async {
     final src = file('src.bin', bytes);
@@ -37,11 +32,7 @@ void main() {
     test('round trip of $n bytes', () async {
       final bytes = data(n);
       final enc = await seal(bytes);
-      expect(
-        enc.lengthSync(),
-        greaterThan(n),
-        reason: 'header and tags add bytes',
-      );
+      expect(enc.lengthSync(), greaterThan(n), reason: 'header and tags add bytes');
       final out = file('out.bin');
       await cipher.decryptFile(enc, out, 'correct horse');
       expect(out.readAsBytesSync(), bytes);
@@ -63,19 +54,12 @@ void main() {
     expect(a.readAsBytesSync(), isNot(b.readAsBytesSync()));
   });
 
-  Future<VaultFailure?> failureOf(
-    File enc, {
-    String pw = 'correct horse',
-  }) async {
+  Future<VaultFailure?> failureOf(File enc, {String pw = 'correct horse'}) async {
     final out = file('out.bin');
     try {
       await cipher.decryptFile(enc, out, pw);
     } on VaultException catch (e) {
-      expect(
-        out.existsSync(),
-        isFalse,
-        reason: 'no plaintext may be left behind',
-      );
+      expect(out.existsSync(), isFalse, reason: 'no plaintext may be left behind');
       return e.failure;
     }
     return null;
@@ -83,10 +67,7 @@ void main() {
 
   test('a wrong password fails and leaves no output', () async {
     final enc = await seal(data(3000));
-    expect(
-      await failureOf(enc, pw: 'nope'),
-      VaultFailure.wrongPasswordOrDamaged,
-    );
+    expect(await failureOf(enc, pw: 'nope'), VaultFailure.wrongPasswordOrDamaged);
   });
 
   test('a changed byte in any chunk is detected', () async {
@@ -140,11 +121,7 @@ void main() {
   });
 
   test('a different chunk size and rounds are read from the header', () async {
-    final other = VaultCipher(
-      iterations: 2000,
-      chunkSize: 700,
-      random: Random(1),
-    );
+    final other = VaultCipher(iterations: 2000, chunkSize: 700, random: Random(1));
     final src = file('s', data(2500));
     final enc = file('e.cvault');
     await other.encryptFile(src, enc, 'pw');

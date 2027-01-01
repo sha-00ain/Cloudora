@@ -47,21 +47,13 @@ class _SharedMediaPageState extends State<SharedMediaPage> {
           title: Text(l.sharedMediaTitle),
           bottom: TabBar(
             isScrollable: true,
-            tabs: [
-              for (final f in _tabs)
-                Tab(key: Key('shared-tab-${f.name}'), text: _label(l, f)),
-            ],
+            tabs: [for (final f in _tabs) Tab(key: Key('shared-tab-${f.name}'), text: _label(l, f))],
           ),
         ),
         body: TabBarView(
           children: [
             for (final f in _tabs)
-              _SharedTab(
-                key: Key('shared-${f.name}'),
-                gateway: widget.gateway,
-                chat: widget.chat,
-                filter: f,
-              ),
+              _SharedTab(key: Key('shared-${f.name}'), gateway: widget.gateway, chat: widget.chat, filter: f),
           ],
         ),
       ),
@@ -70,12 +62,7 @@ class _SharedMediaPageState extends State<SharedMediaPage> {
 }
 
 class _SharedTab extends StatefulWidget {
-  const _SharedTab({
-    required this.gateway,
-    required this.chat,
-    required this.filter,
-    super.key,
-  });
+  const _SharedTab({required this.gateway, required this.chat, required this.filter, super.key});
 
   final ChatGateway gateway;
   final ChatSummary chat;
@@ -85,8 +72,7 @@ class _SharedTab extends StatefulWidget {
   State<_SharedTab> createState() => _SharedTabState();
 }
 
-class _SharedTabState extends State<_SharedTab>
-    with AutomaticKeepAliveClientMixin {
+class _SharedTabState extends State<_SharedTab> with AutomaticKeepAliveClientMixin {
   List<ChatMessage>? _items;
   bool _failed = false;
 
@@ -121,9 +107,7 @@ class _SharedTabState extends State<_SharedTab>
     if (_failed) return Center(child: Text(l.chatLoadFailed));
     if (items == null) return const Center(child: CircularProgressIndicator());
     if (items.isEmpty) return Center(child: Text(l.sharedMediaEmpty));
-    final visual =
-        widget.filter == MessageFilter.photos ||
-        widget.filter == MessageFilter.videos;
+    final visual = widget.filter == MessageFilter.photos || widget.filter == MessageFilter.videos;
     if (visual) {
       return GridView.builder(
         padding: const EdgeInsets.all(2),
@@ -146,13 +130,7 @@ class _SharedTabState extends State<_SharedTab>
                     children: [
                       ChatImage(gateway: widget.gateway, attachment: a),
                       if (m.kind == MessageKind.video)
-                        const Center(
-                          child: Icon(
-                            Icons.play_circle_fill,
-                            color: Colors.white70,
-                            size: 36,
-                          ),
-                        ),
+                        const Center(child: Icon(Icons.play_circle_fill, color: Colors.white70, size: 36)),
                     ],
                   ),
           );
@@ -180,12 +158,8 @@ class _SharedTabState extends State<_SharedTab>
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
-          subtitle: Text(
-            MaterialLocalizations.of(context).formatShortDate(m.date),
-          ),
-          onTap: a == null
-              ? null
-              : () => unawaited(openAttachment(context, widget.gateway, m)),
+          subtitle: Text(MaterialLocalizations.of(context).formatShortDate(m.date)),
+          onTap: a == null ? null : () => unawaited(openAttachment(context, widget.gateway, m)),
         );
       },
     );

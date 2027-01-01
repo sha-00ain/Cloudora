@@ -75,9 +75,26 @@ jobs:
           unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/gradle-8.10.2/bin" >> "$GITHUB_PATH"
 
+      # Optional: sign with the owner's keystore (repository secrets). Without them the APK uses
+      # the debug key, which is fine for testing but not for publishing.
+      - name: Prepare owner keystore
+        id: keystore
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          set -euo pipefail
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/owner.jks"
+            echo "path=$RUNNER_TEMP/owner.jks" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Build release APK
         working-directory: kotlin-android
         env:
+          CLOUDORA_KEYSTORE: ${{ steps.keystore.outputs.path }}
+          CLOUDORA_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          CLOUDORA_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          CLOUDORA_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           EMBED: ${{ inputs.embed_credentials }}
           TG_ID: ${{ secrets.APP_API_ID }}
           TG_HASH: ${{ secrets.APP_API_HASH }}
@@ -94,6 +111,14 @@ jobs:
           apk=$(ls kotlin-android/app/build/outputs/apk/release/*.apk | head -n 1)
           size=$(du -h "$apk" | cut -f1)
           echo "Cloudora (Kotlin) APK: $size" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Size budget (APK <= 8 MB)
+        shell: bash
+        run: |
+          apk=$(ls kotlin-android/app/build/outputs/apk/release/*.apk | head -1)
+          size=$(stat -c %s "$apk")
+          echo "APK: $size bytes" >> "$GITHUB_STEP_SUMMARY"
+          test "$size" -le 8388608 || echo "::warning::APK over the 8 MB budget (TDLib is most of it)"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

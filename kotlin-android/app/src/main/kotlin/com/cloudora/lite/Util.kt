@@ -139,6 +139,13 @@ object Times {
     }
 }
 
+/** 950, 1.2K, 3.4M (view counters). */
+fun compactCount(n: Long): String = when {
+    n < 1_000 -> n.toString()
+    n < 1_000_000 -> String.format("%.1fK", n / 1_000.0).replace(".0K", "K")
+    else -> String.format("%.1fM", n / 1_000_000.0).replace(".0M", "M")
+}
+
 fun fileSize(bytes: Long): String = when {
     bytes < 1024 -> "$bytes B"
     bytes < 1024 * 1024 -> "${bytes / 1024} KB"

@@ -30,9 +30,7 @@ class BackupStatusPage extends StatelessWidget {
             tooltip: l.photosBackupSettings,
             icon: const Icon(Icons.settings_outlined),
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => BackupPage(runner: bundle.runner),
-              ),
+              MaterialPageRoute<void>(builder: (_) => BackupPage(runner: bundle.runner)),
             ),
           ),
         ],
@@ -42,10 +40,7 @@ class BackupStatusPage extends StatelessWidget {
         builder: (context, _) {
           final on = bundle.runner.config.enabled;
           final c = bundle.controller;
-          final pending = [
-            for (final m in c.items)
-              if (!c.isBackedUp(m)) m,
-          ];
+          final pending = [for (final m in c.items) if (!c.isBackedUp(m)) m];
           return ListView(
             padding: const EdgeInsets.all(Gaps.md),
             children: [
@@ -115,13 +110,7 @@ class BackupStatusPage extends StatelessWidget {
                                   padding: const EdgeInsets.only(right: 4),
                                   child: ClipRRect(
                                     borderRadius: BorderRadius.circular(8),
-                                    child: SizedBox(
-                                      width: 72,
-                                      child: MediaThumbnail(
-                                        media: m,
-                                        size: 144,
-                                      ),
-                                    ),
+                                    child: SizedBox(width: 72, child: MediaThumbnail(media: m, size: 144)),
                                   ),
                                 ),
                             ],
@@ -135,9 +124,7 @@ class BackupStatusPage extends StatelessWidget {
                             onPressed: () async {
                               final messenger = ScaffoldMessenger.of(context);
                               final n = await c.backUpAllNew();
-                              messenger.showSnackBar(
-                                SnackBar(content: Text(l.galleryQueued(n))),
-                              );
+                              messenger.showSnackBar(SnackBar(content: Text(l.galleryQueued(n))));
                             },
                             child: Text(l.galleryBackUpNow),
                           ),
@@ -151,12 +138,7 @@ class BackupStatusPage extends StatelessWidget {
                 children: [
                   Icon(Icons.shield_outlined, color: theme.colorScheme.primary),
                   const SizedBox(width: Gaps.sm),
-                  Expanded(
-                    child: Text(
-                      l.photosBackupInfo,
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ),
+                  Expanded(child: Text(l.photosBackupInfo, style: theme.textTheme.bodySmall)),
                 ],
               ),
             ],

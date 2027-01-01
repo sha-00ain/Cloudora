@@ -16,8 +16,8 @@ android {
         applicationId = "com.cloudora.lite"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         // One ABI keeps the APK small; same as the Flutter build.
         ndk { abiFilters += "arm64-v8a" }
         buildConfigField("long", "API_ID", "${apiId.ifEmpty { "0" }}L")
@@ -34,6 +34,19 @@ android {
         }
     }
 
+    // Owner keystore for real releases, passed through the environment (never committed).
+    val keystore = System.getenv("CLOUDORA_KEYSTORE").orEmpty()
+    if (keystore.isNotEmpty()) {
+        signingConfigs {
+            create("owner") {
+                storeFile = file(keystore)
+                storePassword = System.getenv("CLOUDORA_KEYSTORE_PASSWORD").orEmpty()
+                keyAlias = System.getenv("CLOUDORA_KEY_ALIAS").orEmpty()
+                keyPassword = System.getenv("CLOUDORA_KEY_PASSWORD").orEmpty()
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -41,7 +54,7 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // Test builds are signed with the debug key so the APK installs.
             // A real release must use the owner's keystore (see docs/RELEASE.md).
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (keystore.isNotEmpty()) "owner" else "debug")
         }
     }
 
