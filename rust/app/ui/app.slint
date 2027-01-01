@@ -508,7 +508,7 @@ export component MainWindow inherits Window {
                 if root.folders.length > 0 && !root.archive-view: Rectangle {
                     height: 42px;
                     Flickable {
-                        viewport-width: chips.preferred-width;
+                        content-width: chips.preferred-width;
                         chips := HorizontalLayout {
                             padding: 6px;
                             spacing: 6px;
@@ -540,7 +540,7 @@ export component MainWindow inherits Window {
                 if root.stories.length > 0 && !root.archive-view: Rectangle {
                     height: 42px;
                     Flickable {
-                        viewport-width: story-chips.preferred-width;
+                        content-width: story-chips.preferred-width;
                         story-chips := HorizontalLayout {
                             padding: 6px;
                             spacing: 6px;

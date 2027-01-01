@@ -1,7 +1,15 @@
 name: Rust client
 
-# Manual only (Actions -> Rust client -> Run workflow), like the other builds.
+# Runs on every push that touches the Rust client, and manually (Actions -> Run workflow).
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'rust/**'
+      - 'scripts/**'
+      - 'native/pins.env'
+      - 'modules/**'
+      - '.github/workflows/rust.yml'
   workflow_dispatch:
     inputs:
       embed_credentials:
@@ -76,7 +84,7 @@ jobs:
         working-directory: rust/app
         shell: bash
         env:
-          EMBED: ${{ inputs.embed_credentials }}
+          EMBED: ${{ inputs.embed_credentials || vars.EMBED_CREDENTIALS }}
           MF: ${{ inputs.media_foundation }}
           TG_ID: ${{ secrets.APP_API_ID }}
           TG_HASH: ${{ secrets.APP_API_HASH }}

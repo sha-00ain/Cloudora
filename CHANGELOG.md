@@ -1,5 +1,11 @@
 # Changelog
 
+### 35z22 — CI fixes, Flutter removed, auto builds
+
+- Fix (Android): `Store.chats` was private but used by the UI and session.
+- Fix (Windows): tray needs the `Win32_Graphics_Gdi` feature of `windows-sys`; `viewport-width` -> `content-width`.
+- Flutter app and its workflows removed (run `bash scripts/remove_flutter.sh` once). Rust and Android builds now start on every push; credentials are embedded only when the repository variable `EMBED_CREDENTIALS` is `true` (or the manual input is ticked).
+
 ### 35z21 — tray, voice, accounts, stories, add-ons
 
 - Windows tray icon (Win32 via `windows-sys` bindings, no runtime crate); closing the window hides to tray when "background" is on. Menu: Open / Quit.

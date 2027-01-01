@@ -1,3 +1,5 @@
+> **Status:** the Flutter app has been removed. Cloudora is now two small native clients: the Windows client in `rust/` and the Android client in `kotlin-android/`. Builds start automatically on every push (Actions: *Rust client*, *Android (Kotlin)*). Sections below that mention Flutter are historical.
+
 # Cloudora
 
 **Your files. Your space.**

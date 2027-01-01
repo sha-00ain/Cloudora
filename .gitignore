@@ -1,19 +1,11 @@
-# Flutter / Dart
-.dart_tool/
-.packages
-.flutter-plugins
-.flutter-plugins-dependencies
+# Build output
 build/
-coverage/
+target/
+.gradle/
 *.iml
 .idea/
 .vscode/*
 !.vscode/extensions.json
-
-# Platform folders are generated in CI by scripts/ci/generate_platforms.sh
-# (see docs/RELEASE.md). They are not source of truth.
-/android/
-/windows/
 
 # Native TDLib build output (built in CI, never committed)
 /native/out/

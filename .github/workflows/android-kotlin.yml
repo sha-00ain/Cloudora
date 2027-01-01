@@ -1,7 +1,16 @@
 name: Android (Kotlin)
 
-# Manual only (Actions -> Android (Kotlin) -> Run workflow).
+# Runs on every push that touches the Android client, and manually (Actions -> Run workflow).
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'kotlin-android/**'
+      - 'scripts/**'
+      - 'native/pins.env'
+      - 'rust/core/src/i18n.rs'
+      - 'rust/core/src/theme.rs'
+      - '.github/workflows/android-kotlin.yml'
   workflow_dispatch:
     inputs:
       embed_credentials:
@@ -95,7 +104,7 @@ jobs:
           CLOUDORA_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           CLOUDORA_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           CLOUDORA_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          EMBED: ${{ inputs.embed_credentials }}
+          EMBED: ${{ inputs.embed_credentials || vars.EMBED_CREDENTIALS }}
           TG_ID: ${{ secrets.APP_API_ID }}
           TG_HASH: ${{ secrets.APP_API_HASH }}
         run: |

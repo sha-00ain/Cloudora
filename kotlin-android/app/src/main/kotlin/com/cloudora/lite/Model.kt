@@ -116,7 +116,7 @@ object Change {
 
 /** Only the chat list and the open chat live in memory (like the Rust client). */
 class Store {
-    private val chats = HashMap<Long, Chat>()
+    val chats = HashMap<Long, Chat>()
     private val users = HashMap<Long, String>()
     private val status = HashMap<Long, Pair<Boolean, Long>>()
     private val members = HashMap<Long, Int>()
